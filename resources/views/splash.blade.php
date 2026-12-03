@@ -7,7 +7,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
-        href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@700;900&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@300..700&family=Noto+Sans+JP:wght@700;900&family=Plus+Jakarta+Sans:wght@500;700;800&family=Shippori+Mincho:wght@400;500;600;700;800&display=swap"
         rel="stylesheet">
     <style>
         :root {
@@ -317,15 +317,13 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="{{ url('assets/css/auth-v1.css') }}">
 </head>
 
 <body>
 
-    <main class="page" id="page">
-        <span class="eyebrow rv">MITSU IN</span>
-        <h1 class="rv">Selamat datang.</h1>
-        <p class="rv">Mulai perjalananmu dari sini.</p>
-        <a class="btn rv" id="replay" href="/login">Mulai</a>
+    <main class="page page--onboard" id="page">
+        @include('partials.onboarding-screen')
     </main>
 
     <div class="splash" id="splash" role="status" aria-live="polite" aria-label="Memuat halaman">
@@ -592,10 +590,6 @@
 
             $("skip").addEventListener("click", function() {
                 skipped = true;
-            });
-            $("replay").addEventListener("click", function() {
-                window.scrollTo(0, 0);
-                play();
             });
             (document.fonts && document.fonts.ready ? Promise.race([document.fonts.ready, sleep(1200)]) : Promise
                 .resolve()).then(play);

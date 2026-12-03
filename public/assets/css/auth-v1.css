@@ -1,0 +1,790 @@
+/* ============================================================
+   Auth & onboarding visual refresh
+   Scoped to .screen-auth, .screen-onboard and .page--onboard.
+   ============================================================ */
+
+:root {
+  --auth-red: #da374b;
+  --auth-red-bright: #f4454f;
+  --auth-navy: #39519b;
+  --auth-ink: #41415f;
+  --auth-muted: #7b8794;
+  --auth-field-bg: #f2f7f8;
+  --auth-field-border: #b9d7ea;
+  --auth-font: "Host Grotesk", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --auth-jp: "Shippori Mincho", "Noto Serif JP", serif;
+  --auth-ease: cubic-bezier(.16, 1, .3, 1);
+}
+
+/* ---------- Shared shell ---------- */
+
+.screen-auth,
+.screen-onboard {
+  min-height: 100vh;
+  font-family: var(--auth-font);
+  color: var(--auth-ink);
+  background: #f5f1e8;
+}
+
+.screen-auth .auth-page,
+.screen-onboard .onboard-page {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+
+.auth-shell {
+  display: grid;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.auth-panel {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: clamp(2rem, 4vw, 4.5rem);
+}
+
+.auth-form-wrap {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 600px;
+}
+
+.auth-title {
+  margin: 0 0 clamp(1.75rem, 3.5vw, 2.75rem);
+  color: var(--auth-ink);
+  font-family: var(--auth-font);
+  font-size: clamp(2.1rem, 3.4vw, 3rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: .14em;
+  text-align: center;
+}
+
+.auth-title--login {
+  color: var(--auth-red);
+  letter-spacing: .18em;
+}
+
+/* ---------- Form primitives ---------- */
+
+.field {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: .5rem;
+  font-size: 1rem;
+  color: var(--auth-ink);
+}
+
+.field__label {
+  color: var(--auth-red);
+  font-size: clamp(.95rem, 1.15vw, 1.05rem);
+  font-weight: 600;
+  letter-spacing: .01em;
+}
+
+.auth-register .field__label {
+  color: #4d5fa8;
+}
+
+.field input,
+.field select,
+.field textarea {
+  width: 100%;
+  border: 1px solid var(--auth-field-border);
+  border-radius: 16px;
+  background: var(--auth-field-bg);
+  padding: 1.05rem 1.25rem;
+  font: inherit;
+  font-size: clamp(1rem, 1.15vw, 1.1rem);
+  line-height: 1.35;
+  color: #38424d;
+  transition: border-color .2s ease, box-shadow .2s ease, background .2s ease;
+}
+
+.field input::placeholder,
+.field textarea::placeholder {
+  color: #8d99a6;
+  opacity: 1;
+}
+
+.field input:focus,
+.field select:focus,
+.field textarea:focus {
+  outline: none;
+  border-color: #7fb6d9;
+  background: #fff;
+  box-shadow: 0 0 0 4px rgba(127, 182, 217, .18);
+}
+
+.field input[aria-invalid="true"],
+.field select[aria-invalid="true"],
+.field textarea[aria-invalid="true"] {
+  border-color: #e77f8c;
+  box-shadow: 0 0 0 3px rgba(218, 55, 75, .1);
+}
+
+.field > .toggler {
+  position: absolute;
+  top: auto;
+  right: 1.2rem;
+  bottom: 1.05rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  transform: none;
+  cursor: pointer;
+  color: #5d6874;
+}
+
+.field > .toggler svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.btn-auth {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  border: 0;
+  border-radius: 16px;
+  padding: 1.05rem 1.5rem;
+  font: inherit;
+  font-size: clamp(1rem, 1.15vw, 1.15rem);
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: transform .2s var(--auth-ease), filter .2s ease, box-shadow .2s ease;
+}
+
+.btn-auth--red {
+  background: var(--auth-red);
+  color: #fff;
+  box-shadow: 0 12px 26px rgba(218, 55, 75, .18);
+}
+
+.btn-auth--blue {
+  background: var(--auth-navy);
+  color: #fff;
+  box-shadow: 0 14px 30px rgba(57, 81, 155, .16);
+}
+
+.btn-auth:hover {
+  filter: brightness(.97);
+  transform: translateY(-1px);
+}
+
+.btn-auth:active {
+  transform: translateY(0);
+}
+
+.auth-helper {
+  margin: 0;
+  color: #6b7378;
+  font-size: clamp(.95rem, 1.1vw, 1.05rem);
+  line-height: 1.5;
+  text-align: center;
+}
+
+.auth-helper a {
+  color: var(--auth-red);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.auth-helper a:hover {
+  text-decoration: underline;
+}
+
+.auth-helper--register {
+  margin-top: 1.4rem;
+}
+
+.auth-helper--register a {
+  text-decoration: underline;
+  text-underline-offset: .3em;
+}
+
+.field-check {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: .6rem;
+  color: #5f6b73;
+  font-size: .95rem;
+  line-height: 1.4;
+  cursor: pointer;
+  user-select: none;
+}
+
+.field-check input {
+  width: 1.05rem;
+  height: 1.05rem;
+  margin: 0;
+  accent-color: var(--auth-red);
+}
+
+/* ---------- Alerts ---------- */
+
+.auth-alert {
+  border-radius: 14px;
+  padding: .9rem 1.1rem;
+  font-size: .95rem;
+  line-height: 1.45;
+}
+
+.auth-alert p + p {
+  margin-top: .25rem;
+}
+
+.auth-alert--error {
+  border: 1px solid #f1b5bd;
+  background: #fde8ea;
+  color: #a11d32;
+}
+
+.auth-alert--success {
+  border: 1px solid #a9dfb5;
+  background: #e6f6ea;
+  color: #1e7a3b;
+}
+
+.screen-auth .success-msg {
+  width: auto;
+  margin: 0 0 1.25rem;
+}
+
+/* ---------- Login ---------- */
+
+.auth-login .auth-shell {
+  grid-template-columns: 54.2% 45.8%;
+  background: linear-gradient(180deg, #add0ec 0%, #d6e4eb 45%, #fbf7ea 100%);
+}
+
+.auth-panel--login {
+  padding: clamp(2rem, 5vw, 5rem);
+}
+
+.auth-form-wrap--login {
+  max-width: 620px;
+}
+
+.auth-kana {
+  position: absolute;
+  top: clamp(1.75rem, 4vw, 3.25rem);
+  left: clamp(1.5rem, 3.5vw, 3rem);
+  z-index: 0;
+  color: rgba(255, 255, 255, .94);
+  font-family: var(--auth-jp);
+  font-size: clamp(2rem, 3vw, 2.85rem);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: .06em;
+  writing-mode: vertical-rl;
+  text-shadow: 0 2px 16px rgba(92, 135, 166, .16);
+  user-select: none;
+}
+
+.auth-card--login {
+  display: flex;
+  flex-direction: column;
+  gap: 1.35rem;
+  border-radius: 0;
+  background: transparent;
+  padding: 0;
+  box-shadow: none;
+}
+
+.auth-card--login .btn-auth {
+  margin-top: .15rem;
+}
+
+.auth-helper--login {
+  margin-top: .25rem;
+}
+
+.auth-visual {
+  position: relative;
+  overflow: hidden;
+}
+
+.auth-visual--login {
+  min-height: calc(100vh - 40px);
+  min-height: calc(100dvh - 40px);
+  margin: 20px 20px 20px 8px;
+  border-radius: 28px;
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, .5) 0%, rgba(255, 255, 255, 0) 28%),
+    url("../img/login-castle.png");
+  background-position: center, center;
+  background-size: cover, cover;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .22);
+}
+
+.auth-quote {
+  position: absolute;
+  top: clamp(2rem, 4vw, 3.5rem);
+  right: clamp(2rem, 4vw, 3.5rem);
+  left: clamp(2rem, 4vw, 3.5rem);
+  max-width: 34ch;
+  margin: 0;
+  color: #4b565e;
+  font-size: clamp(1rem, 1.45vw, 1.28rem);
+  font-weight: 400;
+  line-height: 1.5;
+  letter-spacing: .005em;
+  text-wrap: balance;
+}
+
+/* ---------- Register ---------- */
+
+.auth-register .auth-shell {
+  grid-template-columns: 41.7% 58.3%;
+  background: linear-gradient(160deg, #c9deed 0%, #dce8ee 45%, #eff2ea 100%);
+}
+
+.auth-panel--register {
+  padding: clamp(2rem, 4vw, 3.75rem);
+}
+
+.auth-panel--register .auth-form-wrap {
+  max-width: 640px;
+}
+
+.auth-visual--register {
+  background-image: url("../img/register-pagoda.png");
+  background-position: center;
+  background-size: cover;
+}
+
+.auth-visual--register::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(18, 38, 74, .04) 0%, rgba(18, 38, 74, 0) 45%, rgba(18, 38, 74, .12) 100%);
+  pointer-events: none;
+}
+
+.auth-visual__jp-sm {
+  position: absolute;
+  top: clamp(2.5rem, 6.8vw, 4.75rem);
+  left: clamp(2rem, 3.8vw, 3.5rem);
+  z-index: 2;
+  color: #fff;
+  font-family: var(--auth-jp);
+  font-size: clamp(1.15rem, 1.6vw, 1.5rem);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: .04em;
+  text-shadow: 0 1px 3px rgba(20, 30, 60, .38), 0 2px 16px rgba(20, 30, 60, .3);
+}
+
+.auth-visual__jp-xl {
+  position: absolute;
+  top: clamp(6rem, 9.5vw, 9rem);
+  left: clamp(2rem, 3.8vw, 3.5rem);
+  z-index: 2;
+  color: #fff;
+  font-family: var(--auth-jp);
+  font-size: clamp(3rem, min(8.6vw, 13dvh), 8rem);
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: .1em;
+  white-space: nowrap;
+  writing-mode: vertical-rl;
+  text-shadow: 0 1px 3px rgba(20, 30, 60, .32), 0 2px 20px rgba(20, 30, 60, .28);
+}
+
+.auth-visual__circle {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  z-index: 1;
+  width: 116%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--auth-red);
+  transform: translate(-50%, 50%);
+}
+
+.auth-register .auth-title {
+  margin-bottom: clamp(1.5rem, 3vw, 2.25rem);
+}
+
+.register-steps {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: .55rem;
+  margin-bottom: 1.5rem;
+}
+
+.register-step {
+  display: flex;
+  flex-direction: column;
+  gap: .55rem;
+}
+
+.register-step__bar {
+  height: 6px;
+  border-radius: 999px;
+  background: #c0cbd6;
+  transition: background .25s ease;
+}
+
+.register-step__label {
+  color: #8b98a3;
+  font-size: clamp(.9rem, 1.05vw, 1rem);
+  font-weight: 500;
+  line-height: 1.2;
+  transition: color .25s ease;
+}
+
+.register-step.is-active .register-step__bar {
+  background: var(--auth-ink);
+}
+
+.register-step.is-active .register-step__label {
+  color: var(--auth-ink);
+  font-weight: 600;
+}
+
+.auth-card--register {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  border: 1px solid rgba(255, 255, 255, .62);
+  border-radius: 24px;
+  background: rgba(255, 255, 255, .36);
+  padding: clamp(1.5rem, 3vw, 2.4rem);
+  box-shadow: 0 28px 60px rgba(57, 81, 155, .08);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.register-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.register-pane[hidden] {
+  display: none;
+}
+
+.register-pane .btn-auth {
+  margin-top: .15rem;
+}
+
+.register-back {
+  align-self: center;
+  width: auto;
+  margin-top: -.35rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  padding: .4rem .7rem;
+  color: #7b8794;
+  font: inherit;
+  font-size: .95rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color .2s ease;
+}
+
+.register-back:hover {
+  color: var(--auth-ink);
+}
+
+/* ---------- Onboarding ---------- */
+
+.onboard-scene {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
+  place-items: center;
+  overflow: hidden;
+  background: linear-gradient(180deg, #ffe9d7 0%, #ffd8da 100%);
+  font-family: var(--auth-font);
+}
+
+.onboard-scene__inner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.onboard-torii-wrap {
+  position: relative;
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: min(96vw, 1180px, 120dvh);
+  aspect-ratio: 2103 / 1641;
+}
+
+.onboard-torii {
+  display: block;
+  width: 100%;
+  height: auto;
+  -webkit-box-reflect: below -4px linear-gradient(transparent 55%, rgba(0, 0, 0, .12));
+}
+
+.onboard-copy {
+  position: absolute;
+  top: 51%;
+  left: 50%;
+  width: min(46%, 30rem);
+  transform: translate(-50%, 0);
+  color: var(--auth-red-bright);
+  text-align: center;
+}
+
+.onboard-title {
+  margin: 0;
+  font-family: var(--auth-font);
+  font-size: clamp(1.35rem, min(2.55vw, 4.2dvh), 2.6rem);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -.02em;
+  text-wrap: balance;
+}
+
+.onboard-subtitle {
+  margin: .35rem 0 0;
+  font-family: var(--auth-font);
+  font-size: clamp(.85rem, min(1.45vw, 2.6dvh), 1.4rem);
+  font-weight: 500;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+.onboard-play {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: clamp(3.4rem, 4.8vw, 4.6rem);
+  aspect-ratio: 1;
+  margin-top: clamp(1rem, 2.2vw, 1.8rem);
+  border-radius: 50%;
+  background: var(--auth-red-bright);
+  color: #20243f;
+  box-shadow: 0 12px 26px rgba(244, 69, 79, .26);
+  transition: transform .25s var(--auth-ease), box-shadow .25s var(--auth-ease);
+}
+
+.onboard-play:hover,
+.onboard-play:focus-visible {
+  transform: translateY(-2px) scale(1.03);
+  box-shadow: 0 18px 32px rgba(244, 69, 79, .32);
+}
+
+.onboard-play svg {
+  width: 38%;
+  height: 38%;
+  margin-left: 8%;
+}
+
+/* Splash host: reveal the onboarding copy once the curtain has settled. */
+.page--onboard {
+  display: block;
+  padding: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.page--onboard .onboard-copy {
+  opacity: 0;
+  transform: translate(-50%, 16px);
+  transition: opacity .8s var(--auth-ease), transform .8s var(--auth-ease);
+}
+
+.page--onboard.in .onboard-copy {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* The splash page carries its own h1/p rules, so make sure the
+   onboarding typography wins inside the splash host. */
+.page--onboard .onboard-title {
+  max-width: none;
+  font-size: clamp(1.35rem, min(2.55vw, 4.2dvh), 2.6rem);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -.02em;
+}
+
+.page--onboard .onboard-subtitle {
+  max-width: none;
+  color: var(--auth-red-bright);
+  font-size: clamp(.85rem, min(1.45vw, 2.6dvh), 1.4rem);
+  line-height: 1.3;
+}
+
+/* ---------- Responsive ---------- */
+
+@media (max-width: 1080px) {
+  .auth-login .auth-shell,
+  .auth-register .auth-shell {
+    grid-template-columns: 1fr;
+  }
+
+  .auth-visual--login {
+    display: none;
+  }
+
+  .auth-panel--login,
+  .auth-panel--register {
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+
+  .auth-register .auth-visual--register {
+    min-height: 300px;
+    order: -1;
+  }
+
+  .auth-visual--register .auth-visual__jp-xl {
+    top: 50%;
+    font-size: clamp(3rem, 9vw, 5rem);
+    transform: translateY(-50%);
+  }
+
+  .auth-visual--register .auth-visual__circle {
+    width: 55%;
+    transform: translate(-50%, 50%);
+  }
+}
+
+/* Tablet banner: keep the vertical kanji as a single column and move the
+   small greeting clear of it. */
+@media (min-width: 701px) and (max-width: 1080px) {
+  .auth-visual--register .auth-visual__jp-sm {
+    left: auto;
+    right: 2rem;
+  }
+
+  .auth-visual--register .auth-visual__jp-xl {
+    font-size: clamp(2.25rem, 4vw, 2.5rem);
+  }
+}
+
+@media (max-width: 700px) {
+  .auth-panel--login {
+    padding: 4.5rem 1.5rem 2.5rem;
+  }
+
+  .auth-panel--register {
+    padding: 2rem 1.15rem 2.5rem;
+  }
+
+  .auth-kana {
+    top: 1.5rem;
+    left: 1.35rem;
+    font-size: 1.85rem;
+  }
+
+  .auth-title {
+    font-size: clamp(2.1rem, 9vw, 2.8rem);
+  }
+
+  .auth-card--register {
+    padding: 1.35rem 1.15rem;
+    border-radius: 20px;
+  }
+
+  .auth-visual--register {
+    min-height: 250px;
+  }
+
+  .auth-register .auth-visual--register {
+    min-height: 250px;
+  }
+
+  .auth-visual--register .auth-visual__jp-sm {
+    top: 1.25rem;
+    left: 1.25rem;
+    font-size: 1.05rem;
+  }
+
+  .auth-visual--register .auth-visual__jp-xl {
+    top: 3.5rem;
+    left: 1.25rem;
+    font-size: 2rem;
+    transform: none;
+  }
+
+  .onboard-torii-wrap {
+    width: 150vw;
+  }
+
+  .onboard-copy {
+    width: 52%;
+  }
+
+  .onboard-title {
+    font-size: clamp(1.35rem, 5.6vw, 1.8rem);
+  }
+
+  .onboard-subtitle {
+    font-size: clamp(.85rem, 3.5vw, 1.05rem);
+  }
+
+  .page--onboard .onboard-title {
+    font-size: clamp(1.35rem, 5.6vw, 1.8rem);
+  }
+
+  .page--onboard .onboard-subtitle {
+    font-size: clamp(.85rem, 3.5vw, 1.05rem);
+  }
+}
+
+/* The vertical greeting only has room at the large target size. Below that,
+   lay it out horizontally in the top-left so it never meets the form. */
+@media (max-width: 1400px), (max-height: 1000px) {
+  .auth-kana {
+    top: clamp(1.25rem, 2.5vw, 2rem);
+    left: clamp(1.25rem, 2.5vw, 2rem);
+    font-size: clamp(1.15rem, 2vw, 1.6rem);
+    letter-spacing: .18em;
+    writing-mode: horizontal-tb;
+  }
+}
+
+@media (max-height: 640px) and (min-width: 701px) {
+  .onboard-torii-wrap {
+    width: min(90vw, 1000px, 105dvh);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page--onboard .onboard-copy {
+    transform: translate(-50%, 0);
+    transition: none;
+  }
+
+  .btn-auth,
+  .onboard-play,
+  .register-step__bar,
+  .register-step__label {
+    transition: none;
+  }
+}
