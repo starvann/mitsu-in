@@ -43,6 +43,7 @@
           <a href="{{ url('dashboard/groups') }}" role="button">Kelola Grup</a>
         </div>
         <a href="{{ url('dashboard/manage-exam') }}" role="button">Kelola Ujian</a>
+        <a href="{{ url('academic') }}" role="button">Akademik</a>
         <div class="btn-group">
           <a href="{{ url('dashboard/change-pass') }}/{{ auth()->id() }}" role="button">Ganti Password</a>
           <a href="{{ url('dashboard/edit-user') }}/{{ auth()->id() }}" role="button">Edit Profil</a>

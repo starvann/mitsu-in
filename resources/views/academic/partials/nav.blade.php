@@ -1,0 +1,14 @@
+<nav class="academic-nav">
+    <div class="academic-nav-inner">
+        <span class="academic-brand">Mitsu-in Akademik</span>
+        <div class="academic-links">
+            <a href="{{ route('academic.dashboard') }}" class="{{ request()->routeIs('academic.dashboard') ? 'active' : '' }}">Dashboard</a>
+            <a href="{{ route('academic.classes.index') }}" class="{{ request()->routeIs('academic.classes.*') ? 'active' : '' }}">Kelas</a>
+            <a href="{{ route('academic.students.index') }}" class="{{ request()->routeIs('academic.students.index') || request()->routeIs('academic.students.show') ? 'active' : '' }}">Siswa</a>
+            @can('admin')
+                <a href="{{ route('academic.students.import.form') }}" class="{{ request()->routeIs('academic.students.import.*') ? 'active' : '' }}">Impor</a>
+            @endcan
+            <a href="{{ url('dashboard') }}">Kembali</a>
+        </div>
+    </div>
+</nav>
