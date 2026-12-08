@@ -3,8 +3,11 @@
         <span class="academic-brand">Mitsu-in Akademik</span>
         <div class="academic-links">
             <a href="{{ route('academic.dashboard') }}" class="{{ request()->routeIs('academic.dashboard') ? 'active' : '' }}">Dashboard</a>
+            <a href="{{ route('academic.assessments.index') }}" class="{{ request()->routeIs('academic.assessments.*') ? 'active' : '' }}">Penilaian</a>
             <a href="{{ route('academic.classes.index') }}" class="{{ request()->routeIs('academic.classes.*') ? 'active' : '' }}">Kelas</a>
             <a href="{{ route('academic.students.index') }}" class="{{ request()->routeIs('academic.students.index') || request()->routeIs('academic.students.show') ? 'active' : '' }}">Siswa</a>
+            <a href="{{ route('academic.exam-types.index') }}" class="{{ request()->routeIs('academic.exam-types.*') ? 'active' : '' }}">Jenis Ujian</a>
+            <a href="{{ route('academic.periods.index') }}" class="{{ request()->routeIs('academic.periods.*') ? 'active' : '' }}">Periode</a>
             @can('admin')
                 <a href="{{ route('academic.students.import.form') }}" class="{{ request()->routeIs('academic.students.import.*') ? 'active' : '' }}">Impor</a>
             @endcan

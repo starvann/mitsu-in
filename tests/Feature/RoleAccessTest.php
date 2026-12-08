@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Models\AssessmentPeriod;
+use App\Models\ExamType;
 use App\Models\SchoolClass;
 use App\Models\Student;
 use App\Models\User;
@@ -76,5 +78,34 @@ class RoleAccessTest extends TestCase
         $this->actingAs($sensei)->get('/academic/students')->assertOk();
         $this->actingAs($sensei)->get('/academic/students/'.$student->id)->assertOk();
         $this->actingAs($sensei)->get('/academic/students/'.$student->id.'/edit')->assertForbidden();
+    }
+
+    public function test_admin_and_sensei_can_open_assessment_pages(): void
+    {
+        $admin = User::factory()->create(['role' => 'admn', 'status' => 'accepted']);
+        $sensei = User::factory()->create(['role' => 'sensei', 'status' => 'accepted']);
+        $class = SchoolClass::factory()->create(['nama' => 'Agustus 2026']);
+        Student::factory()->create(['kelas_id' => $class->id]);
+        $period = AssessmentPeriod::factory()->create();
+        ExamType::factory()->create();
+        ExamType::factory()->shiken($class)->create();
+
+        foreach ([$admin, $sensei] as $user) {
+            $this->actingAs($user)->get('/academic/periods')->assertOk();
+            $this->actingAs($user)->get('/academic/exam-types')->assertOk();
+
+            foreach (['ujikom', 'shiken', 'kanji', 'kotoba'] as $kategori) {
+                $this->actingAs($user)->get('/academic/assessments?period_id='.$period->id.'&kelas_id='.$class->id.'&kategori='.$kategori)
+                    ->assertOk();
+            }
+        }
+    }
+
+    public function test_student_cannot_open_assessment_pages(): void
+    {
+        $student = User::factory()->create(['role' => 'stdn', 'status' => 'accepted']);
+
+        $this->actingAs($student)->get('/academic/assessments')->assertForbidden();
+        $this->actingAs($student)->get('/academic/periods')->assertForbidden();
     }
 }

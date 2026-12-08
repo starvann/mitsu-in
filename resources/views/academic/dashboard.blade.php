@@ -4,12 +4,13 @@
             <h1>Akademik</h1>
             <p>Ringkasan data akademik Mitsu-in.</p>
         </div>
-        @can('admin')
-            <div class="actions">
+        <div class="actions">
+            <a class="btn" href="{{ route('academic.assessments.index') }}">Input Nilai</a>
+            @can('admin')
                 <a class="btn btn-secondary" href="{{ route('academic.students.import.form') }}">Impor Siswa</a>
-                <a class="btn" href="{{ route('academic.students.create') }}">Tambah Siswa</a>
-            </div>
-        @endcan
+                <a class="btn btn-secondary" href="{{ route('academic.students.create') }}">Tambah Siswa</a>
+            @endcan
+        </div>
     </div>
 
     <div class="stat-grid">

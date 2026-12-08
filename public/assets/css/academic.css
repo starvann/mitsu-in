@@ -514,3 +514,134 @@ details.row-editor > div {
 .nowrap {
     white-space: nowrap;
 }
+
+/* ---------- Penilaian ---------- */
+
+.tab-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin: 18px 0;
+}
+
+.tab {
+    padding: 8px 16px;
+    border-radius: 999px;
+    border: 1px solid #ddcfb4;
+    background: #fffdf7;
+    color: #5c4a33 !important;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.tab:hover {
+    background: #f7efd9;
+}
+
+.tab.active {
+    background: #700000;
+    border-color: #700000;
+    color: #fff !important;
+}
+
+.grade-scroll {
+    max-height: 72vh;
+    overflow: auto;
+}
+
+.grade-table th,
+.grade-table td {
+    padding: 6px 8px;
+    white-space: nowrap;
+}
+
+.grade-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+}
+
+.grade-table thead tr:nth-child(2) th {
+    top: 38px;
+}
+
+.grade-table .sticky-col {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    min-width: 178px;
+    background: #fffdf7;
+    box-shadow: 1px 0 0 #e3d9c6;
+}
+
+.grade-table thead .sticky-col {
+    z-index: 5;
+}
+
+.grade-table .num-col {
+    text-align: center;
+}
+
+.grade-table .group-head {
+    text-align: center;
+    background: #f3ecd2;
+}
+
+.grade-table .avg-col {
+    background: #fbf5e7;
+}
+
+.grade-input {
+    width: 58px;
+    padding: 5px 4px;
+    border: 1px solid #d8cbb2;
+    border-radius: 6px;
+    text-align: center;
+    font-size: 13px;
+    background: #fff;
+    transition: border-color .15s ease, background .15s ease;
+}
+
+.grade-input:focus {
+    outline: none;
+    border-color: #700000;
+    box-shadow: 0 0 0 2px rgba(112, 0, 0, .12);
+}
+
+.grade-input:disabled {
+    background: #f2eee6;
+    color: #6f665a;
+}
+
+.grade-input.grade-saving {
+    border-color: #b8860b;
+    background: #fff7dd;
+}
+
+.grade-input.grade-saved {
+    border-color: #2f7d32;
+    background: #eef8ee;
+}
+
+.grade-input.grade-error {
+    border-color: #b3261e;
+    background: #fdecea;
+}
+
+.grade-letter {
+    font-size: 11px;
+    font-weight: 700;
+    color: #857866;
+}
+
+@media print {
+    .academic-nav,
+    .tab-bar,
+    .filter-bar,
+    .actions,
+    .row-actions,
+    .row-editor {
+        display: none !important;
+    }
+}

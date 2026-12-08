@@ -1,6 +1,11 @@
 <?php
 
 use App\Http\Controllers\Academic\AcademicDashboardController;
+use App\Http\Controllers\Academic\AssessmentController;
+use App\Http\Controllers\Academic\AssessmentPeriodController;
+use App\Http\Controllers\Academic\ChapterScoreController;
+use App\Http\Controllers\Academic\ExamScoreController;
+use App\Http\Controllers\Academic\ExamTypeController;
 use App\Http\Controllers\Academic\SchoolClassController;
 use App\Http\Controllers\Academic\StudentController;
 use App\Http\Controllers\Academic\StudentImportController;
@@ -86,6 +91,29 @@ Route::middleware('auth')->group(function () {
             ->middleware('role:admn,sensei')->name('dashboard');
         Route::get('/classes', [SchoolClassController::class, 'index'])
             ->middleware('role:admn,sensei')->name('classes.index');
+        Route::get('/periods', [AssessmentPeriodController::class, 'index'])
+            ->middleware('role:admn,sensei')->name('periods.index');
+        Route::get('/exam-types', [ExamTypeController::class, 'index'])
+            ->middleware('role:admn,sensei')->name('exam-types.index');
+        Route::get('/assessments', [AssessmentController::class, 'index'])
+            ->middleware('role:admn,sensei')->name('assessments.index');
+        Route::post('/assessments/exam-score', [ExamScoreController::class, 'upsert'])
+            ->middleware('role:admn,sensei')->name('assessments.exam-score.upsert');
+        Route::post('/assessments/chapter-score', [ChapterScoreController::class, 'upsert'])
+            ->middleware('role:admn,sensei')->name('assessments.chapter-score.upsert');
+
+        Route::middleware('role:admn')->group(function () {
+            Route::post('/periods', [AssessmentPeriodController::class, 'store'])->name('periods.store');
+            Route::put('/periods/{period}', [AssessmentPeriodController::class, 'update'])->name('periods.update');
+            Route::delete('/periods/{period}', [AssessmentPeriodController::class, 'destroy'])->name('periods.destroy');
+            Route::post('/periods/{period}/lock', [AssessmentPeriodController::class, 'lock'])->name('periods.lock');
+            Route::post('/periods/{period}/unlock', [AssessmentPeriodController::class, 'unlock'])->name('periods.unlock');
+
+            Route::post('/exam-types', [ExamTypeController::class, 'store'])->name('exam-types.store');
+            Route::put('/exam-types/{examType}', [ExamTypeController::class, 'update'])->name('exam-types.update');
+            Route::post('/exam-types/{examType}/toggle', [ExamTypeController::class, 'toggle'])->name('exam-types.toggle');
+            Route::delete('/exam-types/{examType}', [ExamTypeController::class, 'destroy'])->name('exam-types.destroy');
+        });
 
         Route::middleware('role:admn')->group(function () {
             Route::post('/classes', [SchoolClassController::class, 'store'])->name('classes.store');

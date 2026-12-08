@@ -2,7 +2,9 @@
 
 <x-base :title="$title">
     <x-slot:head>
+        <meta name="csrf-token" content="{{ csrf_token() }}">
         <link rel="stylesheet" href="{{ url('assets/css/academic.css') }}">
+        {!! $head ?? '' !!}
     </x-slot:head>
 
     @include('academic.partials.nav')
