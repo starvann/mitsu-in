@@ -3,7 +3,7 @@
    ========================================================= */
 
 body {
-    background: #f4efe4;
+    background: #f6f2ee;
 }
 
 .report-toolbar {
@@ -21,8 +21,8 @@ body {
 
 .report-sheet {
     background: #fff;
-    color: #2a2118;
-    border: 1px solid #e6ddc9;
+    color: #2c2a45;
+    border: 1px solid #e4d9c6;
     border-radius: 12px;
     padding: 28px 32px;
     font-family: Arial, Helvetica, sans-serif;
@@ -35,7 +35,7 @@ body {
     justify-content: space-between;
     align-items: flex-start;
     gap: 16px;
-    border-bottom: 3px solid #700000;
+    border-bottom: 3px solid #3f4574;
     padding-bottom: 14px;
     margin-bottom: 18px;
 }
@@ -44,19 +44,19 @@ body {
     font-size: 11px;
     letter-spacing: 1.2px;
     text-transform: uppercase;
-    color: #8a1414;
+    color: #dc3e54;
     font-weight: 700;
 }
 
 .report-header h1 {
     margin: 2px 0 4px;
     font-size: 24px;
-    color: #4b0a0a;
+    color: #24265b;
 }
 
 .report-header p {
     margin: 0;
-    color: #6d6154;
+    color: #6f6c86;
 }
 
 .report-meta {
@@ -65,7 +65,7 @@ body {
     align-items: flex-end;
     gap: 6px;
     font-size: 11px;
-    color: #857866;
+    color: #6f6c86;
     text-align: right;
 }
 
@@ -79,8 +79,8 @@ body {
     font-size: 14px;
     margin: 0 0 8px;
     padding-bottom: 4px;
-    border-bottom: 1px solid #d9cfba;
-    color: #4b0a0a;
+    border-bottom: 1px solid #e4d9c6;
+    color: #24265b;
     text-transform: uppercase;
     letter-spacing: .5px;
 }
@@ -99,35 +99,35 @@ body {
 
 .report-table th,
 .report-table td {
-    border: 1px solid #e0d7c6;
+    border: 1px solid #e4d9c6;
     padding: 5px 7px;
     text-align: left;
     vertical-align: top;
 }
 
 .report-table thead th {
-    background: #faf6ea;
-    color: #5d5040;
+    background: #f3ecdd;
+    color: #3f4574;
     font-size: 11px;
     text-transform: uppercase;
     letter-spacing: .3px;
 }
 
 .report-table tbody th {
-    background: #fcfaf3;
+    background: #fbf6ea;
     font-weight: 600;
     width: 46%;
 }
 
 .report-empty {
-    color: #857866;
+    color: #6f6c86;
     margin: 0;
 }
 
 .report-warning {
-    background: #fdf0d9;
-    border: 1px solid #f0d7a8;
-    color: #8a5a08;
+    background: #fdf0d5;
+    border: 1px solid #efd7a4;
+    color: #9a6408;
     border-radius: 8px;
     padding: 8px 12px;
     margin-bottom: 16px;
@@ -144,9 +144,9 @@ body {
     gap: 24px;
     margin-top: 30px;
     padding-top: 14px;
-    border-top: 1px solid #d9cfba;
+    border-top: 1px solid #e4d9c6;
     font-size: 11px;
-    color: #6d6154;
+    color: #6f6c86;
 }
 
 .report-footer > div {
@@ -157,7 +157,7 @@ body {
 }
 
 .signature-line {
-    border-top: 1px solid #857866;
+    border-top: 1px solid #6f6c86;
     padding-top: 4px;
 }
 

@@ -1,8 +1,9 @@
 @props(['title' => 'Rapor'])
 
-<x-base :title="$title">
+<x-base :title="$title" body-class="academic-app report-app">
     <x-slot:head>
         <link rel="stylesheet" href="{{ url('assets/css/academic.css') }}">
+        <link rel="stylesheet" href="{{ url('assets/css/ui.css') }}">
         <link rel="stylesheet" href="{{ url('assets/css/print.css') }}">
     </x-slot:head>
 

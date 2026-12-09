@@ -1,9 +1,12 @@
 @props(['title' => 'Akademik'])
 
-<x-base :title="$title">
+<x-base :title="$title" body-class="academic-app">
     <x-slot:head>
         <meta name="csrf-token" content="{{ csrf_token() }}">
         <link rel="stylesheet" href="{{ url('assets/css/academic.css') }}">
+        <link rel="stylesheet" href="{{ url('assets/css/ui.css') }}">
+        <script defer src="{{ url('assets/js/alpine.min.js') }}"></script>
+        <script defer src="{{ url('assets/js/ui.js') }}"></script>
         {!! $head ?? '' !!}
     </x-slot:head>
 

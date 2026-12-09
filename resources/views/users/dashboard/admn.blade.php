@@ -1,53 +1,57 @@
-<x-base title="Dashboard">
+<x-base title="Dashboard" body-class="academic-app" no-main>
     <x-slot:head>
-    <style>
-      body {
-        margin: 0;
-        background: #f3ecd2;
-        font-family: Arial;
-      }
-
-      .card {
-        width: 90%;
-        max-width: 400px;
-        margin: 60px auto;
-        background: white;
-        padding: 30px;
-        border-radius: 16px;
-        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.1);
-        text-align: center;
-      }
-
-      .card a {
-        width: 100%;
-      }
-
-      h1 {
-        margin: 0 0 25px 0;
-        font-size: 22px;
-        color: #700000;
-      }
-
-
-      
-    </style>
+        <link rel="stylesheet" href="{{ url('assets/css/ui.css') }}">
     </x-slot:head>
-    <div class="card">
-        <h1>Hi Admin!</h1>
-        <div class="btn-group">
-          <a href="{{ url('dashboard/students') }}" role="button">Data Siswa</a>
-          <a href="{{ url('dashboard/referrals') }}" role="button">Data Referral</a>
+
+    @include('users.dashboard.partials.panel-nav')
+
+    <div class="academic-wrap">
+        <div class="page-head">
+            <div>
+                <span class="eyebrow">Panel Admin</span>
+                <h1>Halo, {{ auth()->user()->nama }}</h1>
+                <p>Kelola data siswa, referral, grup, ujian, dan modul akademik dari satu tempat.</p>
+            </div>
+            <div class="actions">
+                <a class="btn" href="{{ url('academic') }}">Buka Akademik</a>
+            </div>
         </div>
-        <div class="btn-group">
-          <a href="{{ url('dashboard/admins') }}" role="button">Data Admin</a>
-          <a href="{{ url('dashboard/groups') }}" role="button">Kelola Grup</a>
+
+        <div class="home-grid">
+            <a class="home-tile" href="{{ url('dashboard/students') }}">
+                <span class="home-tile-icon" aria-hidden="true">人</span>
+                <span><strong>Data Siswa</strong><small>Akun dan profil siswa</small></span>
+            </a>
+            <a class="home-tile" href="{{ url('dashboard/referrals') }}">
+                <span class="home-tile-icon" aria-hidden="true">縁</span>
+                <span><strong>Data Referral</strong><small>Pendaftar dari referral</small></span>
+            </a>
+            <a class="home-tile" href="{{ url('dashboard/admins') }}">
+                <span class="home-tile-icon" aria-hidden="true">管</span>
+                <span><strong>Data Admin</strong><small>Akun pengelola</small></span>
+            </a>
+            <a class="home-tile" href="{{ url('dashboard/groups') }}">
+                <span class="home-tile-icon" aria-hidden="true">組</span>
+                <span><strong>Kelola Grup</strong><small>Kelompok dan anggota</small></span>
+            </a>
+            <a class="home-tile" href="{{ url('dashboard/manage-exam') }}">
+                <span class="home-tile-icon" aria-hidden="true">試</span>
+                <span><strong>Kelola Ujian</strong><small>Ujian dan hasil</small></span>
+            </a>
+            <a class="home-tile" href="{{ url('academic') }}">
+                <span class="home-tile-icon" aria-hidden="true">学</span>
+                <span><strong>Akademik</strong><small>Nilai, kehadiran, rapor</small></span>
+            </a>
         </div>
-        <a href="{{ url('dashboard/manage-exam') }}" role="button">Kelola Ujian</a>
-        <a href="{{ url('academic') }}" role="button">Akademik</a>
-        <div class="btn-group">
-          <a href="{{ url('dashboard/change-pass') }}/{{ auth()->id() }}" role="button">Ganti Password</a>
-          <a href="{{ url('dashboard/edit-user') }}/{{ auth()->id() }}" role="button">Edit Profil</a>
-        </div>
-        <a href="{{ url('logout') }}" role="button">Log out</a>
+
+        <section class="panel" style="margin-top:22px">
+            <div class="panel-head"><h2>Akses cepat</h2></div>
+            <div class="actions">
+                <a class="btn btn-secondary" href="{{ url('academic/students') }}">Data Siswa Akademik</a>
+                <a class="btn btn-secondary" href="{{ url('academic/attendances/monthly') }}">Rekap Kehadiran</a>
+                <a class="btn btn-secondary" href="{{ url('academic/reports/class') }}">Rapor Kelas</a>
+                <a class="btn btn-secondary" href="{{ url('dashboard/change-pass/'.auth()->id()) }}">Ganti Password</a>
+            </div>
+        </section>
     </div>
 </x-base>

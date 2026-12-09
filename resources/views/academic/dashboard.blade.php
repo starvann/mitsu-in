@@ -1,8 +1,9 @@
 <x-academic title="Akademik">
     <div class="page-head">
         <div>
+            <span class="eyebrow">Ringkasan</span>
             <h1>Dashboard Akademik</h1>
-            <p>KPI dan grafik dihitung langsung dari database saat halaman dibuka.</p>
+            <p>KPI dan grafik dihitung langsung dari database saat halaman dibuka. Klik batang grafik untuk melihat rincian.</p>
         </div>
         <div class="actions">
             <a class="btn" href="{{ route('academic.assessments.index') }}">Input Nilai</a>
@@ -30,6 +31,7 @@
         </div>
         <div class="actions">
             <button class="btn btn-secondary" type="submit">Terapkan</button>
+            <a class="btn btn-secondary" href="{{ route('academic.dashboard') }}">Reset</a>
         </div>
     </form>
 
@@ -68,83 +70,159 @@
         </div>
     </div>
 
-    <div class="chart-grid">
+    <div class="chart-grid" x-data="academicCharts()">
+        @php
+            $classTotal = array_sum($classDistribution);
+        @endphp
         <section class="panel">
             <div class="panel-head"><h2>Distribusi per Kelas</h2></div>
-            @php($max = max(array_values($classDistribution) ?: [1]))
+            @php
+                $max = max(array_values($classDistribution) ?: [1]);
+            @endphp
             @forelse($classDistribution as $label => $value)
-                <div class="bar-row">
+                @php
+                    $class = $classes->firstWhere('nama', $label);
+                    $classHref = match (true) {
+                        $label === 'Belum Ada Kelas' => route('academic.students.index', ['kelas_id' => 'none']),
+                        $class !== null => route('academic.students.index', ['kelas_id' => $class->id]),
+                        default => null,
+                    };
+                @endphp
+                <button type="button" class="bar-row bar-row-click"
+                        @click="openDrill({title: 'Distribusi per Kelas', label: @js($label), value: {{ $value }}, total: {{ $classTotal }}, href: @js($classHref), note: 'Klik tombol di bawah untuk membuka daftar siswa pada kelas ini.'})">
                     <span class="bar-label">{{ $label }}</span>
                     <span class="bar-track"><span class="bar-fill" style="width: {{ $max > 0 ? round($value / $max * 100) : 0 }}%"></span></span>
                     <span class="bar-value">{{ $value }}</span>
-                </div>
+                </button>
             @empty
-                <p class="muted">Belum ada data.</p>
+                <p class="ui-empty">Belum ada data.</p>
             @endforelse
+            <span class="chart-hint">Klik batang untuk rincian</span>
         </section>
 
+        @php
+            $statusTotal = array_sum($statusDistribution);
+        @endphp
         <section class="panel">
             <div class="panel-head"><h2>Status Siswa</h2></div>
-            @php($max = max(array_values($statusDistribution) ?: [1]))
+            @php
+                $max = max(array_values($statusDistribution) ?: [1]);
+            @endphp
             @foreach($statusDistribution as $label => $value)
-                <div class="bar-row">
+                @php
+                    $statusHref = in_array($label, ['Aktif', 'Non Aktif', 'Keluar', 'Lolos Job'], true) ? route('academic.students.index', ['status' => $label]) : null;
+                @endphp
+                <button type="button" class="bar-row bar-row-click"
+                        @click="openDrill({title: 'Status Siswa', label: @js($label), value: {{ $value }}, total: {{ $statusTotal }}, href: @js($statusHref), note: 'Rincian status siswa pada lingkup filter saat ini.'})">
                     <span class="bar-label">{{ $label }}</span>
                     <span class="bar-track"><span class="bar-fill" style="width: {{ $max > 0 ? round($value / $max * 100) : 0 }}%"></span></span>
                     <span class="bar-value">{{ $value }}</span>
-                </div>
+                </button>
             @endforeach
+            <span class="chart-hint">Klik batang untuk rincian</span>
         </section>
 
+        @php
+            $jftTotal = array_sum($jftDistribution);
+        @endphp
         <section class="panel">
             <div class="panel-head"><h2>Kategori JFT</h2></div>
-            @php($max = max(array_values($jftDistribution) ?: [1]))
+            @php
+                $max = max(array_values($jftDistribution) ?: [1]);
+            @endphp
             @foreach($jftDistribution as $label => $value)
-                <div class="bar-row">
+                <button type="button" class="bar-row bar-row-click"
+                        @click="openDrill({title: 'Kategori JFT', label: @js($label), value: {{ $value }}, total: {{ $jftTotal }}, href: @js(route('academic.achievements.index')), note: 'Kelola capaian JFT dan job pada halaman JFT & Job.'})">
                     <span class="bar-label">{{ $label }}</span>
                     <span class="bar-track"><span class="bar-fill {{ $label === 'A2' ? 'bar-ok' : '' }}" style="width: {{ $max > 0 ? round($value / $max * 100) : 0 }}%"></span></span>
                     <span class="bar-value">{{ $value }}</span>
-                </div>
+                </button>
             @endforeach
             <p class="helper-text">{{ $jftCount }} siswa memiliki data JFT.</p>
         </section>
 
+        @php
+            $jobTotal = array_sum($jobDistribution);
+        @endphp
         <section class="panel">
             <div class="panel-head"><h2>Funnel Status Job</h2></div>
-            @php($max = max(array_values($jobDistribution) ?: [1]))
+            @php
+                $max = max(array_values($jobDistribution) ?: [1]);
+            @endphp
             @foreach($jobDistribution as $label => $value)
-                <div class="bar-row">
+                <button type="button" class="bar-row bar-row-click"
+                        @click="openDrill({title: 'Funnel Status Job', label: @js($label), value: {{ $value }}, total: {{ $jobTotal }}, href: @js(route('academic.achievements.index')), note: 'Kelola status job siswa pada halaman JFT & Job.'})">
                     <span class="bar-label">{{ $label }}</span>
                     <span class="bar-track"><span class="bar-fill {{ $label === 'Lolos Job' ? 'bar-ok' : '' }}" style="width: {{ $max > 0 ? round($value / $max * 100) : 0 }}%"></span></span>
                     <span class="bar-value">{{ $value }}</span>
-                </div>
+                </button>
             @endforeach
+            <span class="chart-hint">Klik batang untuk rincian</span>
         </section>
 
         <section class="panel">
             <div class="panel-head"><h2>Tren Kehadiran 6 Bulan</h2></div>
-            @php($max = max(array_map(fn ($row) => $row['value'] ?? 0, $attendanceTrend) ?: [1]))
+            @php
+                $max = max(array_map(fn ($row) => $row['value'] ?? 0, $attendanceTrend) ?: [1]);
+            @endphp
             @foreach($attendanceTrend as $row)
-                <div class="bar-row">
+                @php
+                    $trendValue = $row['value'] ?? 0;
+                @endphp
+                <button type="button" class="bar-row bar-row-click"
+                        @click="openDrill({title: 'Tren Kehadiran', label: @js($row['label']), value: {{ $trendValue }}, total: 100, href: null, note: 'Persentase kehadiran dihitung dari rekap kehadiran pada bulan tersebut.'})">
                     <span class="bar-label">{{ $row['label'] }}</span>
-                    <span class="bar-track"><span class="bar-fill {{ ($row['value'] ?? 0) >= 75 ? 'bar-ok' : '' }}" style="width: {{ $max > 0 ? round(($row['value'] ?? 0) / $max * 100) : 0 }}%"></span></span>
+                    <span class="bar-track"><span class="bar-fill {{ $trendValue >= 75 ? 'bar-ok' : '' }}" style="width: {{ $max > 0 ? round($trendValue / $max * 100) : 0 }}%"></span></span>
                     <span class="bar-value">{{ $row['value'] !== null ? $row['value'].'%' : '—' }}</span>
-                </div>
+                </button>
             @endforeach
+            <span class="chart-hint">Klik batang untuk rincian</span>
         </section>
 
+        @php
+            $violationTotal = array_sum(array_column($topViolations, 'value'));
+        @endphp
         <section class="panel">
             <div class="panel-head"><h2>5 Pelanggaran Terbanyak</h2></div>
-            @php($max = max(array_map(fn ($row) => $row['value'], $topViolations) ?: [1]))
+            @php
+                $max = max(array_map(fn ($row) => $row['value'], $topViolations) ?: [1]);
+            @endphp
             @forelse($topViolations as $row)
-                <div class="bar-row">
+                <button type="button" class="bar-row bar-row-click"
+                        @click="openDrill({title: 'Pelanggaran Terbanyak', label: @js($row['label']), value: {{ $row['value'] }}, total: {{ $violationTotal }}, href: @js(route('academic.violations.index', ['q' => $row['label']])), note: 'Nilai adalah total poin pelanggaran yang dihitung. Klik tombol untuk membuka catatan terkait.'})">
                     <span class="bar-label">{{ $row['label'] }}</span>
                     <span class="bar-track"><span class="bar-fill bar-danger" style="width: {{ $max > 0 ? round($row['value'] / $max * 100) : 0 }}%"></span></span>
                     <span class="bar-value">{{ $row['value'] }}</span>
-                </div>
+                </button>
             @empty
-                <p class="muted">Belum ada pelanggaran.</p>
+                <p class="ui-empty">Belum ada pelanggaran.</p>
             @endforelse
+            <span class="chart-hint">Klik batang untuk rincian</span>
         </section>
+
+        <div class="ui-modal" x-show="open" x-cloak @keydown.escape.window="close()" @click.self="close()">
+            <div class="ui-modal-panel" role="dialog" aria-modal="true" :aria-label="drill?.title || 'Rincian grafik'">
+                <div class="ui-modal-head">
+                    <div>
+                        <h3 x-text="drill?.title || 'Rincian grafik'"></h3>
+                        <p x-text="drill?.label"></p>
+                    </div>
+                    <button class="ui-modal-close" type="button" @click="close()" aria-label="Tutup">&times;</button>
+                </div>
+                <div class="ui-modal-body">
+                    <div class="ui-modal-stat">
+                        <div><span>Nilai</span><strong x-text="drill?.value ?? '—'"></strong></div>
+                        <div><span>Total</span><strong x-text="drill?.total ?? '—'"></strong></div>
+                        <div><span>Proporsi</span><strong x-text="percent + '%'"></strong></div>
+                    </div>
+                    <div class="bar-track" style="height:16px"><span class="bar-fill" :style="'width:' + percent + '%'"></span></div>
+                    <p class="ui-helper" style="margin-top:14px" x-text="drill?.note"></p>
+                    <template x-if="drill?.href">
+                        <a class="ui-btn ui-btn-primary" style="margin-top:16px" :href="drill.href">Buka daftar terkait</a>
+                    </template>
+                </div>
+            </div>
+        </div>
     </div>
 
     <section class="panel">
@@ -179,4 +257,28 @@
             </table>
         </div>
     </section>
+
+    <script>
+        function academicCharts() {
+            return {
+                open: false,
+                drill: null,
+                openDrill(payload) {
+                    this.drill = payload;
+                    this.open = true;
+                    document.body.style.overflow = 'hidden';
+                },
+                close() {
+                    this.open = false;
+                    document.body.style.overflow = '';
+                },
+                get percent() {
+                    if (!this.drill || !this.drill.total) {
+                        return 0;
+                    }
+                    return Math.round((this.drill.value / this.drill.total) * 100);
+                },
+            };
+        }
+    </script>
 </x-academic>
