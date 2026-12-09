@@ -164,7 +164,7 @@
                                     @foreach($examTypes as $examType)
                                         <th colspan="{{ $examType->max_remedial + 3 }}" class="group-head">
                                             {{ $examType->label }}
-                                            @if($examType->bab_awal !== null)
+                                            @if($examType->bab_awal !== null && ! str_contains(mb_strtolower($examType->label), 'bab'))
                                                 <span class="muted">(Bab {{ $examType->bab_awal }}–{{ $examType->bab_akhir }})</span>
                                             @endif
                                         </th>

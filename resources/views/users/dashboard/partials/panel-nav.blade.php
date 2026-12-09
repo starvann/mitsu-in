@@ -19,6 +19,7 @@
                 <a href="{{ url('academic/classes') }}" class="{{ request()->is('academic/classes*') ? 'active' : '' }}">Kelas</a>
             @endif
 
+            <a class="academic-back" href="{{ url('dashboard/edit-user/'.auth()->id()) }}">Edit Profil</a>
             <a class="academic-back" href="{{ url('dashboard/change-pass/'.auth()->id()) }}">Ganti Password</a>
             <a class="academic-back" href="{{ url('logout') }}">Logout</a>
         </div>

@@ -104,7 +104,7 @@
                                         <div class="field izin-upload">
                                             <span class="field-label">Upload Dokumen</span>
                                             <label class="upload-drop" data-upload-drop>
-                                                <input type="file" name="doc_xtra" accept="image/*,application/pdf" @error('doc_xtra') aria-invalid="true" @enderror>
+                                                <input type="file" name="doc_xtra" accept="image/*" @error('doc_xtra') aria-invalid="true" @enderror>
                                                 <span class="upload-icon" aria-hidden="true">
                                                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                                         <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
@@ -113,7 +113,7 @@
                                                     </svg>
                                                 </span>
                                                 <span class="upload-title" data-upload-name>Pilih file atau tarik ke sini</span>
-                                                <span class="upload-hint">PDF, JPG, PNG · maks. 5 MB</span>
+                                                <span class="upload-hint">JPG, PNG, WEBP · maks. 4 MB</span>
                                             </label>
                                         </div>
                                     </div>

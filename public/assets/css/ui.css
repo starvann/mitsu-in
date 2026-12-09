@@ -2090,17 +2090,18 @@ details.row-editor > div {
 
 @media (max-width: 900px) {
     .chart-grid {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
 }
 
 .chart-grid .panel {
     margin-bottom: 0;
+    min-width: 0;
 }
 
 .bar-row {
     display: grid;
-    grid-template-columns: minmax(110px, 1.1fr) minmax(120px, 2.4fr) 64px;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 2.4fr) 64px;
     align-items: center;
     gap: 10px;
     margin-bottom: 9px;
