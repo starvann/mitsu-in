@@ -390,6 +390,16 @@
     resize: vertical;
 }
 
+.field input[readonly] {
+    background: #f5efe3;
+    color: #5d5040;
+    font-weight: 700;
+}
+
+.field-actions {
+    justify-content: flex-end;
+}
+
 .field-wide {
     grid-column: 1 / -1;
 }
@@ -644,4 +654,106 @@ details.row-editor > div {
     .row-editor {
         display: none !important;
     }
+}
+
+/* ---------- Dashboard ---------- */
+
+.chart-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+    gap: 20px;
+    margin-bottom: 20px;
+}
+
+.chart-grid .panel {
+    margin-bottom: 0;
+}
+
+.bar-row {
+    display: grid;
+    grid-template-columns: minmax(110px, 1.1fr) minmax(120px, 2.4fr) 64px;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 9px;
+    font-size: 13px;
+}
+
+.bar-label {
+    color: #5d5040;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.bar-track {
+    display: block;
+    height: 12px;
+    background: #f1ebdd;
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+.bar-fill {
+    display: block;
+    height: 100%;
+    min-width: 2px;
+    background: #9c2222;
+    border-radius: 999px;
+}
+
+.bar-fill.bar-ok {
+    background: #2f7d32;
+}
+
+.bar-fill.bar-danger {
+    background: #c0392b;
+}
+
+.bar-value {
+    text-align: right;
+    font-weight: 700;
+    color: #5d5040;
+    white-space: nowrap;
+}
+
+.data-table .num-col,
+.report-table .num-col {
+    text-align: right;
+    white-space: nowrap;
+}
+
+.compact-grid {
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+}
+
+.master-panel .helper-text {
+    margin-top: 2px;
+}
+
+.master-editor {
+    margin-top: 14px;
+}
+
+.master-editor > summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    list-style: none;
+}
+
+.master-editor > summary::-webkit-details-marker {
+    display: none;
+}
+
+.master-editor[open] > summary {
+    margin-bottom: 14px;
+}
+
+.master-editor-body {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    border-top: 1px solid #eee5d3;
+    padding-top: 14px;
 }

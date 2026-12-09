@@ -29,6 +29,9 @@
         <a href="{{ url('logout') }}" role="button">Logout</a>
         <a href="{{ url("dashboard/edit-user/$user->id") }}" role="button">Edit Profil</a>
       </div>
+      @if($user->studentProfile)
+        <a href="{{ route('academic.reports.self') }}" role="button" style="width: 100%; margin-top: 16px;">Rapor Saya</a>
+      @endif
       <a href="{{ url("dashboard/change-pass/$user->id") }}" role="button" style="width: 100%; margin-top: 16px;">Ganti Password</a>
     </div>
 

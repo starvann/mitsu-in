@@ -1,0 +1,212 @@
+<?php
+
+namespace App\Http\Controllers\Academic;
+
+use App\Enums\AttendanceStatus;
+use App\Http\Controllers\Controller;
+use App\Models\SchoolClass;
+use App\Models\Student;
+use App\Models\StudentAttendance;
+use App\Services\Academic\AttendanceRecapService;
+use Carbon\Carbon;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
+
+class AttendanceController extends Controller
+{
+    public function index(Request $request): View
+    {
+        Gate::authorize('staff');
+
+        $date = $request->filled('tanggal')
+            ? Carbon::parse($request->input('tanggal'))
+            : today();
+
+        $classes = SchoolClass::orderBy('nama')->get();
+        $kelasId = $this->resolveClassId($request, $classes);
+
+        $students = Student::query()
+            ->aktif()
+            ->when($kelasId === 'none', fn ($query) => $query->whereNull('kelas_id'))
+            ->when($kelasId !== 'none', fn ($query) => $query->where('kelas_id', (int) $kelasId))
+            ->orderBy('nama')
+            ->get();
+
+        $attendances = StudentAttendance::query()
+            ->whereIn('student_id', $students->pluck('id'))
+            ->whereDate('tanggal', $date->toDateString())
+            ->get()
+            ->keyBy('student_id');
+
+        return view('academic.attendances.index', [
+            'date' => $date,
+            'classes' => $classes,
+            'kelasId' => $kelasId,
+            'students' => $students,
+            'attendances' => $attendances,
+            'statuses' => AttendanceStatus::cases(),
+        ]);
+    }
+
+    public function upsert(Request $request): RedirectResponse
+    {
+        Gate::authorize('staff');
+
+        $data = $request->validate([
+            'student_id' => ['required', 'integer', 'exists:students,id'],
+            'tanggal' => ['required', 'date'],
+            'status' => ['required', Rule::in(array_column(AttendanceStatus::cases(), 'value'))],
+            'catatan' => ['nullable', 'string', 'max:384'],
+        ]);
+
+        StudentAttendance::updateOrCreate(
+            [
+                'student_id' => $data['student_id'],
+                'tanggal' => $data['tanggal'],
+            ],
+            [
+                'status' => $data['status'],
+                'sumber' => 'manual',
+                'catatan' => $data['catatan'] ?? null,
+                'dicatat_oleh' => auth()->id(),
+            ],
+        );
+
+        return back()->with('success', 'Presensi harian berhasil disimpan.');
+    }
+
+    public function destroy(StudentAttendance $attendance): RedirectResponse
+    {
+        Gate::authorize('admin');
+
+        $attendance->delete();
+
+        return back()->with('success', 'Catatan presensi berhasil dihapus.');
+    }
+
+    public function monthly(Request $request, AttendanceRecapService $recap): View
+    {
+        Gate::authorize('staff');
+
+        $month = $recap->monthFrom($request->input('bulan'));
+        $classes = SchoolClass::orderBy('nama')->get();
+        $kelasId = $this->resolveClassId($request, $classes);
+
+        $students = Student::query()
+            ->aktif()
+            ->when($kelasId === 'none', fn ($query) => $query->whereNull('kelas_id'))
+            ->when($kelasId !== 'none', fn ($query) => $query->where('kelas_id', (int) $kelasId))
+            ->orderBy('nama')
+            ->paginate(25)
+            ->withQueryString();
+
+        $recaps = [];
+
+        foreach ($students as $student) {
+            $recaps[$student->id] = $recap->resolve($student, $month);
+        }
+
+        return view('academic.attendances.monthly', [
+            'month' => $month,
+            'classes' => $classes,
+            'kelasId' => $kelasId,
+            'students' => $students,
+            'recaps' => $recaps,
+        ]);
+    }
+
+    public function saveMonthly(Request $request, AttendanceRecapService $recap): RedirectResponse
+    {
+        Gate::authorize('admin');
+
+        $data = $this->validateMonthly($request);
+
+        $sum = $data['hadir'] + $data['sakit'] + $data['izin'] + $data['darurat'] + $data['alpha'];
+
+        if ($sum > $data['total_hari']) {
+            throw ValidationException::withMessages([
+                'total_hari' => 'Jumlah hadir, sakit, izin, darurat, dan alpha tidak boleh melebihi total hari.',
+            ]);
+        }
+
+        $student = Student::findOrFail($data['student_id']);
+
+        $recap->saveManual($student, $recap->monthFrom($data['bulan']), $data, auth()->id());
+
+        return back()->with('success', 'Rekap bulanan disimpan sebagai manual.');
+    }
+
+    public function snapshot(Request $request, AttendanceRecapService $recap): RedirectResponse
+    {
+        Gate::authorize('admin');
+
+        $data = $request->validate([
+            'student_id' => ['required', 'integer', 'exists:students,id'],
+            'bulan' => ['required', 'regex:/^\d{4}-\d{2}$/'],
+        ]);
+
+        $student = Student::findOrFail($data['student_id']);
+
+        $recap->snapshot($student, $recap->monthFrom($data['bulan']), auth()->id());
+
+        return back()->with('success', 'Rekap otomatis disalin menjadi manual.');
+    }
+
+    public function restore(Request $request, AttendanceRecapService $recap): RedirectResponse
+    {
+        Gate::authorize('admin');
+
+        $data = $request->validate([
+            'student_id' => ['required', 'integer', 'exists:students,id'],
+            'bulan' => ['required', 'regex:/^\d{4}-\d{2}$/'],
+        ]);
+
+        $student = Student::findOrFail($data['student_id']);
+
+        $recap->restoreAuto($student, $recap->monthFrom($data['bulan']));
+
+        return back()->with('success', 'Rekap manual dihapus. Rekap otomatis dipakai kembali.');
+    }
+
+    /**
+     * @param  Collection<int, SchoolClass>  $classes
+     */
+    private function resolveClassId(Request $request, $classes): string
+    {
+        $kelasId = (string) $request->input('kelas_id', '');
+
+        if ($kelasId === '') {
+            $first = $classes->first();
+            $kelasId = $first ? (string) $first->id : 'none';
+        }
+
+        if ($kelasId !== 'none' && ! $classes->contains(fn (SchoolClass $class) => (string) $class->id === $kelasId)) {
+            return 'none';
+        }
+
+        return $kelasId;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function validateMonthly(Request $request): array
+    {
+        return $request->validate([
+            'student_id' => ['required', 'integer', 'exists:students,id'],
+            'bulan' => ['required', 'regex:/^\d{4}-\d{2}$/'],
+            'total_hari' => ['required', 'integer', 'min:0', 'max:31'],
+            'hadir' => ['required', 'integer', 'min:0', 'max:31'],
+            'sakit' => ['required', 'integer', 'min:0', 'max:31'],
+            'izin' => ['required', 'integer', 'min:0', 'max:31'],
+            'darurat' => ['required', 'integer', 'min:0', 'max:31'],
+            'alpha' => ['required', 'integer', 'min:0', 'max:31'],
+            'catatan' => ['nullable', 'string', 'max:384'],
+        ]);
+    }
+}

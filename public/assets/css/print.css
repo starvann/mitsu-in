@@ -1,0 +1,220 @@
+/* =========================================================
+   Rapor akademik — tampilan layar dan cetak A4
+   ========================================================= */
+
+body {
+    background: #f4efe4;
+}
+
+.report-toolbar {
+    width: min(1000px, 96%);
+    margin: 16px auto;
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.report-wrap {
+    width: min(1000px, 96%);
+    margin: 0 auto 48px;
+}
+
+.report-sheet {
+    background: #fff;
+    color: #2a2118;
+    border: 1px solid #e6ddc9;
+    border-radius: 12px;
+    padding: 28px 32px;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 12.5px;
+    box-shadow: 0 2px 12px rgba(90, 70, 30, .08);
+}
+
+.report-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    border-bottom: 3px solid #700000;
+    padding-bottom: 14px;
+    margin-bottom: 18px;
+}
+
+.report-eyebrow {
+    font-size: 11px;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    color: #8a1414;
+    font-weight: 700;
+}
+
+.report-header h1 {
+    margin: 2px 0 4px;
+    font-size: 24px;
+    color: #4b0a0a;
+}
+
+.report-header p {
+    margin: 0;
+    color: #6d6154;
+}
+
+.report-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+    font-size: 11px;
+    color: #857866;
+    text-align: right;
+}
+
+.report-section {
+    margin-bottom: 18px;
+    break-inside: avoid;
+    page-break-inside: avoid;
+}
+
+.report-section h2 {
+    font-size: 14px;
+    margin: 0 0 8px;
+    padding-bottom: 4px;
+    border-bottom: 1px solid #d9cfba;
+    color: #4b0a0a;
+    text-transform: uppercase;
+    letter-spacing: .5px;
+}
+
+.report-columns {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+}
+
+.report-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+}
+
+.report-table th,
+.report-table td {
+    border: 1px solid #e0d7c6;
+    padding: 5px 7px;
+    text-align: left;
+    vertical-align: top;
+}
+
+.report-table thead th {
+    background: #faf6ea;
+    color: #5d5040;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .3px;
+}
+
+.report-table tbody th {
+    background: #fcfaf3;
+    font-weight: 600;
+    width: 46%;
+}
+
+.report-empty {
+    color: #857866;
+    margin: 0;
+}
+
+.report-warning {
+    background: #fdf0d9;
+    border: 1px solid #f0d7a8;
+    color: #8a5a08;
+    border-radius: 8px;
+    padding: 8px 12px;
+    margin-bottom: 16px;
+    font-size: 12px;
+}
+
+.report-warning p {
+    margin: 0;
+}
+
+.report-footer {
+    display: flex;
+    justify-content: space-between;
+    gap: 24px;
+    margin-top: 30px;
+    padding-top: 14px;
+    border-top: 1px solid #d9cfba;
+    font-size: 11px;
+    color: #6d6154;
+}
+
+.report-footer > div {
+    display: flex;
+    flex-direction: column;
+    gap: 46px;
+    min-width: 180px;
+}
+
+.signature-line {
+    border-top: 1px solid #857866;
+    padding-top: 4px;
+}
+
+@media (max-width: 760px) {
+    .report-columns {
+        grid-template-columns: 1fr;
+    }
+
+    .report-sheet {
+        padding: 18px;
+    }
+}
+
+@media print {
+    @page {
+        size: A4 portrait;
+        margin: 12mm;
+    }
+
+    body {
+        background: #fff !important;
+    }
+
+    .no-print,
+    .report-toolbar,
+    .academic-nav {
+        display: none !important;
+    }
+
+    .report-wrap {
+        width: 100%;
+        margin: 0;
+    }
+
+    .report-sheet {
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+        padding: 0;
+        font-size: 10.5px;
+    }
+
+    .report-header h1 {
+        font-size: 19px;
+    }
+
+    .report-section {
+        margin-bottom: 12px;
+    }
+
+    .report-table th,
+    .report-table td {
+        padding: 3px 5px;
+    }
+
+    a {
+        color: inherit !important;
+        text-decoration: none !important;
+    }
+}

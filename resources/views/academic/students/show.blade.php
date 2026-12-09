@@ -6,8 +6,9 @@
         </div>
         <div class="actions">
             <a class="btn btn-secondary" href="{{ route('academic.students.index') }}">Daftar Siswa</a>
+            <a class="btn" href="{{ route('academic.reports.student', $student) }}">Buka Rapor</a>
             @can('admin')
-                <a class="btn" href="{{ route('academic.students.edit', $student) }}">Edit Siswa</a>
+                <a class="btn btn-secondary" href="{{ route('academic.students.edit', $student) }}">Edit Siswa</a>
             @endcan
         </div>
     </div>
@@ -104,7 +105,7 @@
                     <div><dt>Penempatan</dt><dd>{{ $student->job?->penempatan ?: '—' }}</dd></div>
                     <div><dt>Poin JFT</dt><dd>{{ $student->jft?->poin ?? 0 }}</dd></div>
                 </dl>
-                <p class="helper-text">Penilaian, kehadiran, pelanggaran, dan lari akan tersedia pada modul berikutnya.</p>
+                <p class="helper-text">Kelola capaian pada menu JFT &amp; Job. Rapor lengkap tersedia melalui tombol Buka Rapor.</p>
             </section>
         </div>
     </div>

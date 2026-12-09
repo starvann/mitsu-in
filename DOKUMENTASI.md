@@ -38,7 +38,7 @@ Lembaga yang mengurus pendaftaran dan pembekalan calon peserta ke Jepang membutu
 
 ### Teknologi yang dipakai
 
-Aplikasi ini dibangun dengan **Laravel 12 (PHP)** dan tampilan dirender langsung dari server (*server-side rendering*) memakai template Blade. Datanya disimpan di **SQLite** — cukup satu file, tanpa perlu memasang database server terpisah. Tampilan memakai CSS kustom, sementara interaksi seperti pencarian dan pengerjaan ujian dibantu JavaScript biasa tanpa library berat.
+Aplikasi ini dibangun dengan **Laravel 13 (PHP 8.3+)** dan tampilan dirender langsung dari server (*server-side rendering*) memakai template Blade. Datanya disimpan di **MySQL/MariaDB**. Tampilan memakai CSS kustom, sementara interaksi seperti pencarian, pengerjaan ujian, dan penyimpanan nilai dibantu JavaScript biasa tanpa library berat.
 
 Konsekuensinya: setiap kali pengguna berpindah halaman, server merender ulang tampilan. Hal ini membuat aplikasi sederhana dan mudah dijalankan, namun sebagian besar interaksi (misalnya menyimpan jawaban) berjalan sebagai permintaan kecil ke server.
 
@@ -48,8 +48,9 @@ Setiap akun punya satu peran, dan peran inilah yang menentukan menu serta halama
 
 | Peran | Kode | Apa yang bisa dilakukan |
 |---|---|---|
-| **Admin** | `admn` | Mengelola seluruh data pengguna, memverifikasi pembayaran, membuat/mengedit/menghapus ujian, melihat dan mereset hasil ujian, mengelola grup, melihat rekap presensi peserta |
-| **Siswa** | `stdn` | Mengisi biodata, presensi harian, mengajukan izin/sakit, mengerjakan ujian, melihat nilai sendiri, mengedit profilnya |
+| **Admin** | `admn` | Mengelola seluruh data pengguna, memverifikasi pembayaran, membuat/mengedit/menghapus ujian, melihat dan mereset hasil ujian, mengelola grup, melihat rekap presensi peserta, dan mengelola seluruh modul akademik |
+| **Sensei** | `sensei` | Staf pengajar: mengelola kelas, siswa, nilai, kehadiran, kedisiplinan, lari, JFT/job, dan rapor; tidak boleh membuka akun/pembayaran/referral/grup |
+| **Siswa** | `stdn` | Mengisi biodata, presensi harian, mengajukan izin/sakit, mengerjakan ujian, melihat nilai sendiri, mengedit profilnya, dan membuka rapor sendiri |
 | **Referrer** | `refl` | Mendapatkan kode referral, membagikannya, dan memantau siapa saja yang mendaftar memakai kode tersebut |
 
 ### Dua status akun
@@ -81,6 +82,16 @@ Pengecualian: akun **Referrer** langsung berstatus `accepted` begitu dibuat (tid
 | `/presence` | Menerima presensi (via QR atau form izin) | Sudah login / pemegang token |
 | `/presence-qr/{id}` | Gambar QR presensi | Terbuka (lihat [catatan](#7-batasan-dan-catan-penting)) |
 | `/dashboard/presences/{id}` | Rekap presensi per pengguna | Admin |
+| `/academic` | Dashboard akademik (KPI dan grafik) | Admin, Sensei |
+| `/academic/assessments` | Grid nilai Ujikom, Shiken, Kanji, Kotoba | Admin, Sensei |
+| `/academic/attendances` | Presensi harian | Admin, Sensei |
+| `/academic/attendances/monthly` | Rekap kehadiran bulanan (otomatis/manual) | Admin, Sensei |
+| `/academic/violations` | Catatan pelanggaran dan poin kedisiplinan | Admin, Sensei |
+| `/academic/running` | Tes fisik lari | Admin, Sensei |
+| `/academic/achievements` | Capaian JFT dan job | Admin, Sensei |
+| `/academic/reports/class` | Rekap kelas dan ekspor CSV | Admin, Sensei |
+| `/academic/reports/student/{id}` | Rapor siswa (dapat dicetak A4) | Admin, Sensei, siswa pemilik |
+| `/academic/reports/me` | Rapor milik sendiri | Siswa yang tertaut |
 | `/dashboard/groups` | Kelola grup | Admin |
 | `/logout` | Keluar dari aplikasi | Sudah login |
 
@@ -357,6 +368,68 @@ Ketika admin menghapus seorang pengguna, aplikasi ikut membersihkan berkas-berka
 
 ---
 
+### 3.9 Modul Akademik
+
+**Apa isinya:** Modul native Laravel untuk data akademik peserta: kelas, siswa, penilaian, kehadiran, kedisiplinan, tes lari, JFT, job, rapor, dan dashboard. Modul ini memakai database MySQL/MariaDB yang sama dengan aplikasi utama; tidak memakai React, Supabase, atau `localStorage`.
+
+**Siapa yang boleh masuk:** `admn` dan `sensei` (staf). `stdn` hanya boleh membuka rapor miliknya sendiri.
+
+#### Kelas dan siswa
+
+- Admin dapat membuat, mengubah, dan menghapus kelas. Kelas yang masih berisi siswa tidak dapat dihapus.
+- Siswa disimpan terpisah dari akun `users`. Satu siswa dapat ditautkan ke satu akun `stdn` dan dilepas kembali.
+- NIS adalah kunci unik. Impor XLSX/CSV memakai NIS sebagai pencocokan, sehingga mengimpor file yang sama dua kali tidak membuat data ganda.
+- Siswa dihapus secara *soft delete* agar riwayat akademiknya tidak hilang.
+
+#### Periode dan penilaian
+
+- Admin membuat periode penilaian, lalu dapat mengunci periode. Setelah dikunci, `sensei` hanya bisa membaca; admin masih bisa mengubah dan setiap perubahan dicatat pada log perubahan nilai.
+- Jenis ujian terdiri dari **Ujikom** (global) dan **Shiken** (per kelas, dengan rentang bab).
+- Nilai Ujikom adalah rata-rata seluruh percobaan yang terisi. Nilai Shiken diambil dari percobaan awal (0).
+- Nilai Kanji/Kotoba adalah rata-rata seluruh bab yang terisi; bab kosong diabaikan.
+
+#### Kehadiran hybrid
+
+- Presensi harian disimpan per siswa per tanggal di `student_attendances` (unik pada kombinasi siswa dan tanggal).
+- Sumber presensi: `qr` (pemindaian), `manual` (admin/sensei), dan `auto` (job auto-alpha).
+- Pemindaian QR oleh akun siswa yang tertaut ikut menulis presensi harian.
+- Job `app:auto-alpha` mengisi status `alpha` pada hari kerja Senin–Jumat untuk siswa aktif yang memiliki akun dan belum punya presensi pada tanggal tersebut. Presensi manual tidak ditimpa.
+- Rekap bulanan memakai urutan prioritas: rekap manual di `monthly_attendances` → hitungan otomatis dari presensi harian → kosong.
+- Admin dapat menekan **Jadikan Manual** untuk menyalin rekap otomatis menjadi snapshot, lalu **Kembalikan Otomatis** untuk menghapus snapshot tersebut.
+- Persentase kehadiran = `round(hadir / total_hari × 100)`; bila total hari 0, ditampilkan 100%.
+
+#### Kedisiplinan
+
+- Admin mengelola **Master Poin Pelanggaran**: nama jenis pelanggaran (unik, maksimal 120 karakter), poin 0–1000, dan status aktif/nonaktif. Master yang nonaktif tidak muncul saat mencatat pelanggaran baru.
+- Admin/sensei mencatat pelanggaran dengan memilih jenis dari master; nama dan poin otomatis mengikuti master, lalu disimpan sebagai snapshot pada catatan pelanggaran. Mengubah master tidak mengubah catatan lama.
+- Catatan pelanggaran juga menyimpan tanggal, tindakan, jangka waktu, status, dan bukti berupa URL.
+- Total poin hanya menjumlahkan pelanggaran yang statusnya bukan `Dibatalkan`.
+- Tingkat disiplin: 0 = Tertib & Disiplin; 1–24 = Teguran Lisan; 25–49 = SP1; 50–74 = SP2; ≥ 75 = Peringatan Keras (SP3 / Evaluasi).
+- Hanya admin yang dapat menghapus catatan pelanggaran.
+
+#### Tes fisik lari
+
+- Setiap sesi menyimpan minggu (1–4), tanggal, jarak, dan waktu.
+- Kecepatan dihitung otomatis oleh database: `jarak_km / (waktu_menit / 60)` dengan dua desimal.
+- Satu siswa hanya boleh punya satu sesi per minggu per bulan.
+- Target tampilan adalah ≥ 10 km/jam; target tidak memblokir penyimpanan.
+
+#### JFT dan job
+
+- JFT: satu baris per siswa, poin 0–250. Kategori: < 145 = Di bawah A1; 145–174 = A1; 175–199 = A2.1; ≥ 200 = A2 (Lolos).
+- Job: satu baris per siswa. Status: Belum Ikut, Tahap Wawancara, Lolos Job, Menunggu COE, Gagal / Re-interview.
+- Status job dan status siswa tidak saling mengubah otomatis. Bila keduanya tidak konsisten, aplikasi menampilkan peringatan.
+
+#### Rapor dan dashboard
+
+- Rapor memuat identitas siswa, kelas, status, nilai Ujikom, Shiken kelasnya, rata-rata Kanji/Kotoba, rekap kehadiran bulan terpilih, kedisiplinan, empat sesi lari terbaru, JFT, dan job.
+- Rapor dapat dicetak pada kertas A4 portrait tanpa navigasi. Data cetak sama dengan data di layar.
+- `stdn` hanya dapat membuka rapor miliknya sendiri melalui tautan **Rapor Saya** di dashboard.
+- Rekap kelas dapat diekspor ke CSV (satu baris per siswa).
+- Dashboard akademik menampilkan KPI dan grafik yang dihitung langsung dari database: total siswa, siswa aktif, job lolos, persentase kehadiran, total poin pelanggaran, persentase JFT ≥ 200, distribusi kelas/status/JFT/job, tren kehadiran enam bulan, dan lima pelanggaran terbanyak. Filter kelas dan bulan memengaruhi KPI serta grafik.
+
+---
+
 ## 4. Alur Lengkap
 
 Tiga cerita berikut memperlihatkan bagaimana beberapa fitur saling terhubung.
@@ -395,26 +468,40 @@ Tiga cerita berikut memperlihatkan bagaimana beberapa fitur saling terhubung.
 
 ## 5. Data yang Disimpan Aplikasi
 
-Aplikasi menyimpan data dalam delapan tabel utama. Berikut isinya dalam bahasa sederhana:
+Aplikasi menyimpan data operasional dan akademik dalam tabel-tabel berikut. Berikut isinya dalam bahasa sederhana:
 
 | Tabel | Isinya |
 |---|---|
 | `users` | Seluruh pengguna: identitas, biodata lengkap (pendidikan, keluarga, tujuan ke Jepang), peran, status akun, kode referral, dan password |
-| `presences` | Catatan presensi harian: siapa, tanggal, status (`hadir`/`sakit`/`izin`/`darurat`/`alpha`), alasan, dan berkas bukti |
+| `presences` | Catatan presensi harian lama: siapa, tanggal, status (`hadir`/`sakit`/`izin`/`darurat`/`alpha`), alasan, dan berkas bukti |
 | `exams` | Ujian: judul, deskripsi, penanda *siap rilis* dan *acak soal*, serta pembuatnya |
 | `questions` | Soal-soal milik sebuah ujian: teks soal, pilihan jawaban (tersimpan sebagai daftar), dan kunci jawaban |
 | `exam_results` | Hasil ujian per orang: nilai, jumlah benar, jumlah salah, dan seluruh jawaban yang diberikan |
 | `groups` | Grup: nama dan deskripsi |
 | `member_groups` | Penghubung antara grup dan anggotanya (banyak ke banyak) |
 | `payment_proofs` | Bukti pembayaran satu pengguna (satu orang punya satu berkas) |
+| `classes` | Kelas akademik: nama, tingkat, dan tanggal mulai |
+| `students` | Data siswa akademik: NIS unik, identitas, kelas, status, dokumen, dan tautan opsional ke akun `users` |
+| `assessment_periods` | Periode penilaian dan status kunci (`berjalan`/`selesai`) |
+| `exam_types` | Jenis ujian Ujikom/Shiken, rentang bab, dan kelas pemilik Shiken |
+| `exam_scores` | Nilai per siswa, jenis ujian, periode, dan percobaan |
+| `chapter_scores` | Nilai Kanji/Kotoba per bab |
+| `grade_change_logs` | Log perubahan nilai oleh admin pada periode terkunci |
+| `student_attendances` | Presensi harian siswa: satu baris per siswa per tanggal, sumber `qr`/`manual`/`auto` |
+| `monthly_attendances` | Rekap kehadiran bulanan manual/snapshot |
+| `violation_types` | Master jenis pelanggaran, poin standar, dan status aktif |
+| `violations` | Pelanggaran siswa, poin, tindakan, dan status (nama/poin adalah snapshot) |
+| `running_sessions` | Sesi tes lari dengan kecepatan hasil kolom generated |
+| `jft_achievements` | Poin dan data ujian JFT per siswa |
+| `job_achievements` | Status job dan data penempatan per siswa |
 
 **Hubungan antar data dalam kalimat biasa:**
 
 - Satu pengguna bisa memiliki **banyak** catatan presensi dan **banyak** hasil ujian.
-- Satu ujian memiliki **banyak** soal dan **banyak** hasil ujian.
-- Satu pengguna bisa tergabung dalam **banyak** grup, dan satu grup berisi **banyak** pengguna.
-- Satu pengguna memiliki **satu** bukti pembayaran.
-- Menghapus pengguna akan ikut menghapus presensi, hasil ujian, dan keanggotaan grup miliknya.
+- Satu siswa akademik bisa memiliki **banyak** presensi harian, pelanggaran, dan sesi lari, serta **satu** data JFT dan **satu** data job.
+- Satu kelas memiliki **banyak** siswa dan **banyak** jenis Shiken.
+- Satu periode penilaian memiliki **banyak** nilai ujian dan nilai bab.
+- Menghapus siswa akademik bersifat *soft delete*; menghapus akun pengguna tidak menghapus data siswa akademik.
 
 ---
 
@@ -422,17 +509,22 @@ Aplikasi menyimpan data dalam delapan tabel utama. Berikut isinya dalam bahasa s
 
 ### Prasyarat
 
-- PHP 8.2 atau lebih baru, dengan seluruh ekstensi yang diminta Laravel aktif.
+- PHP 8.3 atau lebih baru, dengan seluruh ekstensi yang diminta Laravel aktif.
 - Composer.
+- MySQL 8 atau MariaDB 10.6+.
 
 ### Langkah
 
 ```bash
-composer setup-dev     # memasang dependensi, menyiapkan .env, membuat database, lalu migrasi + seeder
+cp .env.example .env
+# sesuaikan DB_CONNECTION=mysql, DB_HOST, DB_PORT, DB_DATABASE, DB_USERNAME, DB_PASSWORD
+composer install
+php artisan key:generate
+php artisan migrate:fresh --seed
 php artisan serve      # menjalankan aplikasi di http://127.0.0.1:8000
 ```
 
-`setup-dev` sudah mengerjakan semuanya: menyalin `.env` bila belum ada, membuat file database SQLite, menghasilkan kunci aplikasi, lalu menjalankan migrasi beserta data awal.
+Database harus sudah dibuat sebelum migrasi. Untuk pengujian otomatis, siapkan database terpisah (misalnya `mitsuin_test`) sesuai `phpunit.xml`, lalu jalankan `php artisan test`.
 
 Untuk pengembangan, tersedia `composer dev` yang menjalankan server, pelacakan log, dan pembuatan aset secara bersamaan.
 
@@ -450,6 +542,13 @@ Seeding membuatkan satu akun admin yang sudah berstatus *Terdaftar*:
 | Email | `mimin@mitsu-in.com` |
 | Password | `${N1-Ustim?}` |
 
+Seeding juga membuat akun **sensei** contoh untuk pengujian modul akademik:
+
+| Akun | Nilai |
+|---|---|
+| Email | `sensei@mitsu-in.local` |
+| Password | `Sensei123!` |
+
 > ⚠️ Password tersebut tertulis apa adanya di berkas seeder. **Segera ganti setelah pertama kali masuk**, dan jangan gunakan akun bawaan ini di lingkungan produksi.
 
 ---
@@ -466,6 +565,8 @@ Hal-hal berikut bukan kesalahan, melainkan **kondisi aplikasi saat ini** yang pe
 - **Presensi hanya sekali sehari dan tidak bisa diurungkan.** Tidak ada tombol batal presensi maupun ubah status; koreksi dilakukan lewat admin.
 - **Kode peran bersifat rahasia.** Form pendaftaran menerima `admn`, `stdn`, `refl`. Siapa pun yang mengetahui kode `admn` bisa mengajukan diri sebagai admin — meski tetap butuh verifikasi admin lain sebelum bisa masuk.
 - **Token QR presensi berlaku 15 menit.** QR yang sudah lama ditampilkan tidak bisa dipakai; harus dibuka ulang dashboard untuk mendapatkan QR baru.
+- **Riwayat akademik dimulai dari nol.** Backup produksi Sispensi hanya memuat data master siswa; nilai, kehadiran, pelanggaran, lari, JFT, dan job diisi setelah go-live.
+- **Auto-alpha membutuhkan scheduler.** Job `app:auto-alpha` dijadwalkan empat kali sehari pada hari kerja. Bila scheduler server tidak berjalan, jalankan `php artisan app:auto-alpha` secara manual atau atur cron.
 
 ### Catatan teknis untuk developer
 
