@@ -37,7 +37,6 @@
                         <a class="student-qr" href="{{ url('presence/?token='.$token) }}" title="Buka halaman presensi">
                             <img src="{{ url('presence-qr/'.$user->id) }}" type="image/svg+xml" alt="Kode QR presensi">
                         </a>
-                        <p class="student-qr-note">Pindai untuk presensi</p>
                     </div>
                 @endif
             </section>

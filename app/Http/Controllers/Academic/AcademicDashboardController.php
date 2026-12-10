@@ -70,6 +70,8 @@ class AcademicDashboardController extends Controller
             'statusDistribution' => $this->statusDistribution($students),
             'jftDistribution' => $this->jftDistribution($students, $jft),
             'jobDistribution' => $this->jobDistribution($students),
+            'registrationTrend' => $this->registrationTrend($students, $month),
+            'lolosJobBreakdown' => $this->lolosJobBreakdown($students),
             'attendanceTrend' => $this->attendanceTrend($students, $month, $attendance),
             'topViolations' => $this->topViolations($studentIds),
             'discipline' => $discipline,
@@ -182,6 +184,77 @@ class AcademicDashboardController extends Controller
         }
 
         return $counts;
+    }
+
+    /**
+     * @param  Collection<int, Student>  $students
+     * @return array{year:int,years:array<int,int>,months:array<int,array{label:string,full:string,value:int}>,total:int}
+     */
+    private function registrationTrend($students, Carbon $month): array
+    {
+        $year = $month->year;
+        $years = [];
+        $monthValues = array_fill(1, 12, 0);
+
+        foreach ($students as $student) {
+            $date = $student->tanggal_masuk ?? $student->created_at;
+
+            if (! $date) {
+                continue;
+            }
+
+            $years[$date->year] = ($years[$date->year] ?? 0) + 1;
+
+            if ($date->year === $year) {
+                $monthValues[$date->month]++;
+            }
+        }
+
+        $years[$year] ??= 0;
+        ksort($years);
+
+        $months = [];
+
+        for ($i = 1; $i <= 12; $i++) {
+            $target = Carbon::create($year, $i, 1);
+            $months[] = [
+                'label' => $target->locale('id')->translatedFormat('M'),
+                'full' => $target->locale('id')->translatedFormat('F Y'),
+                'value' => $monthValues[$i],
+            ];
+        }
+
+        return [
+            'year' => $year,
+            'years' => $years,
+            'months' => $months,
+            'total' => array_sum($monthValues),
+        ];
+    }
+
+    /**
+     * @param  Collection<int, Student>  $students
+     * @return array{total:int,pekerjaan:array<string,int>,kelamin:array<string,int>,so:array<string,int>}
+     */
+    private function lolosJobBreakdown($students): array
+    {
+        $lolosJob = $students->filter(fn (Student $student) => $student->status === StudentStatus::LOLOS_JOB
+            || $student->job?->status === JobStatus::LOLOS_JOB);
+
+        $grouped = function (callable $key) use ($lolosJob): array {
+            return $lolosJob
+                ->groupBy($key)
+                ->map(fn (Collection $group) => $group->count())
+                ->sortDesc()
+                ->all();
+        };
+
+        return [
+            'total' => $lolosJob->count(),
+            'pekerjaan' => $grouped(fn (Student $student) => $student->job?->jenis_pekerjaan ?: 'Belum diisi'),
+            'kelamin' => $grouped(fn (Student $student) => $student->jenis_kelamin?->label() ?? 'Tidak diketahui'),
+            'so' => $grouped(fn (Student $student) => $student->job?->so ?: 'Tanpa SO'),
+        ];
     }
 
     /**

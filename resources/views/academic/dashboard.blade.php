@@ -72,6 +72,52 @@
 
     <div class="chart-grid" x-data="academicCharts()">
         @php
+            $maxRegistration = max(1, max(array_column($registrationTrend['months'], 'value') ?: [1]));
+        @endphp
+        <section class="panel chart-wide">
+            <div class="panel-head">
+                <div>
+                    <h2>Grafik Pendaftaran Siswa Baru per Bulan &amp; per Tahun</h2>
+                    <p class="helper-text">Jumlah siswa baru per bulan dan akumulasi per tahun.</p>
+                </div>
+                <div class="chart-year-switch" aria-label="Pilih tahun pendaftaran">
+                    @foreach($registrationTrend['years'] as $year => $count)
+                        <a href="{{ route('academic.dashboard', array_filter(['kelas_id' => $kelasId, 'bulan' => $year.'-01'], fn ($value) => $value !== '')) }}"
+                           class="{{ $year === $registrationTrend['year'] ? 'is-active' : '' }}"
+                           aria-current="{{ $year === $registrationTrend['year'] ? 'true' : 'false' }}"
+                           title="{{ $count }} siswa terdaftar pada {{ $year }}">
+                            {{ $year }}
+                            <span class="chart-year-count">{{ $count }}</span>
+                        </a>
+                    @endforeach
+                </div>
+            </div>
+
+            <div class="registration-chart">
+                @foreach($registrationTrend['months'] as $row)
+                    <button type="button"
+                            class="registration-col {{ $row['value'] === 0 ? 'is-empty' : '' }}"
+                            @disabled($row['value'] === 0)
+                            title="{{ $row['full'] }}: {{ $row['value'] }} siswa"
+                            @if($row['value'] > 0)
+                                @click="openDrill({title: 'Pendaftaran Siswa Baru', label: @js($row['full']), value: {{ $row['value'] }}, total: {{ $registrationTrend['total'] }}, href: null, note: 'Jumlah siswa dengan tanggal masuk pada bulan ini.'})"
+                            @endif>
+                        <span class="registration-value">{{ $row['value'] }}</span>
+                        <span class="registration-track">
+                            <span class="registration-fill" style="height: {{ max(4, (int) round($row['value'] / $maxRegistration * 100)) }}%"></span>
+                        </span>
+                        <span class="registration-label">{{ $row['label'] }}</span>
+                    </button>
+                @endforeach
+            </div>
+
+            <div class="chart-foot">
+                <span>Total {{ number_format($registrationTrend['total'], 0, ',', '.') }} siswa pada {{ $registrationTrend['year'] }}</span>
+                <span>Klik batang untuk rincian</span>
+            </div>
+        </section>
+
+        @php
             $classTotal = array_sum($classDistribution);
         @endphp
         <section class="panel">
@@ -157,6 +203,41 @@
                     <span class="bar-value">{{ $value }}</span>
                 </button>
             @endforeach
+            <span class="chart-hint">Klik batang untuk rincian</span>
+        </section>
+
+        <section class="panel chart-wide" x-data="{ jobView: 'pekerjaan' }">
+            <div class="panel-head">
+                <div>
+                    <h2>Grafik Siswa Lolos Job</h2>
+                    <p class="helper-text">{{ number_format($lolosJobBreakdown['total'], 0, ',', '.') }} siswa lolos job.</p>
+                </div>
+                <div class="chart-tabs" role="tablist" aria-label="Kelompok grafik lolos job">
+                    <button type="button" class="chart-tab" :class="{ 'is-active': jobView === 'pekerjaan' }" @click="jobView = 'pekerjaan'" :aria-selected="jobView === 'pekerjaan'">Jenis Pekerjaan</button>
+                    <button type="button" class="chart-tab" :class="{ 'is-active': jobView === 'kelamin' }" @click="jobView = 'kelamin'" :aria-selected="jobView === 'kelamin'">Jenis Kelamin</button>
+                    <button type="button" class="chart-tab" :class="{ 'is-active': jobView === 'so' }" @click="jobView = 'so'" :aria-selected="jobView === 'so'">Lembaga SO</button>
+                </div>
+            </div>
+
+            @if($lolosJobBreakdown['total'] === 0)
+                <p class="ui-empty">Belum ada siswa berstatus Lolos Job.</p>
+            @else
+                @foreach(['pekerjaan' => 'Jenis Pekerjaan', 'kelamin' => 'Jenis Kelamin', 'so' => 'Lembaga SO'] as $key => $label)
+                    <div x-show="jobView === '{{ $key }}'" x-cloak class="chart-scroll">
+                        @foreach($lolosJobBreakdown[$key] as $item => $value)
+                            @php
+                                $percent = $lolosJobBreakdown['total'] > 0 ? (int) round($value / $lolosJobBreakdown['total'] * 100) : 0;
+                            @endphp
+                            <button type="button" class="bar-row bar-row-click"
+                                    @click="openDrill({title: 'Siswa Lolos Job', label: @js($label.': '.$item), value: {{ $value }}, total: {{ $lolosJobBreakdown['total'] }}, href: null, note: 'Rincian siswa lolos job berdasarkan {{ strtolower($label) }}.'})">
+                                <span class="bar-label">{{ $item }}</span>
+                                <span class="bar-track"><span class="bar-fill bar-ok" style="width: {{ max(4, $percent) }}%"></span></span>
+                                <span class="bar-value">{{ $value }} <span class="muted">({{ $percent }}%)</span></span>
+                            </button>
+                        @endforeach
+                    </div>
+                @endforeach
+            @endif
             <span class="chart-hint">Klik batang untuk rincian</span>
         </section>
 
