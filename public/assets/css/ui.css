@@ -330,13 +330,31 @@ body.student-app {
 }
 
 .student-sidebar {
+    --sb-notch-x: 22px;
+    --sb-notch-y: 26px;
     position: relative;
     background: linear-gradient(180deg, #2e2e4c 0%, #484866 100%);
+    background-origin: border-box;
+    background-clip: border-box;
     border: 40px solid transparent;
     border-image-source: url('../img/sidebar-frame.svg');
     border-image-slice: 48;
     border-image-width: 40px;
     border-image-repeat: stretch;
+    clip-path: polygon(
+        var(--sb-notch-x) 0,
+        calc(100% - var(--sb-notch-x)) 0,
+        calc(100% - var(--sb-notch-x)) var(--sb-notch-y),
+        100% var(--sb-notch-y),
+        100% calc(100% - var(--sb-notch-y)),
+        calc(100% - var(--sb-notch-x)) calc(100% - var(--sb-notch-y)),
+        calc(100% - var(--sb-notch-x)) 100%,
+        var(--sb-notch-x) 100%,
+        var(--sb-notch-x) calc(100% - var(--sb-notch-y)),
+        0 calc(100% - var(--sb-notch-y)),
+        0 var(--sb-notch-y),
+        var(--sb-notch-x) var(--sb-notch-y)
+    );
     padding: 0;
     color: #fff;
     filter: drop-shadow(0 18px 50px rgba(36, 38, 91, .16));
@@ -961,6 +979,7 @@ form .izin-submit[type="submit"] {
     gap: clamp(12px, 2vw, 26px);
     align-items: center;
     box-shadow: 0 14px 36px rgba(10, 11, 35, .14);
+    flex: 1 0 auto;
 }
 
 .exam-art {
@@ -2561,6 +2580,8 @@ details.row-editor > div {
     .student-sidebar {
         border-width: 30px;
         border-image-width: 30px;
+        --sb-notch-x: 17px;
+        --sb-notch-y: 19px;
     }
 
     .student-sidebar .sidebar-frame {
@@ -2600,21 +2621,21 @@ details.row-editor > div {
     }
 
     .student-sidebar {
-        padding: 7px;
-        background: var(--navy-700);
-        border: 0;
-        border-image: none;
-        border-radius: 3px;
-        filter: none;
+        padding: 0;
+        border-width: 24px;
+        border-image-width: 24px;
+        --sb-notch-x: 14px;
+        --sb-notch-y: 16px;
+        border-radius: 0;
+        filter: drop-shadow(0 10px 24px rgba(36, 38, 91, .16));
     }
 
     .student-sidebar .sidebar-frame {
         height: auto;
-        padding: 16px;
-        border: 1px solid rgba(255, 255, 255, .62);
-        outline: 1px solid rgba(255, 255, 255, .22);
-        outline-offset: -7px;
-        border-radius: 2px;
+        padding: 6px 18px;
+        border: 0;
+        outline: 0;
+        border-radius: 0;
         display: grid;
         grid-template-columns: auto minmax(0, 1fr) auto;
         align-items: center;
