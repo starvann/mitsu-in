@@ -5,7 +5,7 @@
                 <span class="report-eyebrow">LPK Mitsu-in</span>
                 <h1>Rapor Siswa</h1>
                 <p>
-                    Periode {{ $data['period']?->label ?? '—' }}
+                    Kelas {{ $data['student']->namaKelas() }}
                     · Kehadiran {{ $data['month']->locale('id')->translatedFormat('F Y') }}
                 </p>
             </div>
@@ -33,89 +33,6 @@
                 @endforeach
             </div>
         @endif
-
-        <div class="report-columns">
-            <section class="report-section">
-                <h2>Nilai Ujikom</h2>
-                @if(empty($data['ujikom']))
-                    <p class="report-empty">—</p>
-                @else
-                    <table class="report-table">
-                        <thead>
-                            <tr><th>Jenis</th><th class="num-col">Rata-rata</th><th>Huruf</th><th>Status</th></tr>
-                        </thead>
-                        <tbody>
-                            @foreach($data['ujikom'] as $item)
-                                <tr>
-                                    <td>{{ $item['label'] }}</td>
-                                    <td class="num-col">{{ $item['value'] !== null ? number_format($item['value'], 2, ',', '.') : '—' }}</td>
-                                    <td>{{ $item['letter'] ?? '—' }}</td>
-                                    <td>
-                                        @if($item['value'] === null)
-                                            —
-                                        @else
-                                            <span class="badge {{ $item['kompeten'] ? 'badge-ok' : 'badge-danger' }}">{{ $item['kompeten'] ? 'Kompeten' : 'Belum' }}</span>
-                                        @endif
-                                    </td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                @endif
-            </section>
-
-            <section class="report-section">
-                <h2>Nilai Shiken</h2>
-                @if(empty($data['shiken']))
-                    <p class="report-empty">—</p>
-                @else
-                    <table class="report-table">
-                        <thead>
-                            <tr><th>Shiken</th><th class="num-col">Nilai</th><th>Status</th></tr>
-                        </thead>
-                        <tbody>
-                            @foreach($data['shiken'] as $item)
-                                <tr>
-                                    <td>
-                                        {{ $item['label'] }}
-                                        @if($item['bab'])<br><span class="muted">{{ $item['bab'] }}</span>@endif
-                                    </td>
-                                    <td class="num-col">{{ $item['value'] !== null ? number_format($item['value'], 2, ',', '.') : '—' }}</td>
-                                    <td>
-                                        @if($item['value'] === null)
-                                            —
-                                        @else
-                                            <span class="badge {{ $item['lolos'] ? 'badge-ok' : 'badge-danger' }}">{{ $item['lolos'] ? 'Lolos' : 'Belum' }}</span>
-                                        @endif
-                                    </td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                @endif
-            </section>
-        </div>
-
-        <section class="report-section">
-            <h2>Nilai Kanji & Kotoba</h2>
-            <table class="report-table">
-                <thead>
-                    <tr><th>Kategori</th><th class="num-col">Rata-rata</th><th>Huruf</th></tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td>Kanji</td>
-                        <td class="num-col">{{ $data['kanji']['value'] !== null ? number_format($data['kanji']['value'], 2, ',', '.') : '—' }}</td>
-                        <td>{{ $data['kanji']['letter'] ?? '—' }}</td>
-                    </tr>
-                    <tr>
-                        <td>Kotoba</td>
-                        <td class="num-col">{{ $data['kotoba']['value'] !== null ? number_format($data['kotoba']['value'], 2, ',', '.') : '—' }}</td>
-                        <td>{{ $data['kotoba']['letter'] ?? '—' }}</td>
-                    </tr>
-                </tbody>
-            </table>
-        </section>
 
         <div class="report-columns">
             <section class="report-section">

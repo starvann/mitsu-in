@@ -130,7 +130,10 @@ class ReportTest extends TestCase
                     && $data['running']->count() === 4
                     && $data['jft']['category']['level'] === 'A2'
                     && $data['job']->status->value === 'Lolos Job';
-            });
+            })
+            ->assertDontSee('Nilai Ujikom')
+            ->assertDontSee('Nilai Shiken')
+            ->assertDontSee('Nilai Kanji');
     }
 
     public function test_student_can_only_open_their_own_report(): void

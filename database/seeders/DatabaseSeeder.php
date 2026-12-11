@@ -77,6 +77,7 @@ class DatabaseSeeder extends Seeder
             StudentSeedSeeder::class,
             AcademicExamTypeSeeder::class,
             AssessmentPeriodSeeder::class,
+            ViolationTypeSeeder::class,
             SenseiSeeder::class,
         ]);
     }
