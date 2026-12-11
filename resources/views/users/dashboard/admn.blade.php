@@ -30,14 +30,6 @@
                 <span class="home-tile-icon" aria-hidden="true">管</span>
                 <span><strong>Data Admin</strong><small>Akun pengelola</small></span>
             </a>
-            <a class="home-tile" href="{{ url('dashboard/groups') }}">
-                <span class="home-tile-icon" aria-hidden="true">組</span>
-                <span><strong>Kelola Grup</strong><small>Kelompok dan anggota</small></span>
-            </a>
-            <a class="home-tile" href="{{ url('dashboard/manage-exam') }}">
-                <span class="home-tile-icon" aria-hidden="true">試</span>
-                <span><strong>Kelola Ujian</strong><small>Ujian dan hasil</small></span>
-            </a>
             <a class="home-tile" href="{{ url('academic') }}">
                 <span class="home-tile-icon" aria-hidden="true">学</span>
                 <span><strong>Akademik</strong><small>Nilai, kehadiran, rapor</small></span>

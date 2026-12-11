@@ -10,7 +10,10 @@
     <section class="panel">
         <div class="panel-head">
             <h2>1. Pilih berkas</h2>
-            <a href="{{ route('academic.students.template') }}">Unduh template CSV</a>
+            <div class="actions">
+                <a href="{{ route('academic.students.template') }}">Unduh template CSV</a>
+                <a href="{{ route('academic.students.migration.form') }}">Migrasi backup Sispensi satu kali</a>
+            </div>
         </div>
 
         <form method="POST" action="{{ route('academic.students.import.preview') }}" enctype="multipart/form-data">

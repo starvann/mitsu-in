@@ -1,4 +1,19 @@
 /* Mitsu-in UI helpers — no build step, no dependencies. */
+function studentDirectory() {
+    return {
+        open: false,
+        student: null,
+        show(student) {
+            this.student = student;
+            this.open = true;
+        },
+        close() {
+            this.open = false;
+            this.student = null;
+        },
+    };
+}
+
 (function () {
     'use strict';
 

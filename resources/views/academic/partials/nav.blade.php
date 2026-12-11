@@ -1,25 +1,61 @@
-<nav class="academic-nav" aria-label="Navigasi akademik">
+@php
+    $tabs = [
+        ['label' => 'Grafik & Analitik', 'route' => 'academic.dashboard', 'active' => request()->routeIs('academic.dashboard')],
+        ['label' => 'Data Siswa & Kelas', 'route' => 'academic.students.index', 'active' => request()->routeIs('academic.students.*')],
+        ['label' => 'Penilaian', 'route' => 'academic.assessments.index', 'active' => request()->routeIs('academic.assessments.*')],
+        ['label' => 'Kedisiplinan & Presensi', 'route' => 'academic.attendances.index', 'active' => request()->routeIs('academic.attendances.*')],
+        ['label' => 'Fisik Lari', 'route' => 'academic.running.index', 'active' => request()->routeIs('academic.running.*')],
+        ['label' => 'Capaian JFT & JOB', 'route' => 'academic.achievements.index', 'active' => request()->routeIs('academic.achievements.*')],
+    ];
+    $more = [
+        ['label' => 'Pelanggaran', 'route' => 'academic.violations.index', 'active' => request()->routeIs('academic.violations.*')],
+        ['label' => 'Rapor', 'route' => 'academic.reports.class', 'active' => request()->routeIs('academic.reports.*')],
+        ['label' => 'Kelas', 'route' => 'academic.classes.index', 'active' => request()->routeIs('academic.classes.*')],
+        ['label' => 'Jenis Ujian', 'route' => 'academic.exam-types.index', 'active' => request()->routeIs('academic.exam-types.*')],
+        ['label' => 'Periode', 'route' => 'academic.periods.index', 'active' => request()->routeIs('academic.periods.*')],
+    ];
+@endphp
+
+<header class="academic-nav no-print">
     <div class="academic-nav-inner">
         <a class="academic-brand" href="{{ route('academic.dashboard') }}">
             <span class="brand-mark" aria-hidden="true">光</span>
-            <span>Mitsu-in <small>Akademik</small></span>
-        </a>
-        <div class="academic-links">
-            <a href="{{ route('academic.dashboard') }}" class="{{ request()->routeIs('academic.dashboard') ? 'active' : '' }}">Dashboard</a>
-            <a href="{{ route('academic.assessments.index') }}" class="{{ request()->routeIs('academic.assessments.*') ? 'active' : '' }}">Penilaian</a>
-            <a href="{{ route('academic.attendances.index') }}" class="{{ request()->routeIs('academic.attendances.*') ? 'active' : '' }}">Kehadiran</a>
-            <a href="{{ route('academic.violations.index') }}" class="{{ request()->routeIs('academic.violations.*') ? 'active' : '' }}">Pelanggaran</a>
-            <a href="{{ route('academic.running.index') }}" class="{{ request()->routeIs('academic.running.*') ? 'active' : '' }}">Lari</a>
-            <a href="{{ route('academic.achievements.index') }}" class="{{ request()->routeIs('academic.achievements.*') ? 'active' : '' }}">JFT &amp; Job</a>
-            <a href="{{ route('academic.reports.class') }}" class="{{ request()->routeIs('academic.reports.*') ? 'active' : '' }}">Rapor</a>
-            <a href="{{ route('academic.classes.index') }}" class="{{ request()->routeIs('academic.classes.*') ? 'active' : '' }}">Kelas</a>
-            <a href="{{ route('academic.students.index') }}" class="{{ request()->routeIs('academic.students.index') || request()->routeIs('academic.students.show') ? 'active' : '' }}">Siswa</a>
-            <a href="{{ route('academic.exam-types.index') }}" class="{{ request()->routeIs('academic.exam-types.*') ? 'active' : '' }}">Jenis Ujian</a>
-            <a href="{{ route('academic.periods.index') }}" class="{{ request()->routeIs('academic.periods.*') ? 'active' : '' }}">Periode</a>
+            <span class="academic-brand-text">
+                <span class="academic-brand-name">Mitsu-in</span>
+                <span class="academic-brand-sub">LPK Mitsu Gakuen Banyuputih</span>
+            </span>
             @can('admin')
-                <a href="{{ route('academic.students.import.form') }}" class="{{ request()->routeIs('academic.students.import.*') ? 'active' : '' }}">Impor</a>
+                <span class="academic-role">Admin</span>
+            @else
+                <span class="academic-role">Sensei</span>
             @endcan
+        </a>
+
+        <div class="academic-nav-actions">
+            @can('admin')
+                <a class="academic-cta" href="{{ route('academic.students.create') }}">Tambah Siswa</a>
+            @endcan
+            <span class="academic-profile">{{ auth()->user()?->nama ?? 'Pengguna' }}</span>
             <a class="academic-back" href="{{ url('dashboard') }}">Kembali</a>
         </div>
     </div>
-</nav>
+
+    <nav class="academic-tabs" aria-label="Navigasi akademik">
+        <div class="academic-tabs-inner">
+            @foreach($tabs as $tab)
+                <a href="{{ route($tab['route']) }}" class="{{ $tab['active'] ? 'active' : '' }}">{{ $tab['label'] }}</a>
+            @endforeach
+            <details class="academic-more">
+                <summary>Lainnya</summary>
+                <div class="academic-more-menu">
+                    @foreach($more as $item)
+                        <a href="{{ route($item['route']) }}" class="{{ $item['active'] ? 'active' : '' }}">{{ $item['label'] }}</a>
+                    @endforeach
+                    @can('admin')
+                        <a href="{{ route('academic.students.import.form') }}" class="{{ request()->routeIs('academic.students.import.*') ? 'active' : '' }}">Impor</a>
+                    @endcan
+                </div>
+            </details>
+        </div>
+    </nav>
+</header>

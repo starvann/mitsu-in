@@ -16,6 +16,26 @@
     <div class="section-split">
         <section class="panel">
             <div class="panel-head">
+                <h2>Ringkasan akademik</h2>
+                <span class="muted">{{ $summary['month']->locale('id')->translatedFormat('F Y') }}</span>
+            </div>
+            <dl class="identity-grid">
+                <div><dt>Kehadiran</dt><dd>{{ $summary['attendance']['persen'] ?? 0 }}%</dd></div>
+                <div><dt>Poin disiplin</dt><dd>{{ $summary['discipline']['points'] }}</dd></div>
+                <div><dt>Status disiplin</dt><dd>{{ $summary['discipline']['level']['label'] }}</dd></div>
+                <div><dt>JFT</dt><dd>{{ $summary['jft']['poin'] ?? '—' }} {{ $summary['jft']['category']['label'] ?? '' }}</dd></div>
+                <div><dt>Ujikom</dt><dd>{{ collect($summary['ujikom'])->pluck('value')->filter()->avg() ? number_format(collect($summary['ujikom'])->pluck('value')->filter()->avg(), 2, ',', '.') : '—' }}</dd></div>
+                <div><dt>Lari</dt><dd>{{ $summary['running']->count() }} sesi</dd></div>
+            </dl>
+            @if($summary['warnings'])
+                <ul class="flash warning">
+                    @foreach($summary['warnings'] as $warning)<li>{{ $warning }}</li>@endforeach
+                </ul>
+            @endif
+        </section>
+
+        <section class="panel">
+            <div class="panel-head">
                 <h2>Identitas</h2>
                 <span class="badge {{ $student->status?->value === 'Aktif' ? 'badge-ok' : 'badge-muted' }}">{{ $student->status?->label() }}</span>
             </div>

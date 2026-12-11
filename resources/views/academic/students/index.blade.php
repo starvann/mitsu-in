@@ -47,7 +47,7 @@
         </div>
     </form>
 
-    <section class="panel">
+    <section class="panel" x-data="studentDirectory()">
         <div class="panel-head">
             <h2>Daftar siswa</h2>
             <span class="muted">{{ $students->total() }} siswa</span>
@@ -74,7 +74,20 @@
                                     {{ $student->nama }}
                                     <span class="badge badge-danger">Terhapus</span>
                                 @else
-                                    <a href="{{ route('academic.students.show', $student->id) }}">{{ $student->nama }}</a>
+                                    <button class="table-link" type="button" @click="show(@js([
+                                        'id' => $student->id,
+                                        'nis' => $student->nis,
+                                        'nama' => $student->nama,
+                                        'kelas' => $student->namaKelas(),
+                                        'status' => $student->status?->label(),
+                                        'gender' => $student->jenis_kelamin?->label(),
+                                        'ttl' => $student->ttl,
+                                        'phone' => $student->no_hp,
+                                        'school' => $student->sekolah_asal,
+                                        'address' => $student->alamat,
+                                        'jft' => $student->jft?->poin,
+                                        'job' => $student->job?->status?->label(),
+                                    ]))">{{ $student->nama }}</button>
                                 @endif
                             </td>
                             <td>{{ $student->namaKelas() }}</td>
@@ -125,4 +138,31 @@
 
         {{ $students->links('academic.partials.pagination') }}
     </section>
+
+    <div class="ui-modal" x-show="open" x-cloak @keydown.escape.window="close()" @click.self="close()">
+        <div class="ui-modal-panel" role="dialog" aria-modal="true" aria-label="Detail siswa">
+            <div class="ui-modal-head">
+                <div>
+                    <span class="report-eyebrow">Detail siswa</span>
+                    <h2 x-text="student?.nama"></h2>
+                    <p class="muted"><span x-text="student?.nis"></span> · <span x-text="student?.kelas"></span></p>
+                </div>
+                <button class="ui-modal-close" type="button" @click="close()" aria-label="Tutup">&times;</button>
+            </div>
+            <div class="ui-modal-body identity-grid">
+                <div><dt>Status</dt><dd x-text="student?.status || '—'"></dd></div>
+                <div><dt>Jenis kelamin</dt><dd x-text="student?.gender || '—'"></dd></div>
+                <div><dt>Tempat, tanggal lahir</dt><dd x-text="student?.ttl || '—'"></dd></div>
+                <div><dt>No HP</dt><dd x-text="student?.phone || '—'"></dd></div>
+                <div><dt>Sekolah asal</dt><dd x-text="student?.school || '—'"></dd></div>
+                <div><dt>JFT</dt><dd x-text="student?.jft ?? '—'"></dd></div>
+                <div><dt>Status job</dt><dd x-text="student?.job || '—'"></dd></div>
+                <div class="field-wide"><dt>Alamat</dt><dd x-text="student?.address || '—'"></dd></div>
+            </div>
+            <div class="ui-modal-foot">
+                <a class="btn btn-secondary" :href="student ? '/academic/students/' + student.id : '#'">Buka detail penuh</a>
+                <a class="btn" :href="student ? '/academic/reports/student/' + student.id : '#'">Buka rapor</a>
+            </div>
+        </div>
+    </div>
 </x-academic>

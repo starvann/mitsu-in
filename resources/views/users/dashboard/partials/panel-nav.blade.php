@@ -10,8 +10,6 @@
                 <a href="{{ url('dashboard/students') }}" class="{{ request()->is('dashboard/students') ? 'active' : '' }}">Data Siswa</a>
                 <a href="{{ url('dashboard/referrals') }}" class="{{ request()->is('dashboard/referrals') ? 'active' : '' }}">Referral</a>
                 <a href="{{ url('dashboard/admins') }}" class="{{ request()->is('dashboard/admins') ? 'active' : '' }}">Admin</a>
-                <a href="{{ url('dashboard/groups') }}" class="{{ request()->is('dashboard/groups*') ? 'active' : '' }}">Grup</a>
-                <a href="{{ url('dashboard/manage-exam') }}" class="{{ request()->is('dashboard/*exam*') ? 'active' : '' }}">Ujian</a>
                 <a href="{{ url('academic') }}" class="{{ request()->is('academic*') ? 'active' : '' }}">Akademik</a>
             @else
                 <a href="{{ url('academic') }}" class="{{ request()->is('academic') ? 'active' : '' }}">Dashboard Akademik</a>

@@ -9,6 +9,7 @@ use App\Http\Controllers\Controller;
 use App\Models\SchoolClass;
 use App\Models\Student;
 use App\Models\User;
+use App\Services\Academic\ReportService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
@@ -21,7 +22,7 @@ class StudentController extends Controller
 
         $keyword = trim((string) $request->query('q', ''));
 
-        $students = Student::with(['schoolClass', 'user', 'job'])
+        $students = Student::with(['schoolClass', 'user', 'job', 'jft'])
             ->when($request->boolean('terhapus'), fn ($query) => $query->onlyTrashed())
             ->cari($keyword)
             ->when($request->input('kelas_id') === 'none', fn ($query) => $query->whereNull('kelas_id'))
@@ -39,11 +40,12 @@ class StudentController extends Controller
         ]);
     }
 
-    public function show(Student $student)
+    public function show(Student $student, ReportService $report)
     {
         Gate::authorize('staff');
 
         $student->load(['schoolClass', 'user', 'job', 'jft']);
+        $summary = $report->build($student, now()->startOfMonth());
 
         $availableAccounts = User::where('role', 'stdn')
             ->where('status', 'accepted')
@@ -51,7 +53,7 @@ class StudentController extends Controller
             ->orderBy('nama')
             ->get();
 
-        return view('academic.students.show', compact('student', 'availableAccounts'));
+        return view('academic.students.show', compact('student', 'availableAccounts', 'summary'));
     }
 
     public function create()

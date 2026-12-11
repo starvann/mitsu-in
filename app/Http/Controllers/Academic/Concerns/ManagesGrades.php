@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Academic\Concerns;
 
 use App\Models\AssessmentPeriod;
 use App\Models\GradeChangeLog;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 
 trait ManagesGrades
@@ -26,7 +27,7 @@ trait ManagesGrades
         }
 
         abort_if($period->isLocked(), 403, 'Periode sudah dikunci.');
-        abort_if($enteredBy !== auth()->id(), 403, 'Nilai ini diinput oleh pengguna lain.');
+        abort_if($enteredBy !== Auth::id(), 403, 'Nilai ini diinput oleh pengguna lain.');
     }
 
     /**
@@ -51,7 +52,7 @@ trait ManagesGrades
             'tabel' => $table,
             'record_id' => $recordId,
             'student_id' => $studentId,
-            'changed_by' => auth()->id(),
+            'changed_by' => Auth::id(),
             'before' => $before,
             'after' => $after,
             'created_at' => now(),

@@ -32,7 +32,7 @@ class AcademicDashboardController extends Controller
         $month = $this->monthFrom($request->input('bulan'));
 
         $students = Student::query()
-            ->with(['schoolClass', 'jft', 'job'])
+            ->with(['schoolClass', 'jft', 'job', 'examScores'])
             ->when($kelasId === 'none', fn ($query) => $query->whereNull('kelas_id'))
             ->when($kelasId !== '' && $kelasId !== 'none', fn ($query) => $query->where('kelas_id', (int) $kelasId))
             ->orderBy('nama')
@@ -65,7 +65,29 @@ class AcademicDashboardController extends Controller
             'totalPoints' => $totalPoints,
             'jftPercent' => $jftPercent,
             'jftCount' => $jftRows->count(),
-            'jobLolos' => $students->filter(fn (Student $student) => $student->job?->status === JobStatus::LOLOS_JOB)->count(),
+            'jftA2Count' => $jftRows->filter(fn (Student $student) => $student->jft->poin >= 200)->count(),
+            'jobLolos' => $students->filter(fn (Student $student) => $student->status === StudentStatus::LOLOS_JOB
+                || $student->job?->status === JobStatus::LOLOS_JOB)->count(),
+            'drilldownStudents' => $students->map(fn (Student $student): array => [
+                'id' => $student->id,
+                'nama' => $student->nama,
+                'nis' => $student->nis,
+                'kelas' => $student->namaKelas(),
+                'gender' => $student->jenis_kelamin?->label() ?? '—',
+                'status' => $student->status?->label() ?? '—',
+                'jft' => $student->jft?->poin,
+                'jftLevel' => $jft->category($student->jft?->poin)['level'] ?? null,
+                'jftLabel' => $jft->category($student->jft?->poin)['label'] ?? '—',
+                'job' => $student->job?->jenis_pekerjaan,
+                'jobStatus' => $student->job?->status?->label(),
+                'so' => $student->job?->so,
+                'wa' => $student->no_hp,
+                'sekolah' => $student->sekolah_asal,
+                'rata2' => $student->examScores->isEmpty()
+                    ? null
+                    : round((float) $student->examScores->avg('nilai'), 1),
+                'regYm' => ($student->tanggal_masuk ?? $student->created_at)?->format('Y-n'),
+            ])->values()->all(),
             'classDistribution' => $this->distribution($students, fn (Student $student) => $student->namaKelas()),
             'statusDistribution' => $this->statusDistribution($students),
             'jftDistribution' => $this->jftDistribution($students, $jft),
@@ -220,6 +242,7 @@ class AcademicDashboardController extends Controller
             $months[] = [
                 'label' => $target->locale('id')->translatedFormat('M'),
                 'full' => $target->locale('id')->translatedFormat('F Y'),
+                'ym' => $year.'-'.$i,
                 'value' => $monthValues[$i],
             ];
         }
