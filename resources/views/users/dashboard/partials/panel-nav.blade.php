@@ -1,8 +1,14 @@
 <nav class="academic-nav" aria-label="Navigasi panel">
     <div class="academic-nav-inner">
         <a class="academic-brand" href="{{ url('dashboard') }}">
-            <span class="brand-mark" aria-hidden="true">光</span>
-            <span>Mitsu-in <small>{{ auth()->user()->role === 'admn' ? 'Panel Admin' : 'Panel Sensei' }}</small></span>
+            <span class="brand-mark" aria-hidden="true">
+                @if(! empty($branding['logo_url']))
+                    <img src="{{ $branding['logo_url'] }}" alt="">
+                @else
+                    光
+                @endif
+            </span>
+            <span>{{ $branding['app_name'] }} <small>{{ auth()->user()->role === 'admn' ? 'Panel Admin' : 'Panel Sensei' }}</small></span>
         </a>
 
         <div class="academic-links">

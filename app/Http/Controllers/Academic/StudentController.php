@@ -10,6 +10,7 @@ use App\Models\SchoolClass;
 use App\Models\Student;
 use App\Models\User;
 use App\Services\Academic\ReportService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
@@ -54,6 +55,80 @@ class StudentController extends Controller
             ->get();
 
         return view('academic.students.show', compact('student', 'availableAccounts', 'summary'));
+    }
+
+    public function summary(Student $student, ReportService $report): JsonResponse
+    {
+        Gate::authorize('staff');
+
+        $student->load([
+            'schoolClass',
+            'job',
+            'jft',
+            'violations' => fn ($query) => $query->orderByDesc('tanggal')->limit(6),
+        ]);
+
+        $summary = $report->build($student, now()->startOfMonth());
+
+        return response()->json([
+            'student' => [
+                'id' => $student->id,
+                'nis' => $student->nis,
+                'nama' => $student->nama,
+                'kelas' => $student->namaKelas(),
+                'status' => $student->status?->label(),
+                'gender' => $student->jenis_kelamin?->label(),
+                'ttl' => $student->ttl,
+                'no_hp' => $student->no_hp,
+                'alamat' => $student->alamat,
+                'sekolah_asal' => $student->sekolah_asal,
+                'status_keberadaan' => $student->status_keberadaan?->label(),
+                'tanggal_masuk' => $student->tanggal_masuk?->format('d/m/Y'),
+                'tanggal_lulus_job' => $student->tanggal_lulus_job?->format('d/m/Y'),
+                'foto' => $student->dok_pas_foto,
+                'inisial' => mb_strtoupper(mb_substr($student->nama, 0, 2)),
+            ],
+            'period' => $summary['period']?->label,
+            'month' => $summary['month']->locale('id')->translatedFormat('F Y'),
+            'scores' => [
+                'ujikom' => $summary['ujikom'],
+                'shiken' => $summary['shiken'],
+                'kanji' => $summary['kanji'],
+                'kotoba' => $summary['kotoba'],
+            ],
+            'attendance' => $summary['attendance'],
+            'discipline' => $summary['discipline'],
+            'jft' => [
+                'poin' => $summary['jft']['poin'],
+                'tanggal_ujian' => $summary['jft']['tanggal_ujian']?->format('d/m/Y'),
+                'nomor_registrasi' => $summary['jft']['nomor_registrasi'],
+                'kategori' => $summary['jft']['category']['label'] ?? null,
+            ],
+            'job' => [
+                'status' => $student->job?->status?->label() ?? 'Belum Ikut',
+                'so' => $student->job?->so,
+                'jenis_pekerjaan' => $student->job?->jenis_pekerjaan,
+                'penempatan' => $student->job?->penempatan,
+                'nama_perusahaan' => $student->job?->nama_perusahaan,
+                'tanggal_interview' => $student->job?->tanggal_interview?->format('d/m/Y'),
+            ],
+            'violations' => $student->violations->map(fn ($violation): array => [
+                'tanggal' => $violation->tanggal?->format('d/m/Y'),
+                'jenis' => $violation->jenis_pelanggaran,
+                'poin' => $violation->poin,
+                'tindakan' => $violation->tindakan,
+                'status' => $violation->status_tindakan?->label(),
+            ])->values()->all(),
+            'documents' => collect([
+                'Pas foto' => $student->dok_pas_foto,
+                'KTP' => $student->dok_ktp,
+                'Akta' => $student->dok_akta,
+                'Ijazah' => $student->dok_ijazah,
+                'Surat izin orang tua' => $student->dok_surat_izin_ortu,
+                'MCU 1' => $student->dok_mcu1,
+            ])->filter()->all(),
+            'can_edit' => auth()->user()?->role === 'admn' && auth()->user()?->status === 'accepted',
+        ]);
     }
 
     public function create()

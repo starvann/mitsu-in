@@ -47,7 +47,7 @@
         </div>
     </form>
 
-    <section class="panel" x-data="studentDirectory()">
+    <section class="panel" x-data="studentDirectory({ isAdmin: @js(auth()->user()?->role === 'admn') })">
         <div class="panel-head">
             <h2>Daftar siswa</h2>
             <span class="muted">{{ $students->total() }} siswa</span>
@@ -137,32 +137,159 @@
         </div>
 
         {{ $students->links('academic.partials.pagination') }}
-    </section>
 
     <div class="ui-modal" x-show="open" x-cloak @keydown.escape.window="close()" @click.self="close()">
-        <div class="ui-modal-panel" role="dialog" aria-modal="true" aria-label="Detail siswa">
-            <div class="ui-modal-head">
-                <div>
-                    <span class="report-eyebrow">Detail siswa</span>
-                    <h2 x-text="student?.nama"></h2>
-                    <p class="muted"><span x-text="student?.nis"></span> · <span x-text="student?.kelas"></span></p>
+        <div class="ui-modal-panel ui-modal-panel--wide" role="dialog" aria-modal="true" aria-label="Detail siswa">
+            <div class="ui-modal-head ui-modal-head--student">
+                <div class="ui-modal-identity">
+                    <span class="ui-modal-avatar" x-text="summary?.student?.inisial || student?.nama?.slice(0, 2).toUpperCase()"></span>
+                    <div>
+                        <span class="report-eyebrow">Detail siswa</span>
+                        <h2 x-text="summary?.student?.nama || student?.nama"></h2>
+                        <p>
+                            <span x-text="summary?.student?.nis || student?.nis"></span>
+                            · <span x-text="summary?.student?.kelas || student?.kelas"></span>
+                            · <span x-text="summary?.student?.status || student?.status || '—'"></span>
+                        </p>
+                    </div>
                 </div>
                 <button class="ui-modal-close" type="button" @click="close()" aria-label="Tutup">&times;</button>
             </div>
-            <div class="ui-modal-body identity-grid">
-                <div><dt>Status</dt><dd x-text="student?.status || '—'"></dd></div>
-                <div><dt>Jenis kelamin</dt><dd x-text="student?.gender || '—'"></dd></div>
-                <div><dt>Tempat, tanggal lahir</dt><dd x-text="student?.ttl || '—'"></dd></div>
-                <div><dt>No HP</dt><dd x-text="student?.phone || '—'"></dd></div>
-                <div><dt>Sekolah asal</dt><dd x-text="student?.school || '—'"></dd></div>
-                <div><dt>JFT</dt><dd x-text="student?.jft ?? '—'"></dd></div>
-                <div><dt>Status job</dt><dd x-text="student?.job || '—'"></dd></div>
-                <div class="field-wide"><dt>Alamat</dt><dd x-text="student?.address || '—'"></dd></div>
+
+            <div class="ui-modal-body">
+                <div class="modal-loading" x-show="loading">
+                    Memuat ringkasan siswa…
+                </div>
+
+                <div class="flash error" x-show="error" x-text="error"></div>
+
+                <template x-if="summary">
+                    <div>
+                        <div class="ui-modal-stat">
+                            <div>
+                                <span>Kehadiran</span>
+                                <strong x-text="percent(summary.attendance.persen)"></strong>
+                            </div>
+                            <div>
+                                <span>Poin disiplin</span>
+                                <strong x-text="number(summary.discipline.points)"></strong>
+                            </div>
+                            <div>
+                                <span>JFT</span>
+                                <strong x-text="summary.jft.poin === null ? '—' : number(summary.jft.poin)"></strong>
+                            </div>
+                            <div>
+                                <span>Status job</span>
+                                <strong class="is-text" x-text="summary.job.status"></strong>
+                            </div>
+                        </div>
+
+                        <div class="identity-grid modal-identity">
+                            <div><dt>Jenis kelamin</dt><dd x-text="summary.student.gender || '—'"></dd></div>
+                            <div><dt>Tempat, tanggal lahir</dt><dd x-text="summary.student.ttl || '—'"></dd></div>
+                            <div><dt>No HP</dt><dd x-text="summary.student.no_hp || '—'"></dd></div>
+                            <div><dt>Sekolah asal</dt><dd x-text="summary.student.sekolah_asal || '—'"></dd></div>
+                            <div><dt>Tanggal masuk</dt><dd x-text="summary.student.tanggal_masuk || '—'"></dd></div>
+                            <div><dt>Status keberadaan</dt><dd x-text="summary.student.status_keberadaan || '—'"></dd></div>
+                            <div class="field-wide"><dt>Alamat</dt><dd x-text="summary.student.alamat || '—'"></dd></div>
+                        </div>
+
+                        <section class="modal-section">
+                            <div class="modal-section-head">
+                                <h3>Nilai akademik</h3>
+                                <span class="muted" x-text="summary.period || 'Belum ada periode'"></span>
+                            </div>
+
+                            <div class="score-grid">
+                                <template x-for="item in summary.scores.ujikom" :key="'ujikom-' + item.label">
+                                    <div class="score-item">
+                                        <span class="score-label" x-text="item.label"></span>
+                                        <strong class="score-value" x-text="score(item.value)"></strong>
+                                        <span class="score-note" x-text="item.value === null ? 'Belum dinilai' : ('Huruf ' + item.letter + ' · ' + (item.kompeten ? 'Kompeten' : 'Belum kompeten'))"></span>
+                                    </div>
+                                </template>
+
+                                <template x-for="item in summary.scores.shiken" :key="'shiken-' + item.label">
+                                    <div class="score-item">
+                                        <span class="score-label" x-text="item.label"></span>
+                                        <strong class="score-value" x-text="score(item.value)"></strong>
+                                        <span class="score-note" x-text="item.value === null ? 'Belum dinilai' : (item.lolos ? 'Lolos' : 'Belum lolos') + (item.bab ? ' · ' + item.bab : '')"></span>
+                                    </div>
+                                </template>
+
+                                <div class="score-item">
+                                    <span class="score-label">Kanji</span>
+                                    <strong class="score-value" x-text="score(summary.scores.kanji.value)"></strong>
+                                    <span class="score-note" x-text="'Huruf ' + (summary.scores.kanji.letter || '—')"></span>
+                                </div>
+                                <div class="score-item">
+                                    <span class="score-label">Kotoba</span>
+                                    <strong class="score-value" x-text="score(summary.scores.kotoba.value)"></strong>
+                                    <span class="score-note" x-text="'Huruf ' + (summary.scores.kotoba.letter || '—')"></span>
+                                </div>
+                            </div>
+                        </section>
+
+                        <section class="modal-section">
+                            <div class="modal-section-head">
+                                <h3>Pelanggaran terakhir</h3>
+                                <span class="muted" x-text="summary.discipline.level?.label || '—'"></span>
+                            </div>
+
+                            <div class="table-scroll" x-show="summary.violations.length">
+                                <table class="data-table modal-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Tanggal</th>
+                                            <th>Pelanggaran</th>
+                                            <th>Poin</th>
+                                            <th>Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <template x-for="(violation, index) in summary.violations" :key="'violation-' + index">
+                                            <tr>
+                                                <td class="nowrap" x-text="violation.tanggal || '—'"></td>
+                                                <td>
+                                                    <strong x-text="violation.jenis"></strong>
+                                                    <div class="muted" x-show="violation.tindakan" x-text="violation.tindakan"></div>
+                                                </td>
+                                                <td x-text="violation.poin"></td>
+                                                <td x-text="violation.status || '—'"></td>
+                                            </tr>
+                                        </template>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <p class="modal-empty" x-show="!summary.violations.length">Belum ada catatan pelanggaran.</p>
+                        </section>
+
+                        <section class="modal-section">
+                            <div class="modal-section-head">
+                                <h3>Dokumen</h3>
+                            </div>
+                            <div class="document-list" x-show="Object.keys(summary.documents).length">
+                                <template x-for="[label, url] in Object.entries(summary.documents)" :key="'doc-' + label">
+                                    <a :href="url" target="_blank" rel="noopener">
+                                        <span x-text="label"></span>
+                                        <span class="muted">Buka</span>
+                                    </a>
+                                </template>
+                            </div>
+                            <p class="modal-empty" x-show="!Object.keys(summary.documents).length">Belum ada tautan dokumen.</p>
+                        </section>
+                    </div>
+                </template>
             </div>
+
             <div class="ui-modal-foot">
-                <a class="btn btn-secondary" :href="student ? '/academic/students/' + student.id : '#'">Buka detail penuh</a>
-                <a class="btn" :href="student ? '/academic/reports/student/' + student.id : '#'">Buka rapor</a>
+                <template x-if="summary?.can_edit">
+                    <a class="btn btn-secondary" :href="'/academic/students/' + summary.student.id + '/edit'">Edit siswa</a>
+                </template>
+                <a class="btn btn-secondary" :href="'/academic/students/' + (student?.id || '')">Buka detail penuh</a>
+                <a class="btn" :href="'/academic/reports/student/' + (student?.id || '')" target="_blank" rel="noopener">Cetak rapor</a>
             </div>
         </div>
     </div>
+    </section>
 </x-academic>

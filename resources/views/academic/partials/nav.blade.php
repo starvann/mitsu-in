@@ -19,10 +19,18 @@
 <header class="academic-nav no-print">
     <div class="academic-nav-inner">
         <a class="academic-brand" href="{{ route('academic.dashboard') }}">
-            <span class="brand-mark" aria-hidden="true">光</span>
+            <span class="brand-mark" aria-hidden="true">
+                @if(! empty($branding['logo_url']))
+                    <img src="{{ $branding['logo_url'] }}" alt="">
+                @else
+                    光
+                @endif
+            </span>
             <span class="academic-brand-text">
-                <span class="academic-brand-name">Mitsu-in</span>
-                <span class="academic-brand-sub">LPK Mitsu Gakuen Banyuputih</span>
+                <span class="academic-brand-name">{{ $branding['app_name'] }}</span>
+                @if(! empty($branding['app_subname']))
+                    <span class="academic-brand-sub">{{ $branding['app_subname'] }}</span>
+                @endif
             </span>
             @can('admin')
                 <span class="academic-role">Admin</span>
@@ -53,6 +61,8 @@
                     @endforeach
                     @can('admin')
                         <a href="{{ route('academic.students.import.form') }}" class="{{ request()->routeIs('academic.students.import.*') ? 'active' : '' }}">Impor</a>
+                        <a href="{{ route('academic.settings.branding') }}" class="{{ request()->routeIs('academic.settings.branding*') ? 'active' : '' }}">Branding</a>
+                        <a href="{{ route('academic.settings.backup') }}" class="{{ request()->routeIs('academic.settings.backup*') ? 'active' : '' }}">Backup</a>
                     @endcan
                 </div>
             </details>

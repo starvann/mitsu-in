@@ -56,6 +56,22 @@
         color: #fff;
       }
 
+      .reg2-brand-row {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .reg2-logo {
+        width: 30px;
+        height: 30px;
+        border-radius: 8px;
+        object-fit: cover;
+        flex: 0 0 auto;
+      }
+
       .reg2-tate {
         position: absolute;
         right: 24px;
@@ -700,7 +716,12 @@
 
   <div class="reg2" data-initial-step="{{ $initialStep }}">
     <aside class="reg2-rail">
-      <span class="reg2-brand">LPK MITSU-IN</span>
+      <div class="reg2-brand-row">
+        @if(! empty($branding['logo_url']))
+          <img class="reg2-logo" src="{{ $branding['logo_url'] }}" alt="">
+        @endif
+        <span class="reg2-brand">{{ mb_strtoupper($branding['app_name']) }}</span>
+      </div>
       <span class="reg2-tate">新しい一歩</span>
 
       <ol class="reg2-steps">

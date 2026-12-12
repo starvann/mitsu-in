@@ -3,7 +3,9 @@
 namespace App\Providers;
 
 use App\Models\User;
+use App\Services\BrandingService;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -29,6 +31,10 @@ class AppServiceProvider extends ServiceProvider
         });
         Gate::define('staff', function (User $user) {
             return in_array($user->role, ['admn', 'sensei']) and $user->status == 'accepted';
+        });
+
+        View::composer('*', function ($view) {
+            $view->with('branding', app(BrandingService::class)->shared());
         });
     }
 }

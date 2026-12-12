@@ -2,7 +2,10 @@
     <div class="report-sheet">
         <header class="report-header">
             <div>
-                <span class="report-eyebrow">LPK Mitsu-in</span>
+                @if(! empty($branding['logo_url']))
+                    <img class="report-logo" src="{{ $branding['logo_url'] }}" alt="">
+                @endif
+                <span class="report-eyebrow">{{ $branding['app_subname'] ?: $branding['app_name'] }}</span>
                 <h1>Rapor Siswa</h1>
                 <p>
                     Kelas {{ $data['student']->namaKelas() }}
@@ -128,7 +131,7 @@
             </div>
             <div>
                 <span>Dicetak pada {{ now()->format('d/m/Y H:i') }}</span>
-                <span class="signature-line">LPK Mitsu-in</span>
+                <span class="signature-line">{{ $branding['app_subname'] ?: $branding['app_name'] }}</span>
             </div>
         </footer>
     </div>

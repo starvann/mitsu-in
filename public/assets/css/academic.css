@@ -67,6 +67,50 @@
     font-weight: 700;
 }
 
+.branding-preview {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    margin: 18px 0 6px;
+    padding: 16px;
+    border: 1px solid var(--cream-line);
+    border-radius: var(--radius-md);
+    background: var(--cream);
+}
+
+.branding-preview img {
+    width: 72px;
+    height: 72px;
+    border-radius: 14px;
+    object-fit: contain;
+    background: #fff;
+    border: 1px solid var(--cream-line);
+    padding: 6px;
+    flex: 0 0 auto;
+}
+
+.branding-preview .field-check {
+    margin-top: 8px;
+}
+
+.backup-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 16px;
+}
+
+.code-block {
+    margin: 0;
+    padding: 16px 18px;
+    border-radius: var(--radius-md);
+    background: #24265b;
+    color: #f6f0df;
+    font-size: 13px;
+    line-height: 1.7;
+    overflow-x: auto;
+}
+
 .academic-nav-actions {
     display: flex;
     align-items: center;
@@ -110,15 +154,10 @@
     width: min(1240px, 96%);
     margin: 0 auto;
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 2px;
-    overflow-x: auto;
     padding: 4px 0;
-    scrollbar-width: none;
-}
-
-.academic-tabs-inner::-webkit-scrollbar {
-    display: none;
 }
 
 .academic-tabs a,
@@ -143,6 +182,13 @@
 
 .academic-more {
     position: relative;
+    padding: 0;
+    background: transparent;
+    border-radius: 0;
+}
+
+.academic-more > summary {
+    display: block;
 }
 
 .academic-more summary {
@@ -153,18 +199,26 @@
     display: none;
 }
 
-.academic-more-menu {
+.academic-more > .academic-more-menu {
     position: absolute;
     top: calc(100% + 4px);
     left: 0;
+    right: auto;
     z-index: 5;
     display: grid;
+    flex-direction: initial;
+    gap: 0;
+    width: max-content;
     min-width: 170px;
     padding: 6px;
     border-radius: 10px;
     background: #fffdf8;
     border: 1px solid #e6ddc9;
     box-shadow: 0 12px 30px rgba(0, 0, 0, .18);
+}
+
+.academic-more:not([open]) > .academic-more-menu {
+    display: none;
 }
 
 .academic-more-menu a {
@@ -323,6 +377,10 @@
 }
 
 .table-scroll {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
     overflow-x: auto;
     border-radius: 8px;
     border: 1px solid #eee5d3;

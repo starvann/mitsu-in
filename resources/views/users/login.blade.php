@@ -11,6 +11,18 @@
       <span class="auth-kana" aria-hidden="true">おかえりなさい</span>
 
       <div class="auth-form-wrap auth-form-wrap--login">
+        <div class="auth-brand">
+          @if(! empty($branding['logo_url']))
+            <img src="{{ $branding['logo_url'] }}" alt="">
+          @endif
+          <div>
+            <strong>{{ $branding['app_name'] }}</strong>
+            @if(! empty($branding['app_subname']))
+              <span>{{ $branding['app_subname'] }}</span>
+            @endif
+          </div>
+        </div>
+
         <h1 class="auth-title auth-title--login">LOGIN</h1>
 
         @if(!empty($errors->all()))

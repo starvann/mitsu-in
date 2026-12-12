@@ -48,6 +48,15 @@ body {
     font-weight: 700;
 }
 
+.report-logo {
+    display: block;
+    width: auto;
+    max-width: 150px;
+    max-height: 44px;
+    margin-bottom: 6px;
+    object-fit: contain;
+}
+
 .report-header h1 {
     margin: 2px 0 4px;
     font-size: 24px;

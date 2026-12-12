@@ -19,6 +19,18 @@
 
     <section class="auth-panel auth-panel--register">
       <div class="auth-form-wrap">
+        <div class="auth-brand">
+          @if(! empty($branding['logo_url']))
+            <img src="{{ $branding['logo_url'] }}" alt="">
+          @endif
+          <div>
+            <strong>{{ $branding['app_name'] }}</strong>
+            @if(! empty($branding['app_subname']))
+              <span>{{ $branding['app_subname'] }}</span>
+            @endif
+          </div>
+        </div>
+
         <h1 class="auth-title">SIGN UP</h1>
 
         <div class="register-steps" data-step="{{ $registerStep }}">

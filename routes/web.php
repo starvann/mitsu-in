@@ -5,6 +5,8 @@ use App\Http\Controllers\Academic\AchievementController;
 use App\Http\Controllers\Academic\AssessmentController;
 use App\Http\Controllers\Academic\AssessmentPeriodController;
 use App\Http\Controllers\Academic\AttendanceController;
+use App\Http\Controllers\Academic\BackupController;
+use App\Http\Controllers\Academic\BrandingController;
 use App\Http\Controllers\Academic\ChapterScoreController;
 use App\Http\Controllers\Academic\ExamScoreController;
 use App\Http\Controllers\Academic\ExamTypeController;
@@ -74,6 +76,17 @@ Route::middleware('auth')->group(function () {
     Route::prefix('academic')->name('academic.')->group(function () {
         Route::get('/', [AcademicDashboardController::class, 'index'])
             ->middleware('role:admn,sensei')->name('dashboard');
+
+        Route::middleware('role:admn')->group(function () {
+            Route::get('/settings/branding', [BrandingController::class, 'edit'])->name('settings.branding');
+            Route::put('/settings/branding', [BrandingController::class, 'update'])->name('settings.branding.update');
+            Route::post('/settings/branding/reset', [BrandingController::class, 'reset'])->name('settings.branding.reset');
+
+            Route::get('/settings/backup', [BackupController::class, 'index'])->name('settings.backup');
+            Route::get('/settings/backup/export', [BackupController::class, 'exportMitsu'])->name('settings.backup.export');
+            Route::get('/settings/backup/export-sispensi', [BackupController::class, 'exportSispensi'])->name('settings.backup.export-sispensi');
+            Route::post('/settings/backup/import', [BackupController::class, 'import'])->name('settings.backup.import');
+        });
         Route::get('/classes', [SchoolClassController::class, 'index'])
             ->middleware('role:admn,sensei')->name('classes.index');
         Route::get('/periods', [AssessmentPeriodController::class, 'index'])
@@ -169,6 +182,8 @@ Route::middleware('auth')->group(function () {
 
         Route::get('/students', [StudentController::class, 'index'])
             ->middleware('role:admn,sensei')->name('students.index');
+        Route::get('/students/{student}/summary', [StudentController::class, 'summary'])
+            ->middleware('role:admn,sensei')->name('students.summary');
         Route::get('/students/{student}', [StudentController::class, 'show'])
             ->middleware('role:admn,sensei')->name('students.show');
 

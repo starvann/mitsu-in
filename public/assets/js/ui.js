@@ -1,15 +1,61 @@
 /* Mitsu-in UI helpers — no build step, no dependencies. */
-function studentDirectory() {
+function studentDirectory(config = {}) {
     return {
         open: false,
+        loading: false,
+        error: null,
         student: null,
+        summary: null,
+        isAdmin: Boolean(config.isAdmin),
         show(student) {
             this.student = student;
+            this.summary = null;
+            this.error = null;
             this.open = true;
+            this.loading = true;
+
+            fetch('/academic/students/' + student.id + '/summary', {
+                headers: {
+                    'Accept': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+                credentials: 'same-origin',
+            })
+                .then(function (response) {
+                    if (!response.ok) {
+                        throw new Error('HTTP ' + response.status);
+                    }
+
+                    return response.json();
+                })
+                .then((data) => {
+                    this.summary = data;
+                })
+                .catch(() => {
+                    this.error = 'Ringkasan siswa gagal dimuat. Coba tutup lalu buka kembali.';
+                })
+                .finally(() => {
+                    this.loading = false;
+                });
         },
         close() {
             this.open = false;
+            this.loading = false;
+            this.error = null;
             this.student = null;
+            this.summary = null;
+        },
+        score(value) {
+            return value === null || value === undefined ? '—' : Number(value).toLocaleString('id-ID', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2,
+            });
+        },
+        number(value) {
+            return value === null || value === undefined ? '—' : Number(value).toLocaleString('id-ID');
+        },
+        percent(value) {
+            return value === null || value === undefined ? '—' : Number(value).toLocaleString('id-ID') + '%';
         },
     };
 }
@@ -158,6 +204,14 @@ function studentDirectory() {
         startClock(document);
         startUploads(document);
         loadPresence();
+
+        document.addEventListener('click', function (event) {
+            document.querySelectorAll('details.academic-more[open]').forEach(function (details) {
+                if (!details.contains(event.target)) {
+                    details.open = false;
+                }
+            });
+        });
     }
 
     if (document.readyState === 'loading') {
