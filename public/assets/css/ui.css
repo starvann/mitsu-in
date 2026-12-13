@@ -1645,6 +1645,12 @@ body.academic-app {
     font-size: 19px;
 }
 
+.academic-wrap .ui-modal-head h2,
+.academic-wrap .ui-dialog-head h2 {
+    font-size: 22px;
+    color: #fff;
+}
+
 .academic-wrap a {
     color: var(--navy-700);
 }
