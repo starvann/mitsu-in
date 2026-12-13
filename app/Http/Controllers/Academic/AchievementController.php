@@ -29,7 +29,7 @@ class AchievementController extends Controller
             ->with(['schoolClass', 'jft', 'job'])
             ->aktif()
             ->when($kelasId === 'none', fn ($query) => $query->whereNull('kelas_id'))
-            ->when($kelasId !== 'none', fn ($query) => $query->where('kelas_id', (int) $kelasId))
+            ->when($kelasId !== 'none' && $kelasId !== 'all', fn ($query) => $query->where('kelas_id', (int) $kelasId))
             ->orderBy('nama')
             ->get();
 
@@ -102,8 +102,7 @@ class AchievementController extends Controller
         $kelasId = (string) $request->input('kelas_id', '');
 
         if ($kelasId === '') {
-            $first = $classes->first();
-            $kelasId = $first ? (string) $first->id : 'none';
+            return 'all';
         }
 
         if ($kelasId !== 'none' && ! $classes->contains(fn (SchoolClass $class) => (string) $class->id === $kelasId)) {

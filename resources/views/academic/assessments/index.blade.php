@@ -92,7 +92,7 @@
                                     @for($bab = 1; $bab <= 50; $bab++)
                                         <th class="num-col bab-col">{{ $bab }}</th>
                                     @endfor
-                                    <th class="num-col avg-col">Rata</th>
+                                    <th class="num-col avg-col">RATA-RATA</th>
                                     <th class="num-col">Huruf</th>
                                 </tr>
                             </thead>
@@ -173,9 +173,9 @@
                                 <tr>
                                     @foreach($examTypes as $examType)
                                         @for($attempt = 0; $attempt <= $examType->max_remedial; $attempt++)
-                                            <th class="num-col">{{ $attempt === 0 ? 'Awal' : 'R'.$attempt }}</th>
+                                            <th class="num-col">{{ $attempt === 0 ? 'Awal' : 'Remed. '.$attempt }}</th>
                                         @endfor
-                                        <th class="num-col avg-col">Rata</th>
+                                        <th class="num-col avg-col">RATA-RATA</th>
                                         <th class="num-col">Status</th>
                                     @endforeach
                                 </tr>

@@ -1742,9 +1742,11 @@ body.academic-app {
 
 .jft-card strong { font-size: 28px; }
 .jft-card small { color: var(--muted); }
-.jft-bawah-a1 { background: #fee2e2; }
-.jft-a1, .jft-a2-1 { background: #f8fafc; }
-.jft-a2 { background: #dbeafe; }
+.jft-bawah-a1 { background: #fee2e2; color: #7f1d1d; }
+.jft-a1, .jft-a2-1 { background: #f8fafc; color: #1f2937; }
+.jft-a2 { background: #dbeafe; color: #1e3a8a; }
+.jft-bawah-a1 strong, .jft-a1 strong, .jft-a2-1 strong, .jft-a2 strong { color: inherit; }
+.jft-bawah-a1 small, .jft-a1 small, .jft-a2-1 small, .jft-a2 small { color: inherit; opacity: .82; }
 
 .ui-modal-panel:has(.drilldown-students) {
     width: min(960px, 100%);

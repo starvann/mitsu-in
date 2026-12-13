@@ -55,11 +55,11 @@
             </div>
             <dl class="detail-grid">
                 <div>
-                    <dt>Backup Mitsu-in</dt>
+                    <dt><strong>Backup Mitsu-in</strong></dt>
                     <dd>Semua data akademik: siswa, kelas, periode, nilai, presensi, pelanggaran, lari, JFT, job, dan branding.</dd>
                 </div>
                 <div>
-                    <dt>Kompatibel Sispensi</dt>
+                    <dt><strong>Kompatibel Sispensi</strong></dt>
                     <dd>Struktur <code>activeStudents</code> + <code>localStorage</code>. Nilai mingguan legacy dikosongkan karena tidak ada padanannya.</dd>
                 </div>
             </dl>
@@ -85,11 +85,5 @@
         </section>
     </div>
 
-    <section class="panel">
-        <div class="panel-head">
-            <h2>Lewat command line</h2>
-        </div>
-        <pre class="code-block">php artisan academic:backup-export storage/app/backup.json
-php artisan academic:backup-import storage/app/backup.json</pre>
-    </section>
+
 </x-academic>

@@ -126,12 +126,16 @@
 
         <footer class="report-footer">
             <div>
-                <span>Mengetahui,</span>
-                <span class="signature-line">Admin / Sensei</span>
+                <span>Sensei Pengampu</span>
+                <span class="signature-line">(................................)</span>
             </div>
             <div>
-                <span>Dicetak pada {{ now()->format('d/m/Y H:i') }}</span>
-                <span class="signature-line">{{ $branding['app_subname'] ?: $branding['app_name'] }}</span>
+                <span>Bidang Kurikulum</span>
+                <span class="signature-line">(................................)</span>
+            </div>
+            <div>
+                <span>Mengetahui,<br><strong>Direktur LPK,</strong></span>
+                <span class="signature-line">(................................)</span>
             </div>
         </footer>
     </div>

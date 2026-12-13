@@ -17,6 +17,7 @@
         <div class="field">
             <label for="kelas_id">Kelas</label>
             <select id="kelas_id" name="kelas_id">
+                <option value="all" @selected($kelasId === 'all')>Semua kelas</option>
                 <option value="none" @selected($kelasId === 'none')>Tanpa kelas</option>
                 @foreach($classes as $class)
                     <option value="{{ $class->id }}" @selected((string) $class->id === $kelasId)>{{ $class->nama }}</option>

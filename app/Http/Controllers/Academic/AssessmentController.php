@@ -23,7 +23,7 @@ class AssessmentController extends Controller
     {
         Gate::authorize('staff');
 
-        $periods = AssessmentPeriod::orderByDesc('urutan')->orderByDesc('id')->get();
+        $periods = AssessmentPeriod::orderByDesc('urutan')->orderByDesc('created_at')->orderByDesc('id')->get();
         $period = $periods->firstWhere('id', (int) $request->input('period_id')) ?? $periods->first();
 
         $kategori = AssessmentCategory::tryFrom((string) $request->input('kategori'))

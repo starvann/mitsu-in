@@ -103,14 +103,14 @@
         @php
             $jftTotal = array_sum($jftDistribution);
         @endphp
-        <section class="panel">
+        <section class="panel chart-wide">
             <div class="panel-head"><h2>Grafik Distribusi &amp; Kelulusan Ujian JFT-Basic A2</h2></div>
             @php
                 $max = max(array_values($jftDistribution) ?: [1]);
             @endphp
             <div class="jft-cards">
                 @foreach(['Bawah A1' => '0–144', 'A1' => '145–174', 'A2.1' => '175–199', 'A2' => '200–250'] as $label => $range)
-                    <button type="button" class="jft-card jft-{{ str_replace('.', '-', strtolower($label)) }}" @click="openDrill({title: 'Kategori JFT', label: @js($label.' ('.$range.')'), value: {{ $jftDistribution[$label] ?? 0 }}, total: {{ $jftTotal }}, students: directory.filter(student => student.jftLevel === @js($label))})">
+                    <button type="button" class="jft-card jft-{{ str_replace(['.', ' '], '-', strtolower($label)) }}" @click="openDrill({title: 'Kategori JFT', label: @js($label.' ('.$range.')'), value: {{ $jftDistribution[$label] ?? 0 }}, total: {{ $jftTotal }}, students: directory.filter(student => student.jftLevel === @js($label))})">
                         <strong>{{ $jftDistribution[$label] ?? 0 }}</strong><span>{{ $label }}</span><small>{{ $range }}</small>
                     </button>
                 @endforeach
@@ -121,7 +121,7 @@
         @php
             $statusTotal = array_sum($statusDistribution);
         @endphp
-        <section class="panel">
+        <section class="panel chart-wide">
             <div class="panel-head"><h2>Status Siswa</h2></div>
             @php
                 $max = max(array_values($statusDistribution) ?: [1]);
@@ -143,7 +143,7 @@
         @php
             $classTotal = array_sum($classDistribution);
         @endphp
-        <section class="panel">
+        <section class="panel chart-wide">
             <div class="panel-head"><h2>Grafik Keseluruhan Siswa per Kelas</h2></div>
             @php
                 $max = max(array_values($classDistribution) ?: [1]);
@@ -190,7 +190,7 @@
                                     <strong x-text="student.nama"></strong>
                                     <span x-text="student.nis + ' · ' + student.kelas"></span>
                                     <span x-text="student.gender + ' · ' + student.status"></span>
-                                    <span x-text="'Rata2 Ujian: ' + (student.rata2 ?? '—')"></span>
+                                    <span x-text="'Rata-rata ujian: ' + (student.rata2 ?? '—')"></span>
                                     <span x-text="'JFT: ' + (student.jft ?? '0') + ' (' + student.jftLabel + ')'"></span>
                                     <span x-text="'Job / SO: ' + (student.job ?? '—') + ' (' + (student.so ?? '—') + ')'"></span>
                                     <span x-text="'WA: ' + (student.wa ?? '—') + ' · ' + (student.sekolah ?? '—')"></span>

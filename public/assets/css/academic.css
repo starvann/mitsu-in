@@ -282,6 +282,11 @@
     color: #8a1414;
 }
 
+.academic-wrap a.ui-btn-primary,
+.academic-wrap a.ui-btn-primary:hover {
+    color: #fff;
+}
+
 .page-head {
     display: flex;
     align-items: flex-end;

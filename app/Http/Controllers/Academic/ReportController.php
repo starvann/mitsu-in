@@ -24,7 +24,7 @@ class ReportController extends Controller
 
         return view('academic.reports.student', [
             'data' => $report->build($student, $month, $period),
-            'periods' => AssessmentPeriod::orderByDesc('urutan')->orderByDesc('id')->get(),
+            'periods' => AssessmentPeriod::orderByDesc('urutan')->orderByDesc('created_at')->orderByDesc('id')->get(),
             'month' => $month,
         ]);
     }
@@ -60,7 +60,7 @@ class ReportController extends Controller
             'class' => $class,
             'students' => $students,
             'rows' => $report->classRows($students, $month, $period),
-            'periods' => AssessmentPeriod::orderByDesc('urutan')->orderByDesc('id')->get(),
+            'periods' => AssessmentPeriod::orderByDesc('urutan')->orderByDesc('created_at')->orderByDesc('id')->get(),
             'period' => $period,
             'month' => $month,
         ]);

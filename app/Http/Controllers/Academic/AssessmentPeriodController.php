@@ -20,6 +20,7 @@ class AssessmentPeriodController extends Controller
         $periods = AssessmentPeriod::with('lockedBy')
             ->withCount(['examScores', 'chapterScores'])
             ->orderByDesc('urutan')
+            ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->get();
 

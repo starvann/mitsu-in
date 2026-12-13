@@ -22,7 +22,7 @@ class ReportService
 
     public function latestPeriod(): ?AssessmentPeriod
     {
-        return AssessmentPeriod::orderByDesc('urutan')->orderByDesc('id')->first();
+        return AssessmentPeriod::orderByDesc('urutan')->orderByDesc('created_at')->orderByDesc('id')->first();
     }
 
     /**

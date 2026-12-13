@@ -196,42 +196,6 @@
 
                         <section class="modal-section">
                             <div class="modal-section-head">
-                                <h3>Nilai akademik</h3>
-                                <span class="muted" x-text="summary.period || 'Belum ada periode'"></span>
-                            </div>
-
-                            <div class="score-grid">
-                                <template x-for="item in summary.scores.ujikom" :key="'ujikom-' + item.label">
-                                    <div class="score-item">
-                                        <span class="score-label" x-text="item.label"></span>
-                                        <strong class="score-value" x-text="score(item.value)"></strong>
-                                        <span class="score-note" x-text="item.value === null ? 'Belum dinilai' : ('Huruf ' + item.letter + ' · ' + (item.kompeten ? 'Kompeten' : 'Belum kompeten'))"></span>
-                                    </div>
-                                </template>
-
-                                <template x-for="item in summary.scores.shiken" :key="'shiken-' + item.label">
-                                    <div class="score-item">
-                                        <span class="score-label" x-text="item.label"></span>
-                                        <strong class="score-value" x-text="score(item.value)"></strong>
-                                        <span class="score-note" x-text="item.value === null ? 'Belum dinilai' : (item.lolos ? 'Lolos' : 'Belum lolos') + (item.bab ? ' · ' + item.bab : '')"></span>
-                                    </div>
-                                </template>
-
-                                <div class="score-item">
-                                    <span class="score-label">Kanji</span>
-                                    <strong class="score-value" x-text="score(summary.scores.kanji.value)"></strong>
-                                    <span class="score-note" x-text="'Huruf ' + (summary.scores.kanji.letter || '—')"></span>
-                                </div>
-                                <div class="score-item">
-                                    <span class="score-label">Kotoba</span>
-                                    <strong class="score-value" x-text="score(summary.scores.kotoba.value)"></strong>
-                                    <span class="score-note" x-text="'Huruf ' + (summary.scores.kotoba.letter || '—')"></span>
-                                </div>
-                            </div>
-                        </section>
-
-                        <section class="modal-section">
-                            <div class="modal-section-head">
                                 <h3>Pelanggaran terakhir</h3>
                                 <span class="muted" x-text="summary.discipline.level?.label || '—'"></span>
                             </div>
