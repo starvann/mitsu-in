@@ -298,6 +298,59 @@
     padding: 22px 24px 26px;
 }
 
+.ui-dialog {
+    width: min(640px, calc(100vw - 32px));
+    max-height: min(88vh, 820px);
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-lg);
+    background: var(--cream-soft);
+    color: inherit;
+    box-shadow: 0 30px 80px rgba(10, 11, 35, .4);
+}
+
+.ui-dialog::backdrop {
+    background: rgba(18, 19, 48, .55);
+    backdrop-filter: blur(4px);
+}
+
+.ui-dialog-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 20px 24px;
+    background: var(--navy-900);
+    color: #fff;
+}
+
+.ui-dialog-head h2 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 22px;
+    font-weight: 600;
+    color: #fff;
+}
+
+.ui-dialog-head p {
+    margin: 4px 0 0;
+    font-size: 13px;
+    color: rgba(255, 255, 255, .72);
+}
+
+.ui-dialog-body {
+    max-height: 62vh;
+    overflow: auto;
+    padding: 22px 24px;
+}
+
+.ui-dialog-foot {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 0 24px 24px;
+}
+
 .ui-modal-panel--wide {
     width: min(940px, 100%);
 }

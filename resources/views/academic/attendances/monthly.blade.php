@@ -98,13 +98,25 @@
                                             @endif
                                         </div>
 
-                                        <details class="row-editor">
-                                            <summary>Ubah rekap manual</summary>
-                                            <div>
-                                                <form method="POST" action="{{ route('academic.attendances.monthly.save') }}">
-                                                    @csrf
-                                                    <input type="hidden" name="student_id" value="{{ $student->id }}">
-                                                    <input type="hidden" name="bulan" value="{{ $month->format('Y-m') }}">
+                                        <button type="button" class="btn btn-secondary btn-small"
+                                                onclick="document.getElementById('recap-{{ $student->id }}').showModal()">
+                                            Ubah Rekap
+                                        </button>
+
+                                        <dialog id="recap-{{ $student->id }}" class="ui-dialog">
+                                            <form method="POST" action="{{ route('academic.attendances.monthly.save') }}">
+                                                @csrf
+                                                <input type="hidden" name="student_id" value="{{ $student->id }}">
+                                                <input type="hidden" name="bulan" value="{{ $month->format('Y-m') }}">
+                                                <div class="ui-dialog-head">
+                                                    <div>
+                                                        <h2>Ubah Rekap Manual</h2>
+                                                        <p>{{ $student->nama }} · {{ $month->locale('id')->translatedFormat('F Y') }}</p>
+                                                    </div>
+                                                    <button type="button" class="ui-modal-close" aria-label="Tutup"
+                                                            onclick="this.closest('dialog').close()">&times;</button>
+                                                </div>
+                                                <div class="ui-dialog-body">
                                                     <div class="form-grid compact-grid">
                                                         <div class="field">
                                                             <label>Total hari</label>
@@ -135,12 +147,13 @@
                                                             <input type="text" name="catatan" maxlength="384" value="{{ $recap['catatan'] ?? '' }}">
                                                         </div>
                                                     </div>
-                                                    <div class="form-actions">
-                                                        <button class="btn btn-small" type="submit">Simpan Manual</button>
-                                                    </div>
-                                                </form>
-                                            </div>
-                                        </details>
+                                                </div>
+                                                <div class="ui-dialog-foot">
+                                                    <button type="button" class="btn btn-secondary" onclick="this.closest('dialog').close()">Batal</button>
+                                                    <button class="btn" type="submit">Simpan Manual</button>
+                                                </div>
+                                            </form>
+                                        </dialog>
                                     @else
                                         <span class="muted">Hanya baca</span>
                                     @endcan

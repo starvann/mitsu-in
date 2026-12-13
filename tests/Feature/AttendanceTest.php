@@ -36,6 +36,17 @@ class AttendanceTest extends TestCase
             ->assertOk();
     }
 
+    public function test_monthly_recap_paginates_all_active_students(): void
+    {
+        $admin = $this->admin();
+        Student::factory()->count(30)->create();
+
+        $this->actingAs($admin)
+            ->get('/academic/attendances/monthly')
+            ->assertOk()
+            ->assertSee('page=2', false);
+    }
+
     public function test_daily_attendance_is_unique_per_student_and_date(): void
     {
         $admin = $this->admin();

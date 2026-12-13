@@ -6,19 +6,13 @@
             <a href="{{ $paginator->previousPageUrl() }}" rel="prev">&laquo;</a>
         @endif
 
-        @foreach ($elements as $element)
-            @if (is_string($element))
-                <span class="disabled">{{ $element }}</span>
-            @endif
-
-            @if (is_array($element))
-                @foreach ($element as $page => $url)
-                    @if ($page == $paginator->currentPage())
-                        <span class="active">{{ $page }}</span>
-                    @else
-                        <a href="{{ $url }}">{{ $page }}</a>
-                    @endif
-                @endforeach
+        @foreach ($paginator->linkCollection()->slice(1, -1) as $link)
+            @if ($link['active'])
+                <span class="active">{{ $link['label'] }}</span>
+            @elseif ($link['url'])
+                <a href="{{ $link['url'] }}">{{ $link['label'] }}</a>
+            @else
+                <span class="disabled">{{ $link['label'] }}</span>
             @endif
         @endforeach
 
