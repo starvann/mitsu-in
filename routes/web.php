@@ -55,6 +55,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/dashboard/referrals', [DashboardController::class, 'list_refls']);
     Route::get('/dashboard/admins', [DashboardController::class, 'list_admns']);
     Route::get('/dashboard/get-users', [DashboardController::class, 'get_users']);
+    Route::get('/dashboard/users', [DashboardController::class, 'users_index'])->name('dashboard.users');
     Route::get('/dashboard/view-user/{user}', [DashboardController::class, 'view_user'])->name('view_user');
     Route::delete('/dashboard/del-user/{user}', [DashboardController::class, 'delete_user']);
     Route::get('/dashboard/edit-user/{user}', [DashboardController::class, 'edit_user']);

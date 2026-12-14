@@ -13,9 +13,7 @@
 
         <div class="academic-links">
             @if(auth()->user()->role === 'admn')
-                <a href="{{ url('dashboard/students') }}" class="{{ request()->is('dashboard/students') ? 'active' : '' }}">Data Siswa</a>
-                <a href="{{ url('dashboard/referrals') }}" class="{{ request()->is('dashboard/referrals') ? 'active' : '' }}">Referral</a>
-                <a href="{{ url('dashboard/admins') }}" class="{{ request()->is('dashboard/admins') ? 'active' : '' }}">Admin</a>
+                <a href="{{ url('dashboard/users') }}" class="{{ request()->is('dashboard/users') || request()->is('dashboard/students') || request()->is('dashboard/referrals') || request()->is('dashboard/admins') ? 'active' : '' }}">Kelola User</a>
                 <a href="{{ url('academic') }}" class="{{ request()->is('academic*') ? 'active' : '' }}">Akademik</a>
             @else
                 <a href="{{ url('academic') }}" class="{{ request()->is('academic') ? 'active' : '' }}">Dashboard Akademik</a>

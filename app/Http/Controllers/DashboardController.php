@@ -56,39 +56,85 @@ class DashboardController extends Controller
     }
 
     // users
-    public function list_stdns()
+    public const USER_TABS = [
+        'stdn' => 'Siswa',
+        'refl' => 'Referral',
+        'admn' => 'Admin',
+        'sensei' => 'Sensei',
+    ];
+
+    public function users_index(Request $req)
+    {
+        $tab = (string) $req->input('tab', 'stdn');
+        if (! array_key_exists($tab, self::USER_TABS)) {
+            $tab = 'stdn';
+        }
+
+        return $this->render_users($req, $tab);
+    }
+
+    public function list_stdns(Request $req)
+    {
+        return $this->render_users($req, 'stdn');
+    }
+
+    public function list_refls(Request $req)
+    {
+        return $this->render_users($req, 'refl');
+    }
+
+    public function list_admns(Request $req)
+    {
+        return $this->render_users($req, 'admn');
+    }
+
+    public function list_senseis(Request $req)
+    {
+        return $this->render_users($req, 'sensei');
+    }
+
+    private function render_users(Request $req, string $tab)
     {
         Gate::authorize('admin');
 
-        return view('users.dashboard.users.list-stdn', $this->get_user_count());
-    }
+        $keyword = trim((string) $req->input('q', ''));
+        $status = (string) $req->input('status', '');
 
-    public function list_refls()
-    {
-        Gate::authorize('admin');
+        $users = User::query()
+            ->where('role', $tab)
+            ->when($keyword !== '', function ($query) use ($keyword) {
+                $query->where(function ($inner) use ($keyword) {
+                    $inner->where('nama', 'like', "%{$keyword}%")
+                        ->orWhere('email', 'like', "%{$keyword}%");
+                });
+            })
+            ->when(in_array($status, ['pending', 'accepted'], true), fn ($query) => $query->where('status', $status))
+            ->latest('id')
+            ->paginate(12)
+            ->withQueryString();
 
-        return view('users.dashboard.users.list-refl', $this->get_user_count('refl'));
-    }
+        $counts = User::query()
+            ->selectRaw('role, count(*) as total')
+            ->groupBy('role')
+            ->pluck('total', 'role');
 
-    public function list_admns()
-    {
-        Gate::authorize('admin');
-
-        return view('users.dashboard.users.list-admn', $this->get_user_count('admn'));
-    }
-
-    private function get_user_count($role = 'stdn')
-    {
-        return ['dataCount' => User::where('role', $role)->count()];
+        return view('users.dashboard.users.index', [
+            'users' => $users,
+            'tabs' => self::USER_TABS,
+            'tab' => $tab,
+            'keyword' => $keyword,
+            'status' => $status,
+            'counts' => $counts,
+        ]);
     }
 
     private function backUrlFor(User $user): string
     {
         return match ($user->role) {
-            'stdn' => url('dashboard/students'),
-            'refl' => url('dashboard/referrals'),
-            'sensei' => url('academic'),
-            default => url('dashboard/admins'),
+            'stdn' => url('dashboard/users').'?tab=stdn',
+            'refl' => url('dashboard/users').'?tab=refl',
+            'sensei' => url('dashboard/users').'?tab=sensei',
+            default => url('dashboard/users').'?tab=admn',
         };
     }
 

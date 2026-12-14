@@ -18,17 +18,21 @@
         </div>
 
         <div class="home-grid">
-            <a class="home-tile" href="{{ url('dashboard/students') }}">
+            <a class="home-tile" href="{{ url('dashboard/users?tab=stdn') }}">
                 <span class="home-tile-icon" aria-hidden="true">人</span>
                 <span><strong>Data Siswa</strong><small>Akun dan profil siswa</small></span>
             </a>
-            <a class="home-tile" href="{{ url('dashboard/referrals') }}">
+            <a class="home-tile" href="{{ url('dashboard/users?tab=refl') }}">
                 <span class="home-tile-icon" aria-hidden="true">縁</span>
                 <span><strong>Data Referral</strong><small>Pendaftar dari referral</small></span>
             </a>
-            <a class="home-tile" href="{{ url('dashboard/admins') }}">
+            <a class="home-tile" href="{{ url('dashboard/users?tab=admn') }}">
                 <span class="home-tile-icon" aria-hidden="true">管</span>
                 <span><strong>Data Admin</strong><small>Akun pengelola</small></span>
+            </a>
+            <a class="home-tile" href="{{ url('dashboard/users?tab=sensei') }}">
+                <span class="home-tile-icon" aria-hidden="true">先</span>
+                <span><strong>Data Sensei</strong><small>Akun pengajar</small></span>
             </a>
             <a class="home-tile" href="{{ url('academic') }}">
                 <span class="home-tile-icon" aria-hidden="true">学</span>
