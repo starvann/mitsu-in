@@ -23,6 +23,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExamController;
 use App\Http\Controllers\PresenceController;
+use App\Services\Academic\StudentExporter;
 use Illuminate\Support\Facades\Route;
 
 // splash & onboarding
@@ -54,7 +55,6 @@ Route::middleware('auth')->group(function () {
     Route::get('/dashboard/students', [DashboardController::class, 'list_stdns']);
     Route::get('/dashboard/referrals', [DashboardController::class, 'list_refls']);
     Route::get('/dashboard/admins', [DashboardController::class, 'list_admns']);
-    Route::get('/dashboard/get-users', [DashboardController::class, 'get_users']);
     Route::get('/dashboard/users', [DashboardController::class, 'users_index'])->name('dashboard.users');
     Route::get('/dashboard/view-user/{user}', [DashboardController::class, 'view_user'])->name('view_user');
     Route::delete('/dashboard/del-user/{user}', [DashboardController::class, 'delete_user']);
@@ -181,7 +181,7 @@ Route::middleware('auth')->group(function () {
             Route::post('/students/import', [StudentImportController::class, 'store'])->name('students.import.store');
             Route::get('/students/export', [StudentImportController::class, 'export'])->name('students.export');
             Route::get('/students/template', [StudentImportController::class, 'template'])->name('students.template');
-        Route::get('/students/template.xlsx', fn (\App\Services\Academic\StudentExporter $exporter) => $exporter->excelTemplate())->name('students.template.xlsx');
+            Route::get('/students/template.xlsx', fn (StudentExporter $exporter) => $exporter->excelTemplate())->name('students.template.xlsx');
             Route::get('/students/migration', [LegacyMigrationController::class, 'form'])->name('students.migration.form');
             Route::post('/students/migration', [LegacyMigrationController::class, 'store'])->name('students.migration.store');
         });

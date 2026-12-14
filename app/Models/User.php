@@ -38,11 +38,6 @@ class User extends Authenticatable
         return $this->hasMany(ExamResult::class);
     }
 
-    public function groups()
-    {
-        return $this->belongsToMany(Group::class, 'member_groups')->withTimestamps();
-    }
-
     public function paymentProof()
     {
         return $this->hasOne(PaymentProof::class);

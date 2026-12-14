@@ -2,11 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Events\PaymentProofUpdated;
 use App\Models\Exam;
 use App\Models\PaymentProof;
 use App\Models\Presence;
 use App\Models\User;
-use App\Notifications\PaymentProofUpdated;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -136,33 +136,6 @@ class DashboardController extends Controller
             'sensei' => url('dashboard/users').'?tab=sensei',
             default => url('dashboard/users').'?tab=admn',
         };
-    }
-
-    public function get_users(Request $req)
-    {
-        Gate::authorize('admin');
-        $role = $req->input('type', 'stdn');
-        if (! in_array($role, ['stdn', 'refl', 'admn', 'sensei', 'no-admn'])) {
-            return response([], 400);
-        }
-        if ($role == 'no-admn') {
-            $users = User::select('id', 'nama', 'email', 'status', 'gambar_profil')->where('role', '!=', 'admn');
-        } else {
-            $users = User::select('id', 'nama', 'email', 'status', 'gambar_profil')->where('role', $role);
-        }
-        if ($req->has('q')) {
-            $keyword = $req->input('q');
-            if (! is_string($keyword)) {
-                return response([], 400);
-            }
-            if (strlen($keyword) < 3) {
-                return response([], 400);
-            }
-            $users = $users->where('nama', 'like', '%'.$keyword.'%')->orWhere('email', 'like', '%'.$keyword.'%');
-        }
-        $users = $users->get();
-
-        return response()->json($users);
     }
 
     public function edit_user(User $user)
