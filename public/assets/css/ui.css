@@ -1773,14 +1773,14 @@ body.academic-app {
     align-items: center;
 }
 
-.actions a:not(.btn) {
+.actions > a:not(.btn) {
     color: var(--pink-action);
     font-weight: 600;
     text-decoration: underline;
     text-underline-offset: 2px;
 }
 
-.actions a:not(.btn):hover {
+.actions > a:not(.btn):hover {
     color: var(--pink-action-hover);
 }
 
