@@ -380,6 +380,12 @@
     gap: 10px;
 }
 
+.ui-dialog-foot-split button.btn[type="submit"],
+.ui-dialog-foot-split .btn {
+    width: auto;
+    min-width: 0;
+}
+
 .ui-modal-panel--wide {
     width: min(940px, 100%);
 }
@@ -1924,11 +1930,15 @@ body.academic-app {
 .jft-card-foot { margin-top: auto; }
 .jft-card-foot span:last-child { font-weight: 700; }
 .jft-card small { color: inherit; }
-.jft-bawah-a1 { background: #fee2e2; color: #7f1d1d; }
-.jft-a1, .jft-a2-1 { background: #f8fafc; color: #1f2937; }
-.jft-a2 { background: #dbeafe; color: #1e3a8a; }
-.jft-bawah-a1 strong, .jft-a1 strong, .jft-a2-1 strong, .jft-a2 strong { color: inherit; }
-.jft-bawah-a1 small, .jft-a1 small, .jft-a2-1 small, .jft-a2 small { color: inherit; opacity: .82; }
+.jft-bawah-a1 { background: #fff5f5; border-color: #fca5a5; color: #b91c1c; }
+.jft-a1, .jft-a2-1 { background: #f1f5f9; border-color: #e2e8f0; color: #0f172a; }
+.jft-a2 { background: #eff6ff; border-color: #93c5fd; color: #1d4ed8; }
+.jft-card-head small { color: inherit; }
+.jft-bawah-a1 .jft-card-head small { background: #fee2e2; color: #b91c1c; }
+.jft-a1 .jft-card-head small, .jft-a2-1 .jft-card-head small { background: #e2e8f0; color: #334155; }
+.jft-a2 .jft-card-head small { background: #dbeafe; color: #1d4ed8; }
+.jft-card-value strong { color: inherit; }
+.jft-card-foot span:last-child { color: inherit; }
 
 .ui-modal-panel:has(.drilldown-students) {
     width: min(960px, 100%);

@@ -104,15 +104,13 @@
         @endphp
         <section class="panel chart-wide">
             <div class="panel-head"><h2>Grafik Distribusi &amp; Kelulusan Ujian JFT-Basic A2</h2></div>
-            @php
-                $max = max(array_values($jftDistribution) ?: [1]);
-            @endphp
             <div class="jft-cards">
-                @foreach(['Bawah A1' => '0–144', 'A1' => '145–174', 'A2.1' => '175–199', 'A2' => '200–250'] as $label => $range)
-                    @php($count = $jftDistribution[$label] ?? 0)
-                    @php($percent = $jftCount > 0 ? round($count / $jftCount * 100) : 0)
+                @foreach(['Bawah A1' => '0 – 144', 'A1' => '145 – 174', 'A2.1' => '175 – 199', 'A2' => '200 – 250'] as $label => $range)
+                    @php
+                        $count = $jftDistribution[$label] ?? 0;
+                    @endphp
                     <button type="button" class="jft-card jft-{{ str_replace(['.', ' '], '-', strtolower($label)) }}" @click="openDrill({title: 'Kategori JFT', label: @js($label.' ('.$range.')'), value: {{ $count }}, total: {{ $jftTotal }}, students: directory.filter(student => student.jftLevel === @js($label))})">
-                        <div class="jft-card-head"><span>{{ $label === 'Bawah A1' ? 'Di Bawah A1' : 'Level '.$label }}</span><small>{{ $range }} Poin</small></div>
+                        <div class="jft-card-head"><span>{{ $label === 'Bawah A1' ? 'Di Bawah A1' : ($label === 'A2' ? 'Level A2 (Lolos)' : 'Level '.$label) }}</span><small>{{ $range }} Poin</small></div>
                         <div class="jft-card-value"><strong>{{ $count }}</strong><span>Siswa</span></div>
                         <div class="jft-card-foot"><span>{{ $label === 'Bawah A1' ? 'Warna Merah' : ($label === 'A2' ? 'Warna Biru' : 'Warna Hitam') }}</span><span>Buka Siswa →</span></div>
                     </button>

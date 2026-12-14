@@ -10,13 +10,11 @@ use Illuminate\Support\Facades\Gate;
 
 class BrandingController extends Controller
 {
-    public function edit(BrandingService $branding)
+    public function edit(): RedirectResponse
     {
         Gate::authorize('admin');
 
-        return view('academic.settings.branding', [
-            'branding' => $branding->shared(),
-        ]);
+        return redirect()->route('academic.dashboard');
     }
 
     public function update(Request $request, BrandingService $branding): RedirectResponse
