@@ -1,39 +1,51 @@
-<x-base title="Lihat Bukti Pembayaran" main-class="page col-center">
-  <div class="hbox">
-    <img src="{{ url("/assets/profiles/".$user->gambar_profil) }}" alt="Foto Profil">
-    <div>
-      <span>{{ $user->nama }}</span>
-      <p>{{ $user->email }}</p>
+<x-base title="Bukti Pembayaran" body-class="academic-app" no-main>
+    <x-slot:head>
+        <link rel="stylesheet" href="{{ url('assets/css/ui.css') }}">
+    </x-slot:head>
+
+    <div class="academic-wrap">
+        <div class="page-head">
+            <div>
+                <span class="eyebrow">Bukti Pembayaran</span>
+                <h1>{{ $user->nama }}</h1>
+                <p>{{ $user->email }}</p>
+            </div>
+            <div class="actions">
+                <a class="btn btn-secondary" href="{{ url('dashboard/users') }}">Kembali</a>
+            </div>
+        </div>
+
+        <section class="panel">
+            <div class="panel-head">
+                <h2>Status Akun</h2>
+            </div>
+            <div class="profile-facts">
+                <div class="profile-fact">
+                    <span>Status</span>
+                    <form action="{{ url('/dashboard/edit-user/'.$user->id) }}" method="post" id="edit-user" class="inline-form">
+                        @csrf
+                        @method('PUT')
+                        <input type="hidden" name="stat_only" value="true">
+                        <select name="status" onchange="document.getElementById('edit-user').submit()">
+                            <option value="pending" @selected($user->status == 'pending')>Proses daftar ulang</option>
+                            <option value="accepted" @selected($user->status != 'pending')>Terdaftar</option>
+                        </select>
+                    </form>
+                </div>
+            </div>
+        </section>
+
+        <section class="panel">
+            <div class="panel-head">
+                <h2>Bukti Pembayaran</h2>
+            </div>
+            @if($user->paymentProof)
+                <img class="payment-proof-img" src="{{ url($user->paymentProof->file) }}" alt="Bukti pembayaran">
+            @else
+                <p class="empty">Belum mengirimkan bukti pembayaran.</p>
+            @endif
+        </section>
     </div>
-  </div>
-  <div style="width: 340px; background-color: white; border-radius: 8px; padding: 16px;" class="col">
-    <div class="user-details">
-      <span>Bukti Pembayaran</span>
-      <p>
-        @if($user->paymentProof)
-        <img src="{{ url($user->paymentProof->file) }}" alt="Bukti" style="width: 100%; height: auto;">
-        @else
-        Belum Mengirimkan
-        @endif
-      </p>
-    </div>
-    <form action="{{ url('/dashboard/edit-user/'.$user->id) }}" method="post" id="edit-user">
-      @csrf
-      @method('PUT')
-      <input type="hidden" name="stat_only" value="true">
-      <div class="user-details">
-        <span>Status</span>
-        <select name="status" onchange="query('#edit-user').submit()">
-          <option value="pending" @selected($user->status == 'pending')>Proses Daftar Ulang</option>
-          <option value="accepted" @selected($user->status != 'pending')>Terdaftar</option>
-        </select>
-      </div>
-    </form>
-  </div>
-  <a href="{{ url('dashboard/students') }}" role="button">Kembali</a>
-  <script>
-    function query(s) {
-      return document.querySelector(s);
-    }
-  </script>
 </x-base>
+</content>
+</invoke>

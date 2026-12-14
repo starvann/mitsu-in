@@ -4287,3 +4287,56 @@ details.row-editor > div {
     color: var(--ink);
     word-break: break-word;
 }
+
+/* Presensi siswa: grid hari per bulan. */
+.presence-month {
+    margin-bottom: 20px;
+}
+
+.presence-month h2 {
+    margin: 0 0 10px;
+    font-size: 16px;
+}
+
+.presence-days {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+    gap: 8px;
+}
+
+.presence-day {
+    display: grid;
+    place-items: center;
+    padding: 9px 0;
+    border-radius: 10px;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+    transition: transform .14s ease, filter .14s ease;
+}
+
+.presence-day:hover {
+    transform: translateY(-1px);
+    filter: brightness(.92);
+    color: #fff;
+}
+
+.presence-day.is-hadir {
+    background: var(--ok);
+}
+
+.presence-day.is-alpha {
+    background: var(--danger);
+}
+
+.presence-day.is-other {
+    background: var(--warn);
+}
+
+.payment-proof-img {
+    width: 100%;
+    max-width: 420px;
+    border-radius: 12px;
+    border: 1px solid var(--cream-line);
+}

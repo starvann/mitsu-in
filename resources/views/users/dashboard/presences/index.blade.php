@@ -1,62 +1,43 @@
-<x-base title="List Presensi" main-class="page col-center">
-  <x-slot:head>
-    <style>
-      a.red {
-        background-color: red;
-      }
-      a.green {
-        background-color: forestgreen;
-      }
-      a.yellow {
-        background-color: goldenrod;
-      }
-      .dgroup {
-        width: 300px;
-        background-color: white;
-        padding: 12px;
-        display: flex;
-        flex-direction: column;
-        gap: 12px;
-        align-items: center;
-        border-radius: 8px;
-      }
-      .dgroup span {
-        font-weight: 600;
-        font-size: 16px;
-      }
-      .dgroup>div {
-        width: 100%;
-        display: grid;
-        grid-template-columns: repeat(5, 1fr);
-        gap: 8px;
-      }
-      .dgroup>div>a {
-        width: 100%;
-      }
-    </style>
-  </x-slot:head>
-  <div class="hbox">
-    <img src="{{ url("/assets/profiles/".$user->gambar_profil) }}" alt="Profil">
-    <div>
-      <span>{{ $user->nama }}</span>
-      <p>{{ $user->email }}</p>
-    </div>
-  </div>
-  <div>
-    @forelse ($presences as $month => $presences2)  
-    <div class="dgroup">
-      <span>{{ $month }}</span>
-      <div>
-        @forelse ($presences2 as $pre)
-          <a href="{{ url("dashboard/view-presence/$pre->id") }}" role="button" class="{{ $pre->status  == 'hadir' ? 'green' : ($pre->status  == 'alpha' ? 'red' : 'yellow') }}">{{ $pre->created_at->day }}</a>
+<x-base title="Presensi Siswa" body-class="academic-app" no-main>
+    <x-slot:head>
+        <link rel="stylesheet" href="{{ url('assets/css/ui.css') }}">
+    </x-slot:head>
+
+    <div class="academic-wrap">
+        <div class="page-head">
+            <div>
+                <span class="eyebrow">Presensi</span>
+                <h1>{{ $user->nama }}</h1>
+                <p>{{ $user->email }}</p>
+            </div>
+            <div class="actions">
+                <a class="btn btn-secondary" href="{{ url('dashboard/view-user/'.$user->id) }}">Kembali</a>
+            </div>
+        </div>
+
+        @forelse($presences as $month => $monthPresences)
+            <section class="panel">
+                <div class="presence-month">
+                    <h2>{{ $month }}</h2>
+                    <div class="presence-days">
+                        @forelse($monthPresences as $presence)
+                            <a class="presence-day {{ $presence->status === 'hadir' ? 'is-hadir' : ($presence->status === 'alpha' ? 'is-alpha' : 'is-other') }}"
+                               href="{{ url('dashboard/view-presence/'.$presence->id) }}"
+                               title="{{ ucfirst($presence->status) }} · {{ $presence->created_at->translatedFormat('d F Y') }}">
+                                {{ $presence->created_at->day }}
+                            </a>
+                        @empty
+                            <p class="empty">Kosong</p>
+                        @endforelse
+                    </div>
+                </div>
+            </section>
         @empty
-          <p class="empty">Kosong</p>
+            <section class="panel">
+                <p class="empty">Belum ada data presensi.</p>
+            </section>
         @endforelse
-      </div>
     </div>
-    @empty
-    <p class="empty">Kosong</p>
-    @endforelse
-  </div>
-  <a href="{{ url("dashboard/view-user/$user->id") }}" role="button">Kembali</a>
 </x-base>
+</content>
+</invoke>
