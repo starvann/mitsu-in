@@ -54,9 +54,7 @@
                             class="registration-col {{ $row['value'] === 0 ? 'is-empty' : '' }}"
                             @disabled($row['value'] === 0)
                             title="{{ $row['full'] }}: {{ $row['value'] }} siswa"
-                            @if($row['value'] > 0)
-                                @click="openDrill({title: 'Pendaftaran Siswa Baru', label: @js($row['full']), value: {{ $row['value'] }}, total: {{ $registrationTrend['total'] }}, students: directory.filter(student => student.regYm === @js($row['ym']))})"
-                            @endif>
+                            @click="if ({{ $row['value'] > 0 ? 'true' : 'false' }}) openDrill({title: 'Pendaftaran Siswa Baru', label: @js($row['full']), value: {{ $row['value'] }}, total: {{ $registrationTrend['total'] }}, students: directory.filter(student => student.regYm === @js($row['ym']))})">
                         <span class="registration-value">{{ $row['value'] }}</span>
                         <span class="registration-track">
                             <span class="registration-fill" style="height: {{ max(4, (int) round($row['value'] / $maxRegistration * 100)) }}%"></span>
