@@ -18,7 +18,7 @@ class AdminNotificationController extends Controller
         ]);
     }
 
-    public function mark_as_read(int $id) {
+    public function mark_as_read(string $id) {
         Gate::authorize('admin');
         $admin = User::find(Auth::id());
         $admin->notifications()->where('id', $id)->first()?->markAsRead();

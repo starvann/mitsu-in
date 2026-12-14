@@ -1,6 +1,7 @@
 <x-base title="Dashboard" body-class="academic-app" no-main>
     <x-slot:head>
         <link rel="stylesheet" href="{{ url('assets/css/ui.css') }}">
+        <script defer src="{{ url('assets/js/alpine.min.js') }}"></script>
     </x-slot:head>
 
     @include('users.dashboard.partials.panel-nav')
@@ -13,6 +14,7 @@
                 <p>Kelola data siswa, referral, grup, ujian, dan modul akademik dari satu tempat.</p>
             </div>
             <div class="actions">
+                @include('users.dashboard.partials.notifications')
                 <a class="btn" href="{{ url('academic') }}">Buka Akademik</a>
             </div>
         </div>

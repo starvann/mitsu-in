@@ -7,8 +7,6 @@
             .user-cell img { width: 34px; height: 34px; border-radius: 10px; object-fit: cover; flex: 0 0 auto; }
             .user-cell span { display: flex; flex-direction: column; min-width: 0; }
             .user-cell small { color: var(--muted); font-size: 11px; }
-            .tab-count { margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: rgba(63, 69, 116, .12); font-size: 11px; font-weight: 700; }
-            .tab.active .tab-count { background: rgba(255, 255, 255, .22); color: #fff; }
         </style>
     </x-slot:head>
 
