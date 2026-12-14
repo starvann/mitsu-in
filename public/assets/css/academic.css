@@ -118,6 +118,28 @@
     flex-shrink: 0;
 }
 
+.academic-icon-action {
+    display: inline-grid;
+    width: 34px;
+    height: 34px;
+    place-items: center;
+    border: 1px solid rgba(255, 255, 255, .65);
+    border-radius: 9px;
+    color: #fff;
+    text-decoration: none;
+}
+
+.academic-icon-action img {
+    width: 17px;
+    height: 17px;
+    filter: brightness(0) invert(1);
+}
+
+.academic-icon-action:hover,
+.academic-icon-action:focus-visible {
+    background: rgba(255, 255, 255, .14);
+}
+
 .academic-cta {
     padding: 7px 12px;
     border-radius: 10px;

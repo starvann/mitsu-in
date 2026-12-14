@@ -111,8 +111,12 @@
             @endphp
             <div class="jft-cards">
                 @foreach(['Bawah A1' => '0–144', 'A1' => '145–174', 'A2.1' => '175–199', 'A2' => '200–250'] as $label => $range)
-                    <button type="button" class="jft-card jft-{{ str_replace(['.', ' '], '-', strtolower($label)) }}" @click="openDrill({title: 'Kategori JFT', label: @js($label.' ('.$range.')'), value: {{ $jftDistribution[$label] ?? 0 }}, total: {{ $jftTotal }}, students: directory.filter(student => student.jftLevel === @js($label))})">
-                        <strong>{{ $jftDistribution[$label] ?? 0 }}</strong><span>{{ $label }}</span><small>{{ $range }}</small>
+                    @php($count = $jftDistribution[$label] ?? 0)
+                    @php($percent = $jftCount > 0 ? round($count / $jftCount * 100) : 0)
+                    <button type="button" class="jft-card jft-{{ str_replace(['.', ' '], '-', strtolower($label)) }}" @click="openDrill({title: 'Kategori JFT', label: @js($label.' ('.$range.')'), value: {{ $count }}, total: {{ $jftTotal }}, students: directory.filter(student => student.jftLevel === @js($label))})">
+                        <div class="jft-card-head"><span>{{ $label === 'Bawah A1' ? 'Di Bawah A1' : 'Level '.$label }}</span><small>{{ $range }} Poin</small></div>
+                        <div class="jft-card-value"><strong>{{ $count }}</strong><span>Siswa</span></div>
+                        <div class="jft-card-foot"><span>{{ $label === 'Bawah A1' ? 'Warna Merah' : ($label === 'A2' ? 'Warna Biru' : 'Warna Hitam') }}</span><span>Buka Siswa →</span></div>
                     </button>
                 @endforeach
             </div>

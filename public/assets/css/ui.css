@@ -371,6 +371,15 @@
     padding: 0 24px 24px;
 }
 
+.ui-dialog-foot-split {
+    justify-content: space-between;
+}
+
+.ui-dialog-foot-split span {
+    display: inline-flex;
+    gap: 10px;
+}
+
 .ui-modal-panel--wide {
     width: min(940px, 100%);
 }
@@ -1859,18 +1868,62 @@ body.academic-app {
 }
 
 .jft-card {
-    display: grid;
-    gap: 4px;
-    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    min-width: 0;
+    min-height: 128px;
+    width: 100%;
+    padding: 16px;
     border: 1px solid var(--cream-line);
-    border-radius: var(--radius-md);
+    border-radius: 12px;
     text-align: left;
     cursor: pointer;
     font: inherit;
+    transition: transform .16s ease, box-shadow .16s ease;
 }
 
-.jft-card strong { font-size: 28px; }
-.jft-card small { color: var(--muted); }
+.jft-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(10, 11, 35, .1);
+}
+
+.jft-card-head,
+.jft-card-foot,
+.jft-card-value {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.jft-card-head > span {
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.jft-card-head small {
+    padding: 4px 9px;
+    border-radius: 6px;
+    background: rgba(63, 69, 116, .1);
+    color: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.jft-card-value {
+    justify-content: flex-start;
+    align-items: baseline;
+    gap: 9px;
+}
+
+.jft-card-value strong { font-size: 26px; line-height: 1; }
+.jft-card-value span,
+.jft-card-foot { font-size: 11px; }
+.jft-card-foot { margin-top: auto; }
+.jft-card-foot span:last-child { font-weight: 700; }
+.jft-card small { color: inherit; }
 .jft-bawah-a1 { background: #fee2e2; color: #7f1d1d; }
 .jft-a1, .jft-a2-1 { background: #f8fafc; color: #1f2937; }
 .jft-a2 { background: #dbeafe; color: #1e3a8a; }
@@ -2929,7 +2982,7 @@ details.row-editor > div {
     align-items: center;
     justify-content: flex-end;
     gap: 5px;
-    min-width: 0;
+    min-width: 30px;
     height: 100%;
     padding: 0;
     border: 0;
@@ -2959,12 +3012,12 @@ details.row-editor > div {
     flex: 1 1 auto;
     min-height: 0;
     border-radius: 6px 6px 0 0;
-    background: linear-gradient(to top, rgba(63, 69, 116, .18), rgba(63, 69, 116, .04) 80%);
+    background: rgba(0,0,0,0.1);
 }
 
 .registration-fill {
     display: block;
-    width: min(30px, 72%);
+    width: 100%;
     min-height: 4px;
     border-radius: 6px 6px 0 0;
     background: var(--navy-700);

@@ -4,16 +4,21 @@
             <h1>Pengaturan Branding</h1>
             <p>Nama aplikasi, subjudul lembaga, dan logo yang dipakai di seluruh halaman.</p>
         </div>
-        <a class="btn btn-secondary" href="{{ route('academic.dashboard') }}">Kembali ke Dashboard</a>
+        <button class="btn btn-secondary" type="button" onclick="document.getElementById('branding-dialog').showModal()">Edit Branding</button>
     </div>
 
-    <div class="section-split">
-        <section class="panel">
-            <div class="panel-head">
-                <h2>Identitas aplikasi</h2>
-            </div>
+    @if(! empty($branding['logo_url']))
+        <section class="panel branding-preview">
+            <img src="{{ $branding['logo_url'] }}" alt="Logo {{ $branding['app_name'] }}">
+            <div><strong>{{ $branding['app_name'] }}</strong><p class="helper-text">{{ $branding['app_subname'] }}</p></div>
+        </section>
+    @endif
 
-            <form method="POST" action="{{ route('academic.settings.branding.update') }}" enctype="multipart/form-data">
+    <dialog id="branding-dialog" class="ui-dialog">
+        <div class="ui-dialog-head"><h2>Edit Branding</h2><button type="button" class="dialog-close" onclick="this.closest('dialog').close()">&times;</button></div>
+        <form method="POST" action="{{ route('academic.settings.branding.update') }}" enctype="multipart/form-data">
+            @csrf
+            @method('PUT')
                 @csrf
                 @method('PUT')
 
@@ -51,26 +56,20 @@
                     </div>
                 @endif
 
-                <div class="form-actions">
-                    <button class="btn" type="submit">Simpan Branding</button>
+            <div class="ui-dialog-body">
+                <div class="form-grid">
+                    <div class="field field-wide"><label for="app_name">Nama aplikasi</label><input id="app_name" name="app_name" type="text" maxlength="80" value="{{ old('app_name', $branding['app_name']) }}" required></div>
+                    <div class="field field-wide"><label for="app_subname">Subjudul lembaga</label><input id="app_subname" name="app_subname" type="text" maxlength="120" value="{{ old('app_subname', $branding['app_subname']) }}"></div>
+                    <div class="field field-wide"><label for="logo">Logo</label><input id="logo" name="logo" type="file" accept=".jpg,.jpeg,.png,.webp"><p class="helper-text">JPG, PNG, atau WEBP. Maksimal 2 MB.</p></div>
                 </div>
-            </form>
-        </section>
-
-        <section class="panel">
-            <div class="panel-head">
-                <h2>Reset</h2>
+                @if(! empty($branding['logo_url']))
+                    <label class="field-check"><input type="checkbox" name="remove_logo" value="1" @checked(old('remove_logo'))><span>Hapus logo aktif</span></label>
+                @endif
             </div>
-            <p class="helper-text">
-                Mengembalikan nama, subjudul, dan logo ke bawaan aplikasi. Tindakan ini juga menghapus berkas logo yang diunggah.
-            </p>
-            <form method="POST" action="{{ route('academic.settings.branding.reset') }}"
-                  onsubmit="return confirm('Kembalikan branding ke bawaan?')">
-                @csrf
-                <div class="form-actions">
-                    <button class="btn btn-danger" type="submit">Reset ke Bawaan</button>
-                </div>
-            </form>
-        </section>
-    </div>
+            <div class="ui-dialog-foot ui-dialog-foot-split">
+                <button class="btn btn-danger" type="submit" formaction="{{ route('academic.settings.branding.reset') }}" formmethod="POST" onclick="return confirm('Kembalikan branding ke bawaan?')">Reset</button>
+                <span><button class="btn btn-secondary" type="button" onclick="this.closest('dialog').close()">Batal</button><button class="btn" type="submit">Simpan</button></span>
+            </div>
+        </form>
+    </dialog>
 </x-academic>
