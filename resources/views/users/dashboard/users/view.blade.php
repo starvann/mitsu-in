@@ -1,280 +1,276 @@
-<x-base title="Profil Siswa" main-class="page" style="display: flex; flex-direction: column; gap: 8px;">
-  <x-slot:head>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono&display=swap" rel="stylesheet">
-  </x-slot:head>
-  @php $userDetail = $user->userDetail; @endphp
-  <div class="top-section">
-    <div class="cover" style="background-image: url('{{ url('assets/img/cover-japan.jpg') }}')">
-      <div class="avatar-wrapper">
-        <img id="studentAvatar" src="{{ url("/assets/profiles/".$user->gambar_profil) }}" />
-      </div>
-    </div>
-    <div class="header-block">
-      <div id="studentName" class="student-name">{{ $user->nama }}</div>
-    </div>
-    @if($user->role === 'stdn' and $user->status === 'accepted')
-    <div class="status-row">
-      <div class="progress-box" id="presenceBox"></div>
-    </div>
-    @endif
-  </div>
-  @if(session('success'))
-  <div class="success-msg">
-    {{ session('success') }}
-  </div>
-  @endif
-  @if($user->role == 'stdn')
-  <div class="col" style="width: 300px; align-self: center;">
-    <div class="btn-group">
-      <a href="{{ $back_url }}" role="button">Kembali</a>
-      <a href="{{ url("/dashboard/presences/$user->id") }}" role="button">Presensi</a>
-      <a href="{{ url("/dashboard/edit-user/$user->id") }}" role="button">Edit</a>
-    </div>
-    <a href="{{ url("view-payment/$user->id") }}" role="button" style="width: 100%;">Bukti Pembayaran</a>
-  </div>
-  @else
-  <div class="btn-group" style="width: 300px; align-self: center;">
-    <a href="{{ $back_url }}" role="button">Kembali</a>
-    <a href="{{ url("/dashboard/edit-user/$user->id") }}" role="button">Edit</a>
-  </div>
-  @endif
-  <div>
-    <form action="{{ url('/dashboard/edit-user/'.$user->id) }}" method="post" id="edit-user">
-      @csrf
-      @method('PUT')
-      <input type="hidden" name="stat_only" value="true">
-      <div class="user-details">
-        <span>Status</span>
-        <select name="status" onchange="query('#edit-user').submit()">
-          <option value="pending" @selected($user->status == 'pending')>Proses Daftar Ulang</option>
-          <option value="accepted" @selected($user->status != 'pending')>Terdaftar</option>
-        </select>
-      </div>
-      <div class="user-details">
-        <span>
-          Role
-        </span>
-        <p>
-          {{ $user->role == 'admn' ? 'Admin' : ($user->role == 'refl' ? 'Referrer' : 'Siswa') }}
-        </p>
-      </div>
-      @if($user->role !== 'admn')
-      <div class="user-details">
-        <span>
-          Kode Referral
-        </span>
-        <p style="font-family: 'Roboto Mono', monospace; font-size: 16px;">
-          @if($user->kode_ref) <a href="{{ url("dashboard/view-user/".$referrer_id) }}">{{ $user->kode_ref }}</a> @else {{ $user->kode_ref_saya ?? '-' }} @endif
-        </p>
-      </div>
-      @endif
-      @if($user->role === 'stdn')
-      <div class="user-details">
-        <span>No. Handphone</span>
-        <p>{{ $user->no_hp }}</p>
-      </div>
-      <div class="user-details">
-        <span>Umur</span>
-        <p>{{ $user->umur }} Tahun</p>
-      </div>
-      <div class="user-details">
-        <span>Jenis Kelamin</span>
-        <p>{{ $userDetail->gender ?? "?" }}</p>
-      </div>
-      <div class="user-details">
-        <span>Tinggi Badan</span>
-        <p>{{ $userDetail->tinggi_badan ?? "?" }} cm</p>
-      </div>
-      <div class="user-details">
-        <span>Berat Badan</span>
-        <p>{{ $userDetail->berat_badan ?? "?" }} kg</p>
-      </div>
-      <div class="user-details">
-        <span>Status Pernikahan</span>
-        <p>{{ $userDetail->status_pernikahan ?? "?" }}</p>
-      </div>
-      <div class="user-details">
-        <span>Golongan Darah</span>
-        <p>{{ $userDetail->golongan_darah ?? "?" }}</p>
-      </div>
-      <div class="user-details">
-        <span>Agama</span>
-        <p>{{ $userDetail->agama ?? "?" }}</p>
-      </div>
-      <div class="user-details">
-        <span>Pernah ke Jepang</span>
-        <p>{{ $userDetail->pernah_ke_jepang ?? false ? 'Ya' : 'Tidak' }}</p>
-      </div>
-      <div class="user-details">
-        <span>Punya Paspor</span>
-        <p>{{ $userDetail->punya_paspor ?? false ? 'Ya' : 'Tidak' }}</p>
-      </div>
-      <div class="user-details">
-        <span>Tangan Ahli</span>
-        <p>{{ ucfirst($userDetail->tangan_utama ?? "?") }}</p>
-      </div>
-      <div class="user-details">
-        <span>Alamat Lengkap</span>
-        <p>{{ $userDetail->alamat ?? "?" }}</p>
-      </div>
-      <div class="section-divider"></div>
-      <span class="details-title">Pendidikan</span>
-      <div class="details-group">
-        @foreach($userDetail->pendidikan ?? [] as $pend)
-        <div>
-          <div class="user-details">
-            <span>Tahun Lulus</span>
-            <p>{{ $pend['tahun'] }}</p>
-          </div>
-          <div class="user-details">
-            <span>Nama Sekolah</span>
-            <p>{{ $pend['nama_sekolah'] }}</p>
-          </div>
-          <div class="user-details">
-            <span>Jurusan</span>
-            <p>{{ $pend['jurusan'] }}</p>
-          </div>
-        </div>
-        @endforeach
-      </div>
-      <span class="details-title">Pengalaman</span>
-      <div class="user-details">
-        @forelse($userDetail->pengalaman ?? [] as $exp)
-        <p>{{ $exp }}</p>
-        @empty
-        <p class="empty">-- Tidak ada --</p>
-        @endforelse
-      </div>
-      <span class="details-title">Struktur Keluarga</span>
-      <div class="details-group">
-        @foreach($userDetail->struktur_keluarga ?? [] as $fam)
-        <div>
-          <div class="user-details">
-            <span>Hubungan/Relasi</span>
-            <p>{{ $fam['relasi'] }}</p>
-          </div>
-          <div class="user-details">
-            <span>Nama</span>
-            <p>{{ $fam['nama'] }}</p>
-          </div>
-          <div class="user-details">
-            <span>Umur</span>
-            <p>{{ $fam['umur'] }} Tahun</p>
-          </div>
-          <div class="user-details">
-            <span>Pekerjaan</span>
-            <p>{{ $fam['pekerjaan'] }}</p>
-          </div>
-          <div class="user-details">
-            <span>Gaji (perkiraan per bulan)</span>
-            <p>{{ $fam['gaji'] }}</p>
-          </div>
-        </div>
-        @endforeach
-      </div>
-      <div class="user-details">
-        <span>Tujuan ke Jepang</span>
-        <p>{{ $userDetail->tujuan_ke_jepang ?? "?" }}</p>
-      </div>
-      <div class="user-details">
-        <span>Tujuan setelah kembali dari Jepang</span>
-        <p>{{ $userDetail->tujuan_stlh_kembali ?? "?" }}</p>
-      </div>
-      <div class="user-details">
-        <span>Kelebihan</span>
-        <p>{{ $userDetail->kelebihan ?? "?" }}</p>
-      </div>
-      <div class="user-details">
-        <span>Kekurangan</span>
-        <p>{{ $userDetail->kekurangan ?? "?" }}</p>
-      </div>
-      <div class="user-details">
-        <span>Hobi</span>
-        <p>{{ $userDetail->hobi ?? "?" }}</p>
-      </div>
-      <div class="user-details">
-        <span>Punya Sertifikat JLPT</span>
-        <p>{{ $userDetail->sertif_jlpt ?? "Tidak ada" }}</p>
-      </div>
-      <div class="user-details">
-        <span>Punya SIM A</span>
-        <p>{{ $userDetail->punya_sim_a ?? false ? 'Ya' : 'Tidak' }}</p>
-      </div>
-      <div class="user-details">
-        <span>Sertifikat Lain</span>
-        <p @if(!$userDetail?->sertif_lain) class="empty" @endif>{{ $userDetail->sertif_lain ?? '-- Tidak Ada --' }}</p>
-      </div>
-      <span class="details-title">Relasi di Jepang</span>
-      @if(!empty($userDetail->relasi_di_jepang))
-      <div class="details-group">
-        <div>
-          <div class="user-details">
-            <span>Nama</span>
-            <p>{{ $userDetail->relasi_di_jepang['nama'] }}</p>
-          </div>
-          <div class="user-details">
-            <span>Hubungan/Relasi</span>
-            <p>{{ $userDetail->relasi_di_jepang['hubungan'] }}</p>
-          </div>
-          <div class="user-details">
-            <span>Pekerjaan</span>
-            <p>{{ $userDetail->relasi_di_jepang['pekerjaan'] }}</p>
-          </div>
-          <div class="user-details">
-            <span>Umur</span>
-            <p>{{ $userDetail->relasi_di_jepang['usia'] }} Tahun</p>
-          </div>
-          <div class="user-details">
-            <span>Alamat</span>
-            <p>{{ $userDetail->relasi_di_jepang['alamat'] }}</p>
-          </div>
-        </div>
-      </div>
-      @else
-      <p class="empty">-- Tidak Punya --</p>
-      @endif
-      @if($userDetail?->catatan_extra != null)
-      <div class="user-details">
-        <span>Catatan Extra</span>
-        <p>{{ $userDetail->catatan_extra }}</p>
-      </div>
-      @endif
-      @endif
-      @isset($ref_users_count)
-        <div class="user-details">
-          <span>Jumlah Pengguna Kode Ref.</span>
-          <p>{{ $ref_users_count }}</p>
-        </div>
-      @endisset
-    </form>
+<x-base title="Profil Pengguna" body-class="academic-app profile-edit" no-main>
+    <x-slot:head>
+        <link rel="stylesheet" href="{{ url('assets/css/ui.css') }}">
+    </x-slot:head>
 
-    <form action="{{ url("/dashboard/del-user/$user->id") }}" method="post">
-      @csrf
-      @method('DELETE')
-      <button type="submit" onclick="return confirm('Yakin?')">Hapus</button>
-    </form>
-  </div>
-  <script>
-    function query(s) {
-      return document.querySelector(s);
-    }
-    let presenceBox = query("#presenceBox");
-    async function renderPrecenceData() {
-      let res = await fetch(`{{ url("/presence/percentage/$user->id") }}`);
-      let data = await res.json();
-      presenceBox.innerHTML = `
-      ${data.svg}
-      <div>
-      <p>${data.hadir} Hari hadir</p>
-      <p>${data.alpha} Hari alpha</p>
-      <p>${data.darurat} Hari darurat</p>
-      <p>${data.izin} Hari izin</p>
-      <p>${data.sakit} Hari sakit</p>
-      <p style="margin-top: 16px;">${data.tanggal}</p>
-      </div>`;
-    }
-    renderPrecenceData();
-  </script>
+    @php
+        $userDetail = $user->userDetail;
+        $photo = str_starts_with($user->gambar_profil ?? '', 'assets/') ? $user->gambar_profil : 'assets/profiles/'.($user->gambar_profil ?: 'default.webp');
+        $roleLabel = ['admn' => 'Admin', 'refl' => 'Referrer', 'sensei' => 'Sensei'][$user->role] ?? 'Siswa';
+        $isStudent = $user->role === 'stdn';
+    @endphp
+
+    <div class="profile-layout">
+        <aside class="profile-sidebar">
+            <div class="profile-sidebar-card">
+                <div class="profile-photo">
+                    <img id="studentAvatar" src="{{ url($photo) }}" alt="Foto {{ $user->nama }}">
+                </div>
+                <div class="profile-side-name">{{ $user->nama }}</div>
+                <nav class="profile-side-nav">
+                    <a class="profile-side-link" href="{{ $back_url }}">Kembali</a>
+                    <a class="profile-side-link" href="{{ url('dashboard/edit-user/'.$user->id) }}">Edit Profil</a>
+                    @if($isStudent)
+                        <a class="profile-side-link" href="{{ url('dashboard/presences/'.$user->id) }}">Presensi</a>
+                        <a class="profile-side-link" href="{{ url('view-payment/'.$user->id) }}">Bukti Pembayaran</a>
+                    @endif
+                </nav>
+            </div>
+        </aside>
+
+        <div class="profile-main">
+            @if(session('success'))
+                <div class="flash success">{{ session('success') }}</div>
+            @endif
+
+            <div class="page-head">
+                <div>
+                    <span class="eyebrow">{{ $roleLabel }}</span>
+                    <h1>{{ $user->nama }}</h1>
+                    <p>{{ $user->email }}</p>
+                </div>
+                <div class="actions">
+                    <span class="badge {{ $user->status === 'accepted' ? 'badge-ok' : 'badge-warn' }}">
+                        {{ $user->status === 'accepted' ? 'Terdaftar' : 'Proses daftar ulang' }}
+                    </span>
+                </div>
+            </div>
+
+            <section class="panel">
+                <div class="panel-head">
+                    <h2>Status Akun</h2>
+                </div>
+                <div class="profile-facts">
+                    <div class="profile-fact">
+                        <span>Status</span>
+                        <form action="{{ url('/dashboard/edit-user/'.$user->id) }}" method="post" id="edit-user">
+                            @csrf
+                            @method('PUT')
+                            <input type="hidden" name="stat_only" value="true">
+                            <select name="status" onchange="document.getElementById('edit-user').submit()">
+                                <option value="pending" @selected($user->status == 'pending')>Proses daftar ulang</option>
+                                <option value="accepted" @selected($user->status != 'pending')>Terdaftar</option>
+                            </select>
+                        </form>
+                    </div>
+                    <div class="profile-fact">
+                        <span>Role</span>
+                        <strong>{{ $roleLabel }}</strong>
+                    </div>
+                    @if($user->role !== 'admn')
+                        <div class="profile-fact">
+                            <span>Kode referral</span>
+                            <strong>
+                                @if($user->kode_ref)
+                                    <a href="{{ url('dashboard/view-user/'.$referrer_id) }}">{{ $user->kode_ref }}</a>
+                                @else
+                                    {{ $user->kode_ref_saya ?? '-' }}
+                                @endif
+                            </strong>
+                        </div>
+                    @endif
+                </div>
+            </section>
+
+            @if($isStudent and $user->status === 'accepted')
+                <section class="panel">
+                    <div class="panel-head">
+                        <h2>Presensi</h2>
+                    </div>
+                    <div class="presence-box" id="presenceBox"></div>
+                </section>
+            @endif
+
+            @if($isStudent)
+                <section class="profile-section">
+                    <div class="profile-section-aside">
+                        <span class="profile-section-icon" aria-hidden="true">名</span>
+                        <h2>Identitas</h2>
+                        <p class="helper-text">Data dasar dan kontak.</p>
+                    </div>
+                    <div class="profile-section-body">
+                        <div class="profile-facts">
+                            <div class="profile-fact"><span>No. handphone</span><strong>{{ $user->no_hp ?? '-' }}</strong></div>
+                            <div class="profile-fact"><span>Umur</span><strong>{{ $user->umur }} tahun</strong></div>
+                            <div class="profile-fact"><span>Jenis kelamin</span><strong>{{ $userDetail->gender ?? '?' }}</strong></div>
+                            <div class="profile-fact"><span>Tinggi badan</span><strong>{{ $userDetail->tinggi_badan ?? '?' }} cm</strong></div>
+                            <div class="profile-fact"><span>Berat badan</span><strong>{{ $userDetail->berat_badan ?? '?' }} kg</strong></div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="profile-section">
+                    <div class="profile-section-aside">
+                        <span class="profile-section-icon" aria-hidden="true">心</span>
+                        <h2>Kondisi &amp; latar belakang</h2>
+                        <p class="helper-text">Keadaan dan kesiapan.</p>
+                    </div>
+                    <div class="profile-section-body">
+                        <div class="profile-facts">
+                            <div class="profile-fact"><span>Status pernikahan</span><strong>{{ $userDetail->status_pernikahan ?? '?' }}</strong></div>
+                            <div class="profile-fact"><span>Golongan darah</span><strong>{{ $userDetail->golongan_darah ?? '?' }}</strong></div>
+                            <div class="profile-fact"><span>Agama</span><strong>{{ $userDetail->agama ?? '?' }}</strong></div>
+                            <div class="profile-fact"><span>Pernah ke Jepang</span><strong>{{ $userDetail->pernah_ke_jepang ? 'Ya' : 'Tidak' }}</strong></div>
+                            <div class="profile-fact"><span>Punya paspor</span><strong>{{ $userDetail->punya_paspor ? 'Ya' : 'Tidak' }}</strong></div>
+                            <div class="profile-fact"><span>Tangan ahli</span><strong>{{ ucfirst($userDetail->tangan_utama ?? '?') }}</strong></div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="profile-section">
+                    <div class="profile-section-aside">
+                        <span class="profile-section-icon" aria-hidden="true">学</span>
+                        <h2>Alamat &amp; pendidikan</h2>
+                        <p class="helper-text">Tempat tinggal, sekolah, dan pengalaman.</p>
+                    </div>
+                    <div class="profile-section-body">
+                        <div class="profile-fact"><span>Alamat lengkap</span><strong>{{ $userDetail->alamat ?? '?' }}</strong></div>
+
+                        <div class="profile-repeat">
+                            <div class="repeat-head"><span class="repeat-title">Pendidikan</span></div>
+                            @forelse($userDetail->pendidikan ?? [] as $pend)
+                                <div class="profile-facts">
+                                    <div class="profile-fact"><span>Tahun lulus</span><strong>{{ $pend['tahun'] ?? '-' }}</strong></div>
+                                    <div class="profile-fact"><span>Nama sekolah</span><strong>{{ $pend['nama_sekolah'] ?? '-' }}</strong></div>
+                                    <div class="profile-fact"><span>Jurusan</span><strong>{{ $pend['jurusan'] ?? '-' }}</strong></div>
+                                </div>
+                            @empty
+                                <p class="empty">Tidak ada data.</p>
+                            @endforelse
+                        </div>
+
+                        <div class="profile-repeat">
+                            <div class="repeat-head"><span class="repeat-title">Pengalaman kerja / magang</span></div>
+                            @forelse($userDetail->pengalaman ?? [] as $exp)
+                                <div class="profile-fact"><strong>{{ $exp }}</strong></div>
+                            @empty
+                                <p class="empty">Tidak ada data.</p>
+                            @endforelse
+                        </div>
+                    </div>
+                </section>
+
+                <section class="profile-section">
+                    <div class="profile-section-aside">
+                        <span class="profile-section-icon" aria-hidden="true">家</span>
+                        <h2>Keluarga</h2>
+                        <p class="helper-text">Anggota keluarga utama.</p>
+                    </div>
+                    <div class="profile-section-body">
+                        <div class="profile-repeat">
+                            <div class="repeat-head"><span class="repeat-title">Susunan keluarga (utama)</span></div>
+                            @forelse($userDetail->struktur_keluarga ?? [] as $fam)
+                                <div class="profile-facts">
+                                    <div class="profile-fact"><span>Hubungan</span><strong>{{ $fam['relasi'] ?? '-' }}</strong></div>
+                                    <div class="profile-fact"><span>Nama</span><strong>{{ $fam['nama'] ?? '-' }}</strong></div>
+                                    <div class="profile-fact"><span>Umur</span><strong>{{ $fam['umur'] ?? '-' }} tahun</strong></div>
+                                    <div class="profile-fact"><span>Pekerjaan</span><strong>{{ $fam['pekerjaan'] ?? '-' }}</strong></div>
+                                    <div class="profile-fact"><span>Gaji / bulan</span><strong>{{ $fam['gaji'] ?? '-' }}</strong></div>
+                                </div>
+                            @empty
+                                <p class="empty">Tidak ada data.</p>
+                            @endforelse
+                        </div>
+                    </div>
+                </section>
+
+                <section class="profile-section">
+                    <div class="profile-section-aside">
+                        <span class="profile-section-icon" aria-hidden="true">夢</span>
+                        <h2>Rencana &amp; sertifikat</h2>
+                        <p class="helper-text">Tujuan dan keahlian.</p>
+                    </div>
+                    <div class="profile-section-body">
+                        <div class="profile-facts">
+                            <div class="profile-fact"><span>Tujuan ke Jepang</span><strong>{{ $userDetail->tujuan_ke_jepang ?? '?' }}</strong></div>
+                            <div class="profile-fact"><span>Setelah pulang</span><strong>{{ $userDetail->tujuan_stlh_kembali ?? '?' }}</strong></div>
+                            <div class="profile-fact"><span>Kelebihan</span><strong>{{ $userDetail->kelebihan ?? '?' }}</strong></div>
+                            <div class="profile-fact"><span>Kekurangan</span><strong>{{ $userDetail->kekurangan ?? '?' }}</strong></div>
+                            <div class="profile-fact"><span>Hobi</span><strong>{{ $userDetail->hobi ?? '?' }}</strong></div>
+                        </div>
+                        <div class="profile-facts">
+                            <div class="profile-fact"><span>Sertifikat JLPT</span><strong>{{ $userDetail->sertif_jlpt ?? 'Tidak ada' }}</strong></div>
+                            <div class="profile-fact"><span>Punya SIM A</span><strong>{{ $userDetail->punya_sim_a ? 'Ya' : 'Tidak' }}</strong></div>
+                            <div class="profile-fact"><span>Sertifikat lain</span><strong>{{ $userDetail->sertif_lain ?? 'Tidak ada' }}</strong></div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="profile-section">
+                    <div class="profile-section-aside">
+                        <span class="profile-section-icon" aria-hidden="true">縁</span>
+                        <h2>Kerabat / kenalan di Jepang</h2>
+                        <p class="helper-text">Relasi yang tinggal di Jepang.</p>
+                    </div>
+                    <div class="profile-section-body">
+                        @if(! empty($userDetail->relasi_di_jepang))
+                            <div class="profile-facts">
+                                <div class="profile-fact"><span>Nama</span><strong>{{ $userDetail->relasi_di_jepang['nama'] ?? '-' }}</strong></div>
+                                <div class="profile-fact"><span>Hubungan</span><strong>{{ $userDetail->relasi_di_jepang['hubungan'] ?? '-' }}</strong></div>
+                                <div class="profile-fact"><span>Pekerjaan</span><strong>{{ $userDetail->relasi_di_jepang['pekerjaan'] ?? '-' }}</strong></div>
+                                <div class="profile-fact"><span>Umur</span><strong>{{ $userDetail->relasi_di_jepang['usia'] ?? '-' }} tahun</strong></div>
+                                <div class="profile-fact"><span>Alamat</span><strong>{{ $userDetail->relasi_di_jepang['alamat'] ?? '-' }}</strong></div>
+                            </div>
+                        @else
+                            <p class="empty">Tidak ada relasi di Jepang.</p>
+                        @endif
+                        @if($userDetail?->catatan_extra)
+                            <div class="profile-fact"><span>Catatan tambahan</span><strong>{{ $userDetail->catatan_extra }}</strong></div>
+                        @endif
+                    </div>
+                </section>
+            @endif
+
+            @isset($ref_users_count)
+                <section class="panel">
+                    <div class="panel-head"><h2>Referral</h2></div>
+                    <div class="profile-facts">
+                        <div class="profile-fact"><span>Jumlah pengguna kode referral</span><strong>{{ $ref_users_count }}</strong></div>
+                    </div>
+                </section>
+            @endisset
+
+            <div class="profile-form-actions">
+                <form action="{{ url('/dashboard/del-user/'.$user->id) }}" method="post">
+                    @csrf
+                    @method('DELETE')
+                    <button class="btn btn-danger" type="submit" onclick="return confirm('Hapus user ini? Tindakan tidak dapat dibatalkan.')">Hapus user</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Presensi ring: hanya dimuat kalau kotaknya tersedia (khusus siswa terdaftar).
+        const presenceBox = document.querySelector('#presenceBox');
+        if (presenceBox) {
+            fetch('{{ url('/presence/percentage/'.$user->id) }}')
+                .then((res) => res.json())
+                .then((data) => {
+                    presenceBox.innerHTML = `
+                        ${data.svg}
+                        <div>
+                            <p>${data.hadir} Hari hadir</p>
+                            <p>${data.alpha} Hari alpha</p>
+                            <p>${data.darurat} Hari darurat</p>
+                            <p>${data.izin} Hari izin</p>
+                            <p>${data.sakit} Hari sakit</p>
+                            <p style="margin-top: 16px;">${data.tanggal}</p>
+                        </div>`;
+                })
+                .catch(() => {});
+        }
+    </script>
 </x-base>
+</content>
+</invoke>
