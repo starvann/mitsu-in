@@ -24,9 +24,12 @@ class ViolationController extends Controller
         $keyword = trim((string) $request->query('q', ''));
         $kelasId = (string) $request->query('kelas_id', '');
         $status = (string) $request->query('status', '');
+        $tab = $request->input('tab') === 'nonaktif' ? 'nonaktif' : 'aktif';
 
         $students = Student::query()
             ->with('schoolClass')
+            ->when($tab === 'aktif', fn ($query) => $query->aktif())
+            ->when($tab === 'nonaktif', fn ($query) => $query->where('status', '!=', \App\Enums\StudentStatus::AKTIF->value))
             ->when($kelasId === 'none', fn ($query) => $query->whereNull('kelas_id'))
             ->when($kelasId !== '' && $kelasId !== 'none', fn ($query) => $query->where('kelas_id', (int) $kelasId))
             ->orderBy('nama')
@@ -66,6 +69,7 @@ class ViolationController extends Controller
         return view('academic.violations.index', [
             'classes' => SchoolClass::orderBy('nama')->get(),
             'kelasId' => $kelasId,
+            'tab' => $tab,
             'keyword' => $keyword,
             'status' => $status,
             'statuses' => ViolationStatus::cases(),

@@ -42,6 +42,8 @@
         <div class="academic-nav-actions">
             @can('admin')
                 <a class="academic-cta" href="{{ route('academic.students.create') }}">Tambah Siswa</a>
+                <a class="academic-icon-action" href="{{ route('academic.settings.branding') }}" aria-label="Edit branding" title="Edit branding">⌘</a>
+                <a class="academic-icon-action" href="{{ route('academic.settings.backup.export') }}" aria-label="Ekspor backup Mitsu-in" title="Ekspor backup Mitsu-in">↓</a>
             @endcan
             <span class="academic-profile">{{ auth()->user()?->nama ?? 'Pengguna' }}</span>
             <a class="academic-back" href="{{ url('dashboard') }}">Kembali</a>
@@ -61,8 +63,7 @@
                     @endforeach
                     @can('admin')
                         <a href="{{ route('academic.students.import.form') }}" class="{{ request()->routeIs('academic.students.import.*') ? 'active' : '' }}">Impor</a>
-                        <a href="{{ route('academic.settings.branding') }}" class="{{ request()->routeIs('academic.settings.branding*') ? 'active' : '' }}">Branding</a>
-                        <a href="{{ route('academic.settings.backup') }}" class="{{ request()->routeIs('academic.settings.backup*') ? 'active' : '' }}">Backup</a>
+
                     @endcan
                 </div>
             </details>

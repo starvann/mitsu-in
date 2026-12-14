@@ -51,6 +51,8 @@
         </div>
     </form>
 
+    @include('academic.partials.attendance-status-tabs', ['tab' => $tab, 'routeName' => 'academic.running.index'])
+
     <section class="panel">
         <div class="panel-head">
             <h2>Sesi {{ $month->locale('id')->translatedFormat('F Y') }}</h2>

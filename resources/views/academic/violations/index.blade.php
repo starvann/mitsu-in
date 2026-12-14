@@ -5,39 +5,9 @@
             <p>Poin pelanggaran berstatus <strong>Dibatalkan</strong> tidak dihitung. Jenis dan poin baru mengikuti master; hanya admin yang dapat menghapus catatan pelanggaran.</p>
         </div>
         <div class="actions">
-            <a href="#master-pelanggaran">Kelola jenis pelanggaran</a>
             <a class="btn btn-secondary" href="{{ route('academic.reports.class', ['kelas_id' => $kelasId]) }}">Rekap Kelas</a>
         </div>
     </div>
-
-    <form class="filter-bar" method="GET" action="{{ route('academic.violations.index') }}">
-        <div class="field">
-            <label for="q">Cari</label>
-            <input id="q" type="search" name="q" value="{{ $keyword }}" placeholder="Nama, NIS, atau pelanggaran">
-        </div>
-        <div class="field">
-            <label for="kelas_id">Kelas</label>
-            <select id="kelas_id" name="kelas_id" data-searchable>
-                <option value="">Semua kelas</option>
-                <option value="none" @selected($kelasId === 'none')>Tanpa kelas</option>
-                @foreach($classes as $class)
-                    <option value="{{ $class->id }}" @selected((string) $class->id === $kelasId)>{{ $class->nama }}</option>
-                @endforeach
-            </select>
-        </div>
-        <div class="field">
-            <label for="status">Status tindakan</label>
-            <select id="status" name="status">
-                <option value="">Semua status</option>
-                @foreach($statuses as $option)
-                    <option value="{{ $option->value }}" @selected($status === $option->value)>{{ $option->label() }}</option>
-                @endforeach
-            </select>
-        </div>
-        <div class="actions">
-            <button class="btn btn-secondary" type="submit">Terapkan</button>
-        </div>
-    </form>
 
     <section class="panel master-panel" id="master-pelanggaran">
         <div class="panel-head">
@@ -53,8 +23,7 @@
         @endif
 
         @if(Gate::allows('admin'))
-            <details class="master-editor" @if($errors->has('nama') || $errors->has('poin')) open @endif>
-                <summary class="btn btn-secondary btn-small">Kelola Master</summary>
+            <div class="master-editor master-editor-visible">
                 <div class="master-editor-body">
                     <form class="form-grid compact-grid" method="POST" action="{{ route('academic.violations.types.store') }}">
                         @csrf
@@ -133,7 +102,7 @@
                         </table>
                     </div>
                 </div>
-            </details>
+            </div>
         @else
             <p class="helper-text">Hubungi Admin jika jenis pelanggaran yang dibutuhkan belum tersedia.</p>
         @endif
@@ -194,6 +163,37 @@
             @endif
         </section>
     </div>
+
+    <section class="panel violation-history-filter">
+        @include('academic.partials.attendance-status-tabs', ['tab' => $tab, 'routeName' => 'academic.violations.index'])
+
+    <form class="filter-bar" method="GET" action="{{ route('academic.violations.index') }}">
+            <div class="field">
+                <label for="q">Cari riwayat</label>
+                <input id="q" type="search" name="q" value="{{ $keyword }}" placeholder="Nama, NIS, atau pelanggaran">
+            </div>
+            <div class="field">
+                <label for="kelas_id">Kelas</label>
+                <select id="kelas_id" name="kelas_id" data-searchable>
+                    <option value="">Semua kelas</option>
+                    <option value="none" @selected($kelasId === 'none')>Tanpa kelas</option>
+                    @foreach($classes as $class)
+                        <option value="{{ $class->id }}" @selected((string) $class->id === $kelasId)>{{ $class->nama }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="field">
+                <label for="status">Status tindakan</label>
+                <select id="status" name="status">
+                    <option value="">Semua status</option>
+                    @foreach($statuses as $option)
+                        <option value="{{ $option->value }}" @selected($status === $option->value)>{{ $option->label() }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="actions"><button class="btn btn-secondary" type="submit">Terapkan</button></div>
+        </form>
+    </section>
 
     <section class="panel">
         <div class="panel-head">

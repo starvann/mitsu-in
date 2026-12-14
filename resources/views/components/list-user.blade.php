@@ -24,44 +24,17 @@
         font-size: 20px;
       }
 
-      .student {
-        display: flex;
-        gap: 12px;
-        padding: 12px 0;
-        border-bottom: 1px solid #eee;
-        cursor: pointer;
-      }
-
-      .student:last-child {
-        border-bottom: none;
-      }
-
-      .student img {
-        width: 42px;
-        height: 42px;
-        border-radius: 50%;
-        object-fit: cover;
-      }
-
-      .student-info {
-        display: flex;
-        flex-direction: column;
-        justify-content: center;
-      }
-
-      .student-info .name {
-        font-size: 15px;
-        font-weight: bold;
-      }
-
-      .student-info .desc {
-        font-size: 13px;
-        color: #666;
-      }
-      #list {
-        max-height: 400px;
-        overflow-y: auto;
-      }
+      .table-wrap { overflow-x: auto; max-height: 520px; }
+      table { width: 100%; border-collapse: collapse; min-width: 620px; }
+      th, td { padding: 10px 8px; border-bottom: 1px solid #eee; text-align: left; font-size: 13px; }
+      th { color: #700000; font-size: 11px; text-transform: uppercase; }
+      .user-row { cursor: pointer; }
+      .user-row:hover { background: #faf5e7; }
+      .user-cell { display: flex; align-items: center; gap: 10px; }
+      .user-cell img { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; }
+      .status { display: inline-block; padding: 3px 8px; border-radius: 999px; background: #f3ecd2; font-size: 11px; }
+      #list { max-height: 520px; overflow-y: auto; }
+      .empty { text-align: center; padding: 20px; }
     </style>
   </x-slot:head>
   @if(session('success'))
@@ -77,7 +50,12 @@
       <input type="text" id="search" placeholder="Cari nama/email {{ $roleName }}..." />
     </div>
 
-    <div id="list"></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Pengguna</th><th>Email</th><th>Status</th></tr></thead>
+        <tbody id="list"></tbody>
+      </table>
+    </div>
     <a href="{{ url('dashboard') }}" role="button" style="align-self: center;">Kembali</a>
   </div>
 
@@ -107,24 +85,16 @@
       const list = document.getElementById("list");
       if(!dataSiswa) {return;}
       list.innerHTML = "";
-      if(dataSiswa.length < 1) {list.innerHTML = `<p class="empty" style="text-align: center;">-- Kosong --</p>`;}
+      if(dataSiswa.length < 1) {list.innerHTML = `<tr><td colspan="3" class="empty">-- Kosong --</td></tr>`; return;}
 
       dataSiswa.forEach((s) => {
-        const el = document.createElement("div");
-        el.className = "student";
-
-        // ketika diklik menuju halaman detail
-        el.onclick = () => {
-          window.location.href = "{{ url('dashboard/view-user') }}/" + s.id;
-        };
-
+        const el = document.createElement("tr");
+        el.className = "user-row";
+        el.onclick = () => { window.location.href = "{{ url('dashboard/view-user') }}/" + s.id; };
         el.innerHTML = `
-      <img src="${BASEURL + '/assets/profiles/' + s.gambar_profil}">
-      <div class="student-info">
-        <div class="name">${s.nama}</div>
-        <div class="desc">${s.email} • ${s.status == 'accepted' ? 'Terdaftar' : 'Proses Daftar Ulang'}</div>
-      </div>`;
-
+          <td><div class="user-cell"><img src="${BASEURL + '/assets/profiles/' + s.gambar_profil}" alt=""><strong>${s.nama}</strong></div></td>
+          <td>${s.email}</td>
+          <td><span class="status">${s.status == 'accepted' ? 'Terdaftar' : 'Proses daftar ulang'}</span></td>`;
         list.appendChild(el);
       });
     }

@@ -180,6 +180,7 @@ Route::middleware('auth')->group(function () {
             Route::post('/students/import', [StudentImportController::class, 'store'])->name('students.import.store');
             Route::get('/students/export', [StudentImportController::class, 'export'])->name('students.export');
             Route::get('/students/template', [StudentImportController::class, 'template'])->name('students.template');
+        Route::get('/students/template.xlsx', fn (\App\Services\Academic\StudentExporter $exporter) => $exporter->excelTemplate())->name('students.template.xlsx');
             Route::get('/students/migration', [LegacyMigrationController::class, 'form'])->name('students.migration.form');
             Route::post('/students/migration', [LegacyMigrationController::class, 'store'])->name('students.migration.store');
         });

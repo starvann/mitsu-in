@@ -23,10 +23,12 @@ class RunningSessionController extends Controller
         $month = $this->monthFrom($request->input('bulan'));
         $classes = SchoolClass::orderBy('nama')->get();
         $kelasId = $this->resolveClassId($request, $classes);
+        $tab = $request->input('tab') === 'nonaktif' ? 'nonaktif' : 'aktif';
         $keyword = trim((string) $request->query('q', ''));
 
         $students = Student::query()
-            ->aktif()
+            ->when($tab === 'aktif', fn ($query) => $query->aktif())
+            ->when($tab === 'nonaktif', fn ($query) => $query->where('status', '!=', \App\Enums\StudentStatus::AKTIF->value))
             ->cari($keyword)
             ->when($kelasId === 'none', fn ($query) => $query->whereNull('kelas_id'))
             ->when($kelasId !== 'none' && $kelasId !== 'all', fn ($query) => $query->where('kelas_id', (int) $kelasId))
@@ -45,6 +47,7 @@ class RunningSessionController extends Controller
             'month' => $month,
             'classes' => $classes,
             'kelasId' => $kelasId,
+            'tab' => $tab,
             'keyword' => $keyword,
             'students' => $students,
             'sessions' => $sessions,

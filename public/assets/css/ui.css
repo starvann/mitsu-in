@@ -2959,7 +2959,7 @@ details.row-editor > div {
     flex: 1 1 auto;
     min-height: 0;
     border-radius: 6px 6px 0 0;
-    background: linear-gradient(to top, rgba(63, 69, 116, .07), transparent 80%);
+    background: linear-gradient(to top, rgba(63, 69, 116, .18), rgba(63, 69, 116, .04) 80%);
 }
 
 .registration-fill {
