@@ -36,11 +36,13 @@ class AssessmentController extends Controller
             ->get();
 
         $kelasId = $this->resolveClassId($request, $classes);
+        $keyword = trim((string) $request->query('q', ''));
 
         $students = Student::query()
             ->aktif()
+            ->cari($keyword)
             ->when($kelasId === 'none', fn ($query) => $query->whereNull('kelas_id'))
-            ->when($kelasId !== 'none', fn ($query) => $query->where('kelas_id', (int) $kelasId))
+            ->when($kelasId !== 'none' && $kelasId !== 'all', fn ($query) => $query->where('kelas_id', (int) $kelasId))
             ->orderBy('nama')
             ->get();
 
@@ -104,6 +106,7 @@ class AssessmentController extends Controller
             'kategori' => $kategori,
             'classes' => $classes,
             'kelasId' => $kelasId,
+            'keyword' => $keyword,
             'students' => $students,
             'examTypes' => $examTypes,
             'examValues' => $examValues,
@@ -128,6 +131,10 @@ class AssessmentController extends Controller
             $kelasId = $first ? (string) $first->id : 'none';
         }
 
+        if ($kelasId === 'all') {
+            return 'all';
+        }
+
         if ($kelasId !== 'none' && ! $classes->contains(fn (SchoolClass $class) => (string) $class->id === $kelasId)) {
             return 'none';
         }
@@ -143,6 +150,16 @@ class AssessmentController extends Controller
         if ($kategori === AssessmentCategory::UJIKOM) {
             return ExamType::query()
                 ->where('kategori', AssessmentCategory::UJIKOM->value)
+                ->where('aktif', true)
+                ->orderBy('urutan')
+                ->orderBy('label')
+                ->get();
+        }
+
+        if ($kategori === AssessmentCategory::SHIKEN && $kelasId === 'all') {
+            return ExamType::query()
+                ->where('kategori', AssessmentCategory::SHIKEN->value)
+                ->whereNotNull('kelas_id')
                 ->where('aktif', true)
                 ->orderBy('urutan')
                 ->orderBy('label')

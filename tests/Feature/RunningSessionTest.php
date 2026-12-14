@@ -38,6 +38,65 @@ class RunningSessionTest extends TestCase
             ->assertSee('20,00 km/jam');
     }
 
+    public function test_teacher_can_save_four_weekly_sessions_at_once(): void
+    {
+        $sensei = $this->sensei();
+        $student = Student::factory()->create();
+
+        $weeks = [];
+
+        for ($week = 1; $week <= 4; $week++) {
+            $weeks[$week] = [
+                'tanggal' => sprintf('2026-12-%02d', $week),
+                'jarak_km' => 5 + $week,
+                'waktu_menit' => 30,
+            ];
+        }
+
+        $this->actingAs($sensei)->post('/academic/running/weeks', [
+            'student_id' => $student->id,
+            'bulan' => '2026-12',
+            'weeks' => $weeks,
+        ])->assertRedirect();
+
+        $this->assertDatabaseCount('running_sessions', 4);
+
+        $this->assertDatabaseHas('running_sessions', [
+            'student_id' => $student->id,
+            'minggu' => 4,
+            'bulan' => '2026-12-01',
+        ]);
+    }
+
+    public function test_clearing_a_week_row_removes_that_session_only(): void
+    {
+        $sensei = $this->sensei();
+        $student = Student::factory()->create();
+
+        RunningSession::factory()->create([
+            'student_id' => $student->id,
+            'minggu' => 1,
+            'tanggal' => '2026-12-01',
+        ]);
+        RunningSession::factory()->create([
+            'student_id' => $student->id,
+            'minggu' => 2,
+            'tanggal' => '2026-12-08',
+        ]);
+
+        $this->actingAs($sensei)->post('/academic/running/weeks', [
+            'student_id' => $student->id,
+            'bulan' => '2026-12',
+            'weeks' => [
+                1 => ['tanggal' => '2026-12-01'],
+                2 => ['tanggal' => '2026-12-08', 'jarak_km' => 7, 'waktu_menit' => 35],
+            ],
+        ])->assertRedirect();
+
+        $this->assertDatabaseCount('running_sessions', 1);
+        $this->assertDatabaseHas('running_sessions', ['student_id' => $student->id, 'minggu' => 2]);
+    }
+
     public function test_speed_is_computed_by_the_database(): void
     {
         $session = RunningSession::factory()->create([

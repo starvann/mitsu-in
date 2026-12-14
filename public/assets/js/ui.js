@@ -6,6 +6,7 @@ function studentDirectory(config = {}) {
         error: null,
         student: null,
         summary: null,
+        lengkap: false,
         isAdmin: Boolean(config.isAdmin),
         show(student) {
             this.student = student;

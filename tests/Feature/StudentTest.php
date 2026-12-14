@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\JobAchievement;
 use App\Models\SchoolClass;
 use App\Models\Student;
 use App\Models\User;
@@ -35,6 +36,51 @@ class StudentTest extends TestCase
             'kelompok_impor' => 'Agustus 2026',
             'kelas_id' => $class->id,
         ]);
+    }
+
+    public function test_student_columns_split_active_and_non_active_lists(): void
+    {
+        $admin = $this->admin();
+        Student::factory()->create(['nama' => 'Aktif Satu']);
+        Student::factory()->create(['nama' => 'Nonaktif Dua', 'status' => 'Non Aktif']);
+
+        $this->actingAs($admin)
+            ->get('/academic/students')
+            ->assertOk()
+            ->assertSee('Aktif Satu')
+            ->assertDontSee('Nonaktif Dua');
+
+        $this->actingAs($admin)
+            ->get('/academic/students?kolom=nonaktif')
+            ->assertOk()
+            ->assertSee('Nonaktif Dua')
+            ->assertDontSee('Aktif Satu');
+    }
+
+    public function test_student_list_filters_by_angkatan_and_job(): void
+    {
+        $admin = $this->admin();
+
+        $match = Student::factory()->create([
+            'nama' => 'Siswa Target',
+            'angkatan' => '2024',
+        ]);
+        JobAchievement::create([
+            'student_id' => $match->id,
+            'status' => 'Lolos Job',
+            'jenis_pekerjaan' => 'Kaigo',
+        ]);
+
+        Student::factory()->create([
+            'nama' => 'Siswa Lain',
+            'angkatan' => '2025',
+        ]);
+
+        $this->actingAs($admin)
+            ->get('/academic/students?angkatan=2024&job=Kaigo')
+            ->assertOk()
+            ->assertSee('Siswa Target')
+            ->assertDontSee('Siswa Lain');
     }
 
     public function test_nis_must_be_unique(): void

@@ -6,6 +6,7 @@ use App\Enums\Gender;
 use App\Enums\StudentPresence;
 use App\Enums\StudentStatus;
 use App\Http\Controllers\Controller;
+use App\Models\JobAchievement;
 use App\Models\SchoolClass;
 use App\Models\Student;
 use App\Models\User;
@@ -22,14 +23,25 @@ class StudentController extends Controller
         Gate::authorize('staff');
 
         $keyword = trim((string) $request->query('q', ''));
+        $urutan = (string) $request->query('urutan', 'nama');
+        $kolom = $request->query('kolom') === 'nonaktif' ? 'nonaktif' : 'aktif';
+        $terhapus = $request->boolean('terhapus');
 
         $students = Student::with(['schoolClass', 'user', 'job', 'jft'])
-            ->when($request->boolean('terhapus'), fn ($query) => $query->onlyTrashed())
+            ->when($terhapus, fn ($query) => $query->onlyTrashed())
+            ->when(! $terhapus && $kolom === 'aktif', fn ($query) => $query->where('status', StudentStatus::AKTIF->value))
+            ->when(! $terhapus && $kolom === 'nonaktif', fn ($query) => $query->where('status', '!=', StudentStatus::AKTIF->value))
             ->cari($keyword)
             ->when($request->input('kelas_id') === 'none', fn ($query) => $query->whereNull('kelas_id'))
             ->when($request->filled('kelas_id') && $request->input('kelas_id') !== 'none', fn ($query) => $query->where('kelas_id', $request->input('kelas_id')))
             ->when($request->filled('status'), fn ($query) => $query->where('status', $request->input('status')))
-            ->orderBy('nama')
+            ->when($request->filled('status_keberadaan'), fn ($query) => $query->where('status_keberadaan', $request->input('status_keberadaan')))
+            ->when($request->filled('angkatan'), fn ($query) => $query->where('angkatan', $request->input('angkatan')))
+            ->when($request->filled('job'), fn ($query) => $query->whereHas('job', fn ($job) => $job->where('jenis_pekerjaan', $request->input('job'))))
+            ->when($urutan === 'no-asc', fn ($query) => $query->orderByRaw('no_urut IS NULL')->orderBy('no_urut'))
+            ->when($urutan === 'no-desc', fn ($query) => $query->orderByRaw('no_urut IS NULL')->orderByDesc('no_urut'))
+            ->when($urutan === 'nis', fn ($query) => $query->orderBy('nis'))
+            ->when(! in_array($urutan, ['no-asc', 'no-desc', 'nis'], true), fn ($query) => $query->orderBy('nama'))
             ->paginate(25)
             ->withQueryString();
 
@@ -37,7 +49,15 @@ class StudentController extends Controller
             'students' => $students,
             'classes' => SchoolClass::orderBy('nama')->get(),
             'keyword' => $keyword,
+            'urutan' => $urutan,
+            'kolom' => $kolom,
+            'terhapus' => $terhapus,
+            'activeCount' => Student::query()->where('status', StudentStatus::AKTIF->value)->count(),
+            'nonActiveCount' => Student::query()->where('status', '!=', StudentStatus::AKTIF->value)->count(),
             'statuses' => StudentStatus::cases(),
+            'presences' => StudentPresence::cases(),
+            'angkatans' => Student::query()->whereNotNull('angkatan')->where('angkatan', '!=', '')->distinct()->orderBy('angkatan')->pluck('angkatan'),
+            'jobs' => JobAchievement::query()->whereNotNull('jenis_pekerjaan')->where('jenis_pekerjaan', '!=', '')->distinct()->orderBy('jenis_pekerjaan')->pluck('jenis_pekerjaan'),
         ]);
     }
 

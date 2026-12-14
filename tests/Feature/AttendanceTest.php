@@ -8,6 +8,7 @@ use App\Models\SchoolClass;
 use App\Models\Student;
 use App\Models\StudentAttendance;
 use App\Models\User;
+use App\Models\ViolationType;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -34,6 +35,38 @@ class AttendanceTest extends TestCase
         $this->actingAs($admin)
             ->get('/academic/attendances/monthly?kelas_id='.$class->id)
             ->assertOk();
+    }
+
+    public function test_attendance_tabs_split_active_and_non_active_students(): void
+    {
+        $admin = $this->admin();
+        Student::factory()->create(['nama' => 'Aktif Satu']);
+        Student::factory()->create(['nama' => 'Nonaktif Dua', 'status' => 'Non Aktif']);
+
+        $this->actingAs($admin)
+            ->get('/academic/attendances')
+            ->assertOk()
+            ->assertSee('Aktif Satu')
+            ->assertDontSee('Nonaktif Dua');
+
+        $this->actingAs($admin)
+            ->get('/academic/attendances?tab=nonaktif')
+            ->assertOk()
+            ->assertSee('Nonaktif Dua')
+            ->assertDontSee('Aktif Satu');
+    }
+
+    public function test_attendance_page_exposes_violation_input_dialog(): void
+    {
+        $admin = $this->admin();
+        Student::factory()->create(['nama' => 'Pelanggar Satu']);
+        ViolationType::factory()->create(['nama' => 'Terlambat upacara', 'poin' => 5, 'aktif' => true]);
+
+        $this->actingAs($admin)
+            ->get('/academic/attendances')
+            ->assertOk()
+            ->assertSee('Input Pelanggaran')
+            ->assertSee('Terlambat upacara');
     }
 
     public function test_monthly_recap_paginates_all_active_students(): void

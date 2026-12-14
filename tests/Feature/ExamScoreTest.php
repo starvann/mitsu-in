@@ -40,6 +40,27 @@ class ExamScoreTest extends TestCase
         ];
     }
 
+    public function test_assessment_page_filters_students_by_name_or_nis(): void
+    {
+        $admin = $this->admin();
+        AssessmentPeriod::factory()->create();
+        ExamType::factory()->create(['kategori' => 'ujikom', 'aktif' => true]);
+        Student::factory()->create(['nama' => 'Cari Satu', 'nis' => 'AAA-0001']);
+        Student::factory()->create(['nama' => 'Cari Dua', 'nis' => 'BBB-0002']);
+
+        $this->actingAs($admin)
+            ->get('/academic/assessments?q=Cari+Satu')
+            ->assertOk()
+            ->assertSee('Cari Satu')
+            ->assertDontSee('Cari Dua');
+
+        $this->actingAs($admin)
+            ->get('/academic/assessments?q=BBB-0002')
+            ->assertOk()
+            ->assertSee('Cari Dua')
+            ->assertDontSee('Cari Satu');
+    }
+
     public function test_admin_can_upsert_ujikom_and_receive_recomputed_average(): void
     {
         $admin = $this->admin();

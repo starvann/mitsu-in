@@ -138,6 +138,8 @@ Route::middleware('auth')->group(function () {
             ->middleware('role:admn,sensei')->name('running.index');
         Route::post('/running', [RunningSessionController::class, 'store'])
             ->middleware('role:admn,sensei')->name('running.store');
+        Route::post('/running/weeks', [RunningSessionController::class, 'saveWeeks'])
+            ->middleware('role:admn,sensei')->name('running.weeks');
         Route::put('/running/{running}', [RunningSessionController::class, 'update'])
             ->middleware('role:admn,sensei')->name('running.update');
         Route::delete('/running/{running}', [RunningSessionController::class, 'destroy'])

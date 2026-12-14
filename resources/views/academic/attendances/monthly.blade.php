@@ -29,6 +29,10 @@
         </div>
     </form>
 
+    @include('academic.partials.attendance-status-tabs', ['tab' => $tab, 'routeName' => 'academic.attendances.monthly'])
+
+    @php($violationDate = $month->isSameMonth(now()) ? now()->toDateString() : $month->copy()->endOfMonth()->toDateString())
+
     <section class="panel">
         <div class="panel-head">
             <h2>{{ $month->locale('id')->translatedFormat('F Y') }}</h2>
@@ -36,7 +40,9 @@
         </div>
 
         @if($students->isEmpty())
-            <p class="empty">Tidak ada siswa aktif pada pilihan kelas ini.</p>
+            <p class="empty">
+                {{ $tab === 'aktif' ? 'Tidak ada siswa aktif pada pilihan kelas ini.' : 'Tidak ada siswa nonaktif pada pilihan kelas ini.' }}
+            </p>
         @else
             <div class="table-scroll">
                 <table class="data-table">
@@ -79,8 +85,15 @@
                                     </span>
                                 </td>
                                 <td>
-                                    @can('admin')
-                                        <div class="row-actions">
+                                    <div class="row-actions">
+                                        <button type="button" class="btn btn-secondary btn-small"
+                                                data-student-id="{{ $student->id }}"
+                                                data-student-name="{{ $student->nama }}"
+                                                data-date="{{ $violationDate }}"
+                                                onclick="openAttendanceViolation(this.dataset.studentId, this.dataset.studentName, this.dataset.date)"
+                                                @disabled($violationTypes->isEmpty())>Pelanggaran</button>
+
+                                        @can('admin')
                                             @if($recap['sumber'] !== 'manual')
                                                 <form class="inline-form" method="POST" action="{{ route('academic.attendances.monthly.snapshot') }}">
                                                     @csrf
@@ -96,13 +109,17 @@
                                                     <button class="btn btn-secondary btn-small" type="submit">Kembalikan Otomatis</button>
                                                 </form>
                                             @endif
-                                        </div>
 
-                                        <button type="button" class="btn btn-secondary btn-small"
-                                                onclick="document.getElementById('recap-{{ $student->id }}').showModal()">
-                                            Ubah Rekap
-                                        </button>
+                                            <button type="button" class="btn btn-secondary btn-small"
+                                                    onclick="document.getElementById('recap-{{ $student->id }}').showModal()">
+                                                Ubah Rekap
+                                            </button>
+                                        @else
+                                            <span class="muted">Hanya baca</span>
+                                        @endcan
+                                    </div>
 
+                                    @can('admin')
                                         <dialog id="recap-{{ $student->id }}" class="ui-dialog">
                                             <form method="POST" action="{{ route('academic.attendances.monthly.save') }}">
                                                 @csrf
@@ -154,8 +171,6 @@
                                                 </div>
                                             </form>
                                         </dialog>
-                                    @else
-                                        <span class="muted">Hanya baca</span>
                                     @endcan
                                 </td>
                             </tr>
@@ -167,4 +182,6 @@
             @include('academic.partials.pagination', ['paginator' => $students])
         @endif
     </section>
+
+    @include('academic.partials.violation-dialog')
 </x-academic>

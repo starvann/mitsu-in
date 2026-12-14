@@ -13,10 +13,52 @@
         </div>
     </div>
 
-    <form class="filter-bar" method="GET" action="{{ route('academic.students.index') }}">
-        <div class="field">
-            <label for="q">Cari nama / NIS</label>
-            <input id="q" name="q" type="search" value="{{ $keyword }}" placeholder="Ketik nama atau NIS">
+    <div class="student-column-switch">
+        <a class="student-column-card {{ $kolom === 'aktif' && ! $terhapus ? 'is-active' : '' }}"
+           href="{{ route('academic.students.index', array_merge(request()->except(['page', 'terhapus']), ['kolom' => 'aktif'])) }}">
+            <span class="student-column-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                    <path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+            </span>
+            <span class="student-column-copy">
+                <strong>Kolom Siswa Aktif Penilaian</strong>
+                <small>Peserta yang sedang aktif dievaluasi (ujian, disiplin, &amp; fisik).</small>
+            </span>
+            <span class="student-column-count nis">{{ $activeCount }}</span>
+        </a>
+        <a class="student-column-card {{ $kolom === 'nonaktif' && ! $terhapus ? 'is-active' : '' }}"
+           href="{{ route('academic.students.index', array_merge(request()->except(['page', 'terhapus']), ['kolom' => 'nonaktif'])) }}">
+            <span class="student-column-icon student-column-icon--muted">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                    <path d="M4 7h16v13H4zM4 7l3-3h10l3 3M9 12h6" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+            </span>
+            <span class="student-column-copy">
+                <strong>Kolom Siswa Non Aktif, Lolos Job &amp; Keluar</strong>
+                <small>Otomatis keluar dari sistem penilaian rutin LPK.</small>
+            </span>
+            <span class="student-column-count nis">{{ $nonActiveCount }}</span>
+        </a>
+    </div>
+
+    <p class="student-column-note {{ $kolom === 'aktif' ? 'is-active' : 'is-muted' }}">
+        <span>
+            <strong>{{ $kolom === 'aktif' ? 'Sistem penilaian aktif:' : 'Kolom terpisah (non-aktif / lolos / keluar):' }}</strong>
+            {{ $kolom === 'aktif'
+                ? 'Siswa yang masih di Indonesia dan belum lulus job masuk ke lembar ujian, presensi, dan tes lari rutin.'
+                : 'Siswa yang sudah Lolos Job, Keluar, dan Non-Aktif otomatis dipindahkan ke kolom ini.' }}
+        </span>
+        <span class="student-gender-legend">
+            Kelamin: <b class="is-male">Laki-laki</b> · <b class="is-female">Perempuan</b>
+        </span>
+    </p>
+
+    <form class="filter-bar student-filter" method="GET" action="{{ route('academic.students.index') }}">
+        <input type="hidden" name="kolom" value="{{ $kolom }}">
+        <div class="field field-search">
+            <label for="q">Cari</label>
+            <input id="q" name="q" type="search" value="{{ $keyword }}" placeholder="Nama, NIS, TTL, alamat, no. telepon, job…">
         </div>
         <div class="field">
             <label for="kelas_id">Kelas</label>
@@ -29,50 +71,203 @@
             </select>
         </div>
         <div class="field">
-            <label for="status">Status</label>
-            <select id="status" name="status">
-                <option value="">Semua status</option>
-                @foreach($statuses as $status)
-                    <option value="{{ $status->value }}" @selected(request('status') === $status->value)>{{ $status->label() }}</option>
+            <label for="angkatan">Angkatan</label>
+            <select id="angkatan" name="angkatan">
+                <option value="">Semua angkatan</option>
+                @foreach($angkatans as $angkatan)
+                    <option value="{{ $angkatan }}" @selected((string) request('angkatan') === (string) $angkatan)>Angkatan {{ $angkatan }}</option>
                 @endforeach
             </select>
         </div>
+        <div class="field">
+            <label for="job">Job</label>
+            <select id="job" name="job">
+                <option value="">Semua job</option>
+                @foreach($jobs as $job)
+                    <option value="{{ $job }}" @selected(request('job') === $job)>{{ $job }}</option>
+                @endforeach
+            </select>
+        </div>
+        <div class="field">
+            <label for="status_keberadaan">Status</label>
+            <select id="status_keberadaan" name="status_keberadaan">
+                <option value="">Semua status</option>
+                @foreach($presences as $presence)
+                    <option value="{{ $presence->value }}" @selected(request('status_keberadaan') === $presence->value)>{{ $presence->label() }}</option>
+                @endforeach
+            </select>
+        </div>
+        <div class="field">
+            <label for="urutan">Urutan</label>
+            <select id="urutan" name="urutan">
+                <option value="no-asc" @selected($urutan === 'no-asc')>No ↑ (lama dulu)</option>
+                <option value="no-desc" @selected($urutan === 'no-desc')>No ↓ (terbaru dulu)</option>
+                <option value="nama" @selected($urutan === 'nama')>Nama A–Z</option>
+                <option value="nis" @selected($urutan === 'nis')>NIS</option>
+            </select>
+        </div>
         <label class="check">
-            <input type="checkbox" name="terhapus" value="1" @checked(request()->boolean('terhapus'))>
+            <input type="checkbox" name="terhapus" value="1" @checked($terhapus)>
             Tampilkan siswa terhapus
         </label>
         <div class="actions">
             <button class="btn" type="submit">Terapkan</button>
-            <a class="btn btn-secondary" href="{{ route('academic.students.index') }}">Reset</a>
+            <a class="btn btn-secondary" href="{{ route('academic.students.index', ['kolom' => $kolom]) }}">Reset</a>
         </div>
     </form>
 
     <section class="panel" x-data="studentDirectory({ isAdmin: @js(auth()->user()?->role === 'admn') })">
         <div class="panel-head">
-            <h2>Daftar siswa</h2>
-            <span class="muted">{{ $students->total() }} siswa</span>
+            <h2>{{ $terhapus ? 'Siswa terhapus' : ($kolom === 'aktif' ? 'Siswa aktif' : 'Siswa non-aktif / lolos job') }}</h2>
+            <div class="students-panel-tools">
+                <span class="muted">{{ $students->total() }} siswa</span>
+                <div class="view-toggle" role="group" aria-label="Tampilan tabel">
+                    <button type="button" :class="! lengkap ? 'is-active' : ''" @click="lengkap = false">Ringkas</button>
+                    <button type="button" :class="lengkap ? 'is-active' : ''" @click="lengkap = true">Semua Kolom</button>
+                </div>
+            </div>
         </div>
 
-        <div class="table-scroll">
-            <table class="data-table">
+        <div class="table-scroll students-table-scroll">
+            <table class="data-table students-table" x-show="! lengkap">
                 <thead>
                     <tr>
-                        <th>NIS</th>
-                        <th>Nama</th>
+                        <th>Identitas siswa</th>
                         <th>Kelas</th>
+                        <th class="center-col">Jenis kelamin</th>
+                        <th>TTL &amp; alamat</th>
+                        <th>No. telepon</th>
+                        <th>Job</th>
+                        <th class="center-col">Status</th>
+                        <th class="center-col">Berkas</th>
+                        <th class="actions-col">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse($students as $student)
+                        @php($docCount = collect([
+                            $student->dok_pas_foto,
+                            $student->dok_ktp,
+                            $student->dok_akta,
+                            $student->dok_ijazah,
+                            $student->dok_surat_izin_ortu,
+                            $student->dok_mcu1,
+                        ])->filter()->count())
+                        <tr>
+                            <td>
+                                <div class="student-identity">
+                                    <span class="student-avatar {{ $student->jenis_kelamin?->value === 'Perempuan' ? 'is-female' : 'is-male' }}">
+                                        {{ mb_strtoupper(mb_substr($student->nama, 0, 2)) }}
+                                    </span>
+                                    <div>
+                                        @if($student->trashed())
+                                            <strong>{{ $student->nama }}</strong>
+                                            <span class="badge badge-danger">Terhapus</span>
+                                        @else
+                                            <button class="table-link" type="button" @click="show(@js([
+                                                'id' => $student->id,
+                                                'nis' => $student->nis,
+                                                'nama' => $student->nama,
+                                                'kelas' => $student->namaKelas(),
+                                                'status' => $student->status?->label(),
+                                                'gender' => $student->jenis_kelamin?->label(),
+                                                'ttl' => $student->ttl,
+                                                'phone' => $student->no_hp,
+                                                'school' => $student->sekolah_asal,
+                                                'address' => $student->alamat,
+                                                'jft' => $student->jft?->poin,
+                                                'job' => $student->job?->status?->label(),
+                                            ]))">{{ $student->nama }}</button>
+                                        @endif
+                                        <div class="student-nis nis">{{ $student->nis }}</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="nowrap">
+                                <strong>{{ $student->namaKelas() }}</strong>
+                                @if($student->angkatan)
+                                    <div class="muted">Angkatan {{ $student->angkatan }}</div>
+                                @endif
+                            </td>
+                            <td class="center-col nowrap">
+                                <span class="badge {{ $student->jenis_kelamin?->value === 'Perempuan' ? 'badge-danger' : 'badge-ok' }}">
+                                    {{ $student->jenis_kelamin?->label() ?? '—' }}
+                                </span>
+                            </td>
+                            <td class="student-ttl">
+                                <strong>{{ $student->ttl ?: '—' }}</strong>
+                                <span class="muted" title="{{ $student->alamat }}">{{ \Illuminate\Support\Str::limit($student->alamat, 60) ?: '—' }}</span>
+                            </td>
+                            <td class="nowrap nis">{{ $student->no_hp ?: '—' }}</td>
+                            <td>
+                                @if($student->job?->jenis_pekerjaan)
+                                    <strong>{{ $student->job->jenis_pekerjaan }}</strong>
+                                    @if($student->job?->so)
+                                        <div class="muted">{{ $student->job->so }}</div>
+                                    @endif
+                                @else
+                                    <span class="muted">—</span>
+                                @endif
+                            </td>
+                            <td class="center-col nowrap">
+                                <span class="badge {{ $student->status?->value === 'Aktif' ? 'badge-ok' : ($student->status?->value === 'Lolos Job' ? 'badge-warn' : 'badge-muted') }}">
+                                    {{ $student->status?->label() ?? '—' }}
+                                </span>
+                                @if($student->status_keberadaan)
+                                    <div class="muted small">{{ $student->status_keberadaan->label() }}</div>
+                                @endif
+                            </td>
+                            <td class="center-col nowrap">
+                                <span class="badge {{ $docCount === 6 ? 'badge-ok' : ($docCount === 0 ? 'badge-muted' : 'badge-warn') }} nis">
+                                    {{ $docCount }}/6
+                                </span>
+                            </td>
+                            <td class="actions-col nowrap">
+                                @include('academic.students.partials.row-actions', ['student' => $student])
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="9" class="empty">Tidak ada siswa yang cocok dengan filter.</td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+
+            <table class="data-table students-table students-table--full" x-show="lengkap" x-cloak>
+                <thead>
+                    <tr>
+                        <th>No</th>
+                        <th>Nama lengkap</th>
+                        <th>Pas foto</th>
+                        <th>NIS</th>
+                        <th>Jenis kelamin</th>
+                        <th>No. telepon</th>
+                        <th>KTP</th>
+                        <th>Akta</th>
+                        <th>Ijazah</th>
+                        <th>Surat izin ortu</th>
+                        <th>MCU 1</th>
+                        <th>TTL</th>
+                        <th>Alamat</th>
+                        <th>Tanggal masuk</th>
+                        <th>Tanggal lulus job</th>
+                        <th>Job</th>
                         <th>Status</th>
-                        <th>Akun</th>
-                        <th>Aksi</th>
+                        <th>LPK</th>
+                        <th>Angkatan</th>
+                        <th>No urut</th>
+                        <th>Kelas</th>
+                        <th class="actions-col">Aksi</th>
                     </tr>
                 </thead>
                 <tbody>
                     @forelse($students as $student)
                         <tr>
-                            <td class="nowrap nis">{{ $student->nis }}</td>
-                            <td>
+                            <td class="nis">{{ $student->no_urut ?: '—' }}</td>
+                            <td class="nowrap">
                                 @if($student->trashed())
-                                    {{ $student->nama }}
-                                    <span class="badge badge-danger">Terhapus</span>
+                                    <strong>{{ $student->nama }}</strong>
                                 @else
                                     <button class="table-link" type="button" @click="show(@js([
                                         'id' => $student->id,
@@ -90,46 +285,32 @@
                                     ]))">{{ $student->nama }}</button>
                                 @endif
                             </td>
-                            <td>{{ $student->namaKelas() }}</td>
-                            <td>
-                                <span class="badge {{ $student->status?->value === 'Aktif' ? 'badge-ok' : 'badge-muted' }}">
-                                    {{ $student->status?->label() ?? '—' }}
-                                </span>
-                            </td>
-                            <td>
-                                @if($student->user)
-                                    <span class="badge badge-ok">Tertaut</span>
-                                @else
-                                    <span class="badge badge-muted">Belum</span>
-                                @endif
-                            </td>
-                            <td>
-                                <div class="row-actions">
-                                    @if($student->trashed())
-                                        @can('admin')
-                                            <form class="inline-form" method="POST" action="{{ route('academic.students.restore', $student->id) }}">
-                                                @csrf
-                                                <button class="btn btn-small" type="submit">Pulihkan</button>
-                                            </form>
-                                        @endcan
-                                    @else
-                                        <a class="btn btn-secondary btn-small" href="{{ route('academic.students.show', $student->id) }}">Detail</a>
-                                        @can('admin')
-                                            <a class="btn btn-secondary btn-small" href="{{ route('academic.students.edit', $student) }}">Edit</a>
-                                            <form class="inline-form" method="POST" action="{{ route('academic.students.destroy', $student) }}"
-                                                  onsubmit="return confirm('Hapus siswa {{ $student->nama }}? Data dapat dipulihkan.')">
-                                                @csrf
-                                                @method('DELETE')
-                                                <button class="btn btn-danger btn-small" type="submit">Hapus</button>
-                                            </form>
-                                        @endcan
-                                    @endif
-                                </div>
+                            <td>@include('academic.students.partials.doc-link', ['url' => $student->dok_pas_foto])</td>
+                            <td class="nis nowrap">{{ $student->nis }}</td>
+                            <td class="nowrap">{{ $student->jenis_kelamin?->label() ?? '—' }}</td>
+                            <td class="nis nowrap">{{ $student->no_hp ?: '—' }}</td>
+                            <td>@include('academic.students.partials.doc-link', ['url' => $student->dok_ktp])</td>
+                            <td>@include('academic.students.partials.doc-link', ['url' => $student->dok_akta])</td>
+                            <td>@include('academic.students.partials.doc-link', ['url' => $student->dok_ijazah])</td>
+                            <td>@include('academic.students.partials.doc-link', ['url' => $student->dok_surat_izin_ortu])</td>
+                            <td>@include('academic.students.partials.doc-link', ['url' => $student->dok_mcu1])</td>
+                            <td class="nowrap">{{ $student->ttl ?: '—' }}</td>
+                            <td class="student-address">{{ $student->alamat ?: '—' }}</td>
+                            <td class="nowrap">{{ $student->tanggal_masuk?->format('d/m/Y') ?? '—' }}</td>
+                            <td class="nowrap">{{ $student->tanggal_lulus_job?->format('d/m/Y') ?? '—' }}</td>
+                            <td class="nowrap">{{ $student->job?->jenis_pekerjaan ?: '—' }}</td>
+                            <td class="nowrap">{{ $student->status_keberadaan?->label() ?? $student->status?->label() ?? '—' }}</td>
+                            <td class="nis">{{ $student->kode_lpk ?: '—' }}</td>
+                            <td class="nis">{{ $student->angkatan ?: '—' }}</td>
+                            <td class="nis">{{ $student->no_urut ?: '—' }}</td>
+                            <td class="nowrap">{{ $student->namaKelas() }}</td>
+                            <td class="actions-col nowrap">
+                                @include('academic.students.partials.row-actions', ['student' => $student])
                             </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="empty">Tidak ada siswa yang cocok dengan filter.</td>
+                            <td colspan="22" class="empty">Tidak ada siswa yang cocok dengan filter.</td>
                         </tr>
                     @endforelse
                 </tbody>

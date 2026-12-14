@@ -3,12 +3,16 @@
 namespace App\Http\Controllers\Academic;
 
 use App\Enums\AttendanceStatus;
+use App\Enums\StudentStatus;
+use App\Enums\ViolationStatus;
 use App\Http\Controllers\Controller;
 use App\Models\SchoolClass;
 use App\Models\Student;
 use App\Models\StudentAttendance;
+use App\Models\ViolationType;
 use App\Services\Academic\AttendanceRecapService;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -29,11 +33,9 @@ class AttendanceController extends Controller
 
         $classes = SchoolClass::orderBy('nama')->get();
         $kelasId = $this->resolveClassId($request, $classes);
+        $tab = $this->resolveStatusTab($request);
 
-        $students = Student::query()
-            ->aktif()
-            ->when($kelasId === 'none', fn ($query) => $query->whereNull('kelas_id'))
-            ->when($kelasId !== 'none' && $kelasId !== 'all', fn ($query) => $query->where('kelas_id', (int) $kelasId))
+        $students = $this->studentsQuery($kelasId, $tab)
             ->orderBy('nama')
             ->get();
 
@@ -47,9 +49,12 @@ class AttendanceController extends Controller
             'date' => $date,
             'classes' => $classes,
             'kelasId' => $kelasId,
+            'tab' => $tab,
             'students' => $students,
             'attendances' => $attendances,
             'statuses' => AttendanceStatus::cases(),
+            'violationTypes' => $this->activeViolationTypes(),
+            'violationStatuses' => ViolationStatus::cases(),
         ]);
     }
 
@@ -96,11 +101,9 @@ class AttendanceController extends Controller
         $month = $recap->monthFrom($request->input('bulan'));
         $classes = SchoolClass::orderBy('nama')->get();
         $kelasId = $this->resolveClassId($request, $classes);
+        $tab = $this->resolveStatusTab($request);
 
-        $students = Student::query()
-            ->aktif()
-            ->when($kelasId === 'none', fn ($query) => $query->whereNull('kelas_id'))
-            ->when($kelasId !== 'none' && $kelasId !== 'all', fn ($query) => $query->where('kelas_id', (int) $kelasId))
+        $students = $this->studentsQuery($kelasId, $tab)
             ->orderBy('nama')
             ->paginate(25)
             ->withQueryString();
@@ -115,8 +118,11 @@ class AttendanceController extends Controller
             'month' => $month,
             'classes' => $classes,
             'kelasId' => $kelasId,
+            'tab' => $tab,
             'students' => $students,
             'recaps' => $recaps,
+            'violationTypes' => $this->activeViolationTypes(),
+            'violationStatuses' => ViolationStatus::cases(),
         ]);
     }
 
@@ -189,6 +195,34 @@ class AttendanceController extends Controller
         }
 
         return $kelasId;
+    }
+
+    private function resolveStatusTab(Request $request): string
+    {
+        return $request->input('tab') === 'nonaktif' ? 'nonaktif' : 'aktif';
+    }
+
+    /**
+     * @return Builder<Student>
+     */
+    private function studentsQuery(string $kelasId, string $tab): Builder
+    {
+        return Student::query()
+            ->when($tab === 'aktif', fn ($query) => $query->where('status', StudentStatus::AKTIF->value))
+            ->when($tab === 'nonaktif', fn ($query) => $query->where('status', '!=', StudentStatus::AKTIF->value))
+            ->when($kelasId === 'none', fn ($query) => $query->whereNull('kelas_id'))
+            ->when($kelasId !== 'none' && $kelasId !== 'all', fn ($query) => $query->where('kelas_id', (int) $kelasId));
+    }
+
+    /**
+     * @return Collection<int, ViolationType>
+     */
+    private function activeViolationTypes(): Collection
+    {
+        return ViolationType::query()
+            ->where('aktif', true)
+            ->orderBy('nama')
+            ->get();
     }
 
     /**

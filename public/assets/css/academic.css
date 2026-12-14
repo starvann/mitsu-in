@@ -970,3 +970,589 @@ details.row-editor > div {
     border-top: 1px solid #eee5d3;
     padding-top: 14px;
 }
+
+/* ---------- Fisik lari ---------- */
+
+.running-intro {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    flex-wrap: wrap;
+    margin-bottom: 18px;
+}
+
+.running-intro-copy {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    min-width: 0;
+}
+
+.running-intro-icon {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    background: #e4f5e8;
+    color: #1e6b33;
+    flex: 0 0 auto;
+}
+
+.running-intro-icon svg {
+    width: 24px;
+    height: 24px;
+}
+
+.running-intro h2 {
+    margin: 0 0 4px;
+    font-size: 18px;
+}
+
+.running-intro p {
+    margin: 0;
+    color: #7a6d5c;
+    font-size: 14px;
+}
+
+.running-intro-target {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.running-target-label {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: #7a6d5c;
+}
+
+.running-table {
+    min-width: 1040px;
+}
+
+.running-table .th-sub {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: .02em;
+    text-transform: none;
+    color: #9a8d7a;
+}
+
+.running-cell strong,
+.running-cell span {
+    display: block;
+    white-space: nowrap;
+}
+
+.running-cell strong {
+    font-size: 13px;
+}
+
+.running-cell span {
+    font-size: 11px;
+    color: #857866;
+}
+
+.running-table .actions-col {
+    text-align: right;
+}
+
+.running-dialog {
+    width: min(760px, calc(100vw - 32px));
+    max-height: min(92vh, 900px);
+}
+
+.running-dialog .ui-dialog-body {
+    max-height: 68vh;
+}
+
+.running-session {
+    margin: 0 0 14px;
+    padding: 14px 16px 16px;
+    border: 1px solid var(--cream-line);
+    border-radius: 12px;
+    background: #fffdf8;
+}
+
+.running-session:last-child {
+    margin-bottom: 0;
+}
+
+.running-session legend {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    width: 100%;
+    padding: 0 4px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #2a2118;
+}
+
+.running-week-number {
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #1e6b33;
+    color: #fff;
+    font-size: 11px;
+}
+
+.running-session-speed {
+    margin-left: auto;
+    font-size: 12px;
+    font-weight: 600;
+    color: #1e6b33;
+    white-space: nowrap;
+}
+
+@media (max-width: 720px) {
+    .running-intro {
+        align-items: flex-start;
+    }
+
+    .running-session-speed {
+        margin-left: 0;
+        width: 100%;
+    }
+
+    .running-session legend {
+        flex-wrap: wrap;
+    }
+}
+
+/* ---------- Capaian JFT & Job ---------- */
+
+.achievement-table {
+    min-width: 1080px;
+}
+
+.achievement-table .th-sub {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: .02em;
+    text-transform: none;
+    color: #9a8d7a;
+}
+
+.achievement-table .actions-col {
+    text-align: right;
+}
+
+.achievement-table td .badge + .badge {
+    margin-left: 4px;
+}
+
+.achievement-dialog {
+    width: min(760px, calc(100vw - 32px));
+    max-height: min(92vh, 900px);
+}
+
+.achievement-dialog .ui-dialog-body {
+    max-height: 66vh;
+}
+
+.achievement-section {
+    margin: 0 0 18px;
+    padding: 16px;
+    border: 1px solid var(--cream-line);
+    border-radius: 12px;
+    background: #fffdf8;
+}
+
+.achievement-section:last-child {
+    margin-bottom: 0;
+}
+
+.achievement-section-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+}
+
+.achievement-section-head h3 {
+    margin: 0;
+    font-size: 15px;
+}
+
+.achievement-jft {
+    border-color: #cfe3f7;
+    background: #f7fbff;
+}
+
+.achievement-job {
+    border-color: #cce8d7;
+    background: #f7fdf9;
+}
+
+/* ---------- Data siswa ---------- */
+
+.student-column-switch {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.student-column-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    border: 1px solid var(--cream-line);
+    border-radius: 14px;
+    background: #fffdf8;
+    color: #2a2118;
+    text-decoration: none;
+    transition: border-color .15s ease, box-shadow .15s ease, background .15s ease;
+}
+
+.student-column-card:hover {
+    border-color: #c9b795;
+    background: #fffaf0;
+}
+
+.student-column-card.is-active {
+    border-color: #1e6b33;
+    box-shadow: 0 0 0 2px rgba(30, 107, 51, .12);
+    background: #f5fbf6;
+}
+
+.student-column-icon {
+    display: grid;
+    place-items: center;
+    flex: 0 0 auto;
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: #e4f5e8;
+    color: #1e6b33;
+}
+
+.student-column-icon svg {
+    width: 21px;
+    height: 21px;
+}
+
+.student-column-icon--muted {
+    background: #efece4;
+    color: #6b6256;
+}
+
+.student-column-copy {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+}
+
+.student-column-copy strong {
+    font-size: 13px;
+    line-height: 1.3;
+}
+
+.student-column-copy small {
+    font-size: 11px;
+    color: #7a6d5c;
+    line-height: 1.4;
+}
+
+.student-column-count {
+    margin-left: auto;
+    flex: 0 0 auto;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: #f5efe3;
+    color: #5d5040;
+    font-size: 18px;
+    font-weight: 700;
+}
+
+.student-column-card.is-active .student-column-count {
+    background: #1e6b33;
+    color: #fff;
+}
+
+.student-column-note {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin: 0 0 18px;
+    padding: 10px 14px;
+    border: 1px solid var(--cream-line);
+    border-radius: 10px;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.student-column-note.is-active {
+    background: #f3f8ff;
+    border-color: #cfe0f5;
+    color: #23405f;
+}
+
+.student-column-note.is-muted {
+    background: #fdf7e8;
+    border-color: #ecd9ac;
+    color: #6b4f14;
+}
+
+.student-gender-legend {
+    white-space: nowrap;
+    font-size: 11px;
+}
+
+.student-gender-legend .is-male {
+    color: #1d4ed8;
+}
+
+.student-gender-legend .is-female {
+    color: #be123c;
+}
+
+.student-filter .field-search {
+    flex: 1 1 260px;
+}
+
+.students-panel-tools {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.view-toggle {
+    display: inline-flex;
+    border: 1px solid var(--cream-line);
+    border-radius: 10px;
+    overflow: hidden;
+    background: #fffdf8;
+}
+
+.view-toggle button {
+    padding: 7px 12px;
+    border: 0;
+    background: transparent;
+    color: #5d5040;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.view-toggle button + button {
+    border-left: 1px solid var(--cream-line);
+}
+
+.view-toggle button.is-active {
+    background: var(--navy-900);
+    color: #fff;
+}
+
+.students-table-scroll {
+    max-height: 70vh;
+    overflow: auto;
+}
+
+.students-table {
+    min-width: 1040px;
+}
+
+.students-table--full {
+    min-width: 1900px;
+}
+
+.students-table td,
+.students-table th {
+    vertical-align: middle;
+}
+
+.students-table .center-col {
+    text-align: center;
+}
+
+.students-table .actions-col {
+    text-align: right;
+}
+
+.student-identity {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.student-avatar {
+    display: grid;
+    place-items: center;
+    flex: 0 0 auto;
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 700;
+    border: 1px solid transparent;
+}
+
+.student-avatar.is-male {
+    background: #e8efff;
+    color: #1d4ed8;
+    border-color: #c9d8fb;
+}
+
+.student-avatar.is-female {
+    background: #ffe9ef;
+    color: #be123c;
+    border-color: #f8c9d7;
+}
+
+.student-nis {
+    font-size: 11px;
+    color: #857866;
+}
+
+.student-ttl strong {
+    display: block;
+    font-size: 12px;
+}
+
+.student-ttl .muted {
+    display: block;
+    max-width: 22rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 11px;
+}
+
+.student-address {
+    min-width: 14rem;
+}
+
+.doc-link {
+    font-weight: 700;
+    color: #1d4ed8;
+    text-decoration: none;
+}
+
+.doc-link:hover {
+    text-decoration: underline;
+}
+
+.student-actions {
+    justify-content: flex-end;
+}
+
+@media (max-width: 900px) {
+    .student-column-switch {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 640px) {
+    .student-column-note {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .students-panel-tools {
+        width: 100%;
+        justify-content: space-between;
+    }
+}
+
+/* ---------- Penilaian: jarak header ujikom ---------- */
+
+.assessment-filter .field:first-child {
+    flex: 1 1 220px;
+}
+
+.grade-table thead tr:first-child th {
+    height: 42px;
+    padding-top: 8px;
+    padding-bottom: 8px;
+    white-space: normal;
+}
+
+.grade-table thead tr:nth-child(2) th {
+    top: 42px;
+    height: 34px;
+    padding-top: 6px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid #ddcfb4;
+    box-shadow: 0 1px 0 #f0e9da;
+}
+
+.grade-table thead tr:nth-child(2) th.sticky-col {
+    border-bottom: 1px solid #ddcfb4;
+}
+
+.grade-table .group-head + th,
+.grade-table .group-head {
+    border-left: 1px solid #eadfca;
+}
+
+.grade-table thead tr:first-child th:not(:first-child) {
+    border-left: 1px solid #eadfca;
+}
+
+.grade-scroll {
+    margin-top: 4px;
+}
+
+@media (max-width: 640px) {
+    .assessment-filter .field:first-child {
+        flex-basis: 100%;
+    }
+}
+
+.check input[type="checkbox"] {
+    width: auto;
+    min-width: 0;
+    margin: 0;
+    accent-color: var(--pink-action);
+}
+
+.student-filter .check {
+    padding-bottom: 9px;
+}
+
+.running-dialog[open],
+.achievement-dialog[open] {
+    display: flex;
+    flex-direction: column;
+    height: min(90vh, 860px);
+    max-height: min(90vh, 860px);
+    overflow: hidden;
+}
+
+.running-dialog .ui-dialog-body,
+.achievement-dialog .ui-dialog-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
+    overflow: auto;
+}
+
+.running-dialog .ui-dialog-foot,
+.achievement-dialog .ui-dialog-foot {
+    flex: 0 0 auto;
+    padding-top: 4px;
+}
+
+.running-dialog > form {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    height: 100%;
+}

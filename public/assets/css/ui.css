@@ -3361,3 +3361,21 @@ details.row-editor > div {
         break-inside: avoid;
     }
 }
+
+/* Detail siswa: header dan footer tetap, isi dapat digulir. */
+.ui-modal-panel:has(.ui-modal-head--student) {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.ui-modal-panel:has(.ui-modal-head--student) .ui-modal-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+}
+
+.ui-modal-panel:has(.ui-modal-head--student) .ui-modal-foot {
+    flex: 0 0 auto;
+    padding-top: 0;
+}

@@ -60,6 +60,61 @@ class RunningSessionController extends Controller
         return back()->with('success', 'Sesi lari berhasil disimpan.');
     }
 
+    public function saveWeeks(Request $request): RedirectResponse
+    {
+        Gate::authorize('staff');
+
+        $data = $request->validate([
+            'student_id' => ['required', 'integer', 'exists:students,id'],
+            'bulan' => ['required', 'regex:/^\d{4}-\d{2}$/'],
+            'weeks' => ['required', 'array'],
+            'weeks.*.tanggal' => ['nullable', 'date'],
+            'weeks.*.jarak_km' => ['nullable', 'numeric', 'gt:0', 'max:1000'],
+            'weeks.*.waktu_menit' => ['nullable', 'numeric', 'gt:0', 'max:1440'],
+            'weeks.*.catatan' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        $month = Carbon::createFromFormat('Y-m', $data['bulan'])->startOfMonth();
+
+        foreach (range(1, 4) as $week) {
+            $row = $data['weeks'][$week] ?? [];
+            $filled = collect(['jarak_km', 'waktu_menit'])
+                ->contains(fn (string $key): bool => filled($row[$key] ?? null));
+
+            $key = ['student_id' => $data['student_id'], 'bulan' => $month->toDateString(), 'minggu' => $week];
+
+            if (! $filled) {
+                RunningSession::query()->where($key)->delete();
+
+                continue;
+            }
+
+            if (blank($row['tanggal'] ?? null) || blank($row['jarak_km'] ?? null) || blank($row['waktu_menit'] ?? null)) {
+                throw ValidationException::withMessages([
+                    "weeks.$week" => 'Lengkapi tanggal, jarak, dan waktu untuk minggu ini.',
+                ]);
+            }
+
+            $date = Carbon::parse($row['tanggal']);
+
+            if (! $date->isSameMonth($month)) {
+                throw ValidationException::withMessages([
+                    "weeks.$week.tanggal" => 'Tanggal harus berada pada bulan penilaian yang dipilih.',
+                ]);
+            }
+
+            RunningSession::updateOrCreate($key, [
+                'tanggal' => $date->toDateString(),
+                'jarak_km' => $row['jarak_km'],
+                'waktu_menit' => $row['waktu_menit'],
+                'catatan' => $row['catatan'] ?? null,
+                'diinput_oleh' => auth()->id(),
+            ]);
+        }
+
+        return back()->with('success', 'Catatan fisik lari berhasil disimpan.');
+    }
+
     public function update(Request $request, RunningSession $running): RedirectResponse
     {
         Gate::authorize('staff');

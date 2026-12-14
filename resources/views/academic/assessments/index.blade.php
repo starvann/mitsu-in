@@ -27,7 +27,11 @@
             @endcan
         </section>
     @else
-        <form class="filter-bar" method="GET" action="{{ route('academic.assessments.index') }}">
+        <form class="filter-bar assessment-filter" method="GET" action="{{ route('academic.assessments.index') }}">
+            <div class="field">
+                <label for="q">Cari siswa</label>
+                <input id="q" type="search" name="q" value="{{ $keyword }}" placeholder="Nama atau NIS">
+            </div>
             <div class="field">
                 <label for="period_id">Periode</label>
                 <select id="period_id" name="period_id" onchange="this.form.submit()">
@@ -41,6 +45,7 @@
             <div class="field">
                 <label for="kelas_id">Kelas</label>
                 <select id="kelas_id" name="kelas_id" onchange="this.form.submit()">
+                    <option value="all" @selected($kelasId === 'all')>Semua kelas</option>
                     <option value="none" @selected($kelasId === 'none')>Tanpa kelas</option>
                     @foreach($classes as $class)
                         <option value="{{ $class->id }}" @selected((string) $class->id === $kelasId)>
@@ -58,7 +63,7 @@
         <div class="tab-bar">
             @foreach($categories as $category)
                 <a class="tab {{ $kategori === $category ? 'active' : '' }}"
-                   href="{{ route('academic.assessments.index', ['period_id' => $period?->id, 'kelas_id' => $kelasId, 'kategori' => $category->value]) }}">
+                   href="{{ route('academic.assessments.index', array_merge(request()->query(), ['period_id' => $period?->id, 'kelas_id' => $kelasId, 'kategori' => $category->value])) }}">
                     {{ $category->label() }}
                 </a>
             @endforeach

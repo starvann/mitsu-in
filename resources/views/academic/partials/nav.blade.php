@@ -3,7 +3,7 @@
         ['label' => 'Grafik & Analitik', 'route' => 'academic.dashboard', 'active' => request()->routeIs('academic.dashboard')],
         ['label' => 'Data Siswa & Kelas', 'route' => 'academic.students.index', 'active' => request()->routeIs('academic.students.*')],
         ['label' => 'Penilaian', 'route' => 'academic.assessments.index', 'active' => request()->routeIs('academic.assessments.*')],
-        ['label' => 'Kedisiplinan & Presensi', 'route' => 'academic.attendances.index', 'active' => request()->routeIs('academic.attendances.*')],
+        ['label' => 'Kedisiplinan & Presensi', 'route' => 'academic.attendances.monthly', 'active' => request()->routeIs('academic.attendances.*')],
         ['label' => 'Fisik Lari', 'route' => 'academic.running.index', 'active' => request()->routeIs('academic.running.*')],
         ['label' => 'Capaian JFT & JOB', 'route' => 'academic.achievements.index', 'active' => request()->routeIs('academic.achievements.*')],
     ];

@@ -35,18 +35,24 @@
             <p class="empty">Tidak ada siswa aktif pada pilihan kelas ini.</p>
         @else
             <div class="table-scroll">
-                <table class="data-table">
+                <table class="data-table achievement-table">
                     <thead>
                         <tr>
-                            <th>Siswa</th>
-                            <th>JFT</th>
-                            <th>Job</th>
-                            <th>Aksi</th>
+                            <th>Siswa &amp; Kelas</th>
+                            <th class="num-col">Skor JFT<br><span class="th-sub">0–250</span></th>
+                            <th>Level JFT &amp; Warna</th>
+                            <th>Status Job</th>
+                            <th>SO (Sending Organization)</th>
+                            <th>Jenis Pekerjaan</th>
+                            <th>Penempatan (Prefektur)</th>
+                            <th class="actions-col">Aksi</th>
                         </tr>
                     </thead>
                     <tbody>
                         @foreach($students as $student)
                             @php($jftCategory = $jftService->category($student->jft?->poin))
+                            @php($points = $student->jft?->poin)
+                            @php($color = $points === null ? '—' : ($points < 145 ? 'Warna Merah' : ($points >= 200 ? 'Warna Biru (Lolos)' : 'Warna Hitam')))
                             @php($jobStatus = $student->job?->status?->value ?? 'Belum Ikut')
                             @php($inconsistent = ($jobStatus === 'Lolos Job' && $student->status?->value !== 'Lolos Job')
                                 || ($student->status?->value === 'Lolos Job' && $jobStatus !== 'Lolos Job'))
@@ -54,13 +60,20 @@
                                 <td>
                                     <a href="{{ route('academic.students.show', $student) }}">{{ $student->nama }}</a>
                                     <br><span class="muted nis">{{ $student->nis }}</span>
+                                    <br><span class="muted">Kelas {{ $student->namaKelas() }}</span>
+                                </td>
+                                <td class="num-col">
+                                    @if($points !== null)
+                                        <strong>{{ $points }}</strong>
+                                        <span class="muted">/ 250</span>
+                                    @else
+                                        <span class="muted">—</span>
+                                    @endif
                                 </td>
                                 <td>
-                                    @if($student->jft)
-                                        <strong>{{ $student->jft->poin }}</strong>
-                                        @if($jftCategory)
-                                            <br><span class="badge {{ $jftCategory['class'] }}">{{ $jftCategory['label'] }}</span>
-                                        @endif
+                                    @if($jftCategory)
+                                        <span class="badge {{ $jftCategory['class'] }}">{{ $jftCategory['level'] }}</span>
+                                        <br><span class="muted">{{ $color }}</span>
                                     @else
                                         <span class="muted">—</span>
                                     @endif
@@ -69,85 +82,21 @@
                                     <span class="badge {{ $jobStatus === 'Lolos Job' ? 'badge-ok' : ($jobStatus === 'Gagal / Re-interview' ? 'badge-danger' : 'badge-warn') }}">
                                         {{ $jobStatus }}
                                     </span>
-                                    @if($student->job?->nama_perusahaan)
-                                        <br><span class="muted">{{ $student->job->nama_perusahaan }}</span>
-                                    @endif
                                     @if($inconsistent)
                                         <br><span class="issue-warning">Status job dan status siswa tidak konsisten.</span>
                                     @endif
                                 </td>
+                                <td>{{ $student->job?->so ?: '—' }}</td>
                                 <td>
-                                    <div class="row-actions">
-                                        <details class="row-editor">
-                                            <summary>Atur JFT</summary>
-                                            <div>
-                                                <form method="POST" action="{{ route('academic.achievements.jft') }}">
-                                                    @csrf
-                                                    <input type="hidden" name="student_id" value="{{ $student->id }}">
-                                                    <div class="form-grid compact-grid">
-                                                        <div class="field">
-                                                            <label>Poin JFT</label>
-                                                            <input type="number" name="poin" min="0" max="250" value="{{ $student->jft?->poin ?? 0 }}" required>
-                                                        </div>
-                                                        <div class="field">
-                                                            <label>Tanggal ujian</label>
-                                                            <input type="date" name="tanggal_ujian" value="{{ $student->jft?->tanggal_ujian?->toDateString() }}">
-                                                        </div>
-                                                        <div class="field field-wide">
-                                                            <label>Nomor registrasi</label>
-                                                            <input type="text" name="nomor_registrasi" maxlength="80" value="{{ $student->jft?->nomor_registrasi }}">
-                                                        </div>
-                                                    </div>
-                                                    <div class="form-actions">
-                                                        <button class="btn btn-small" type="submit">Simpan JFT</button>
-                                                    </div>
-                                                </form>
-                                            </div>
-                                        </details>
-
-                                        <details class="row-editor">
-                                            <summary>Atur Job</summary>
-                                            <div>
-                                                <form method="POST" action="{{ route('academic.achievements.job') }}">
-                                                    @csrf
-                                                    <input type="hidden" name="student_id" value="{{ $student->id }}">
-                                                    <div class="form-grid compact-grid">
-                                                        <div class="field">
-                                                            <label>Status job</label>
-                                                            <select name="status" required>
-                                                                @foreach($jobStatuses as $status)
-                                                                    <option value="{{ $status->value }}" @selected($jobStatus === $status->value)>{{ $status->label() }}</option>
-                                                                @endforeach
-                                                            </select>
-                                                        </div>
-                                                        <div class="field">
-                                                            <label>SO</label>
-                                                            <input type="text" name="so" maxlength="120" value="{{ $student->job?->so }}">
-                                                        </div>
-                                                        <div class="field">
-                                                            <label>Jenis pekerjaan</label>
-                                                            <input type="text" name="jenis_pekerjaan" maxlength="120" value="{{ $student->job?->jenis_pekerjaan }}">
-                                                        </div>
-                                                        <div class="field">
-                                                            <label>Penempatan</label>
-                                                            <input type="text" name="penempatan" maxlength="120" value="{{ $student->job?->penempatan }}">
-                                                        </div>
-                                                        <div class="field">
-                                                            <label>Nama perusahaan</label>
-                                                            <input type="text" name="nama_perusahaan" maxlength="160" value="{{ $student->job?->nama_perusahaan }}">
-                                                        </div>
-                                                        <div class="field">
-                                                            <label>Tanggal interview</label>
-                                                            <input type="date" name="tanggal_interview" value="{{ $student->job?->tanggal_interview?->toDateString() }}">
-                                                        </div>
-                                                    </div>
-                                                    <div class="form-actions">
-                                                        <button class="btn btn-small" type="submit">Simpan Job</button>
-                                                    </div>
-                                                </form>
-                                            </div>
-                                        </details>
-                                    </div>
+                                    <strong>{{ $student->job?->jenis_pekerjaan ?: '—' }}</strong>
+                                    @if($student->job?->nama_perusahaan)
+                                        <br><span class="muted">{{ $student->job->nama_perusahaan }}</span>
+                                    @endif
+                                </td>
+                                <td>{{ $student->job?->penempatan ?: '—' }}</td>
+                                <td class="actions-col">
+                                    <button type="button" class="btn btn-secondary btn-small"
+                                            onclick="document.getElementById('achievement-{{ $student->id }}').showModal()">Update</button>
                                 </td>
                             </tr>
                         @endforeach
@@ -156,4 +105,85 @@
             </div>
         @endif
     </section>
+
+    @foreach($students as $student)
+        @php($jobStatus = $student->job?->status?->value ?? 'Belum Ikut')
+        <dialog id="achievement-{{ $student->id }}" class="ui-dialog achievement-dialog">
+            <div class="ui-dialog-head">
+                <div>
+                    <h2>Update Pencapaian JFT &amp; Job</h2>
+                    <p>{{ $student->nama }} · <span class="nis">{{ $student->nis }}</span> · {{ $student->namaKelas() }}</p>
+                </div>
+                <button type="button" class="ui-modal-close" aria-label="Tutup"
+                        onclick="this.closest('dialog').close()">&times;</button>
+            </div>
+            <div class="ui-dialog-body">
+                <form id="jft-{{ $student->id }}" class="achievement-section achievement-jft" method="POST" action="{{ route('academic.achievements.jft') }}">
+                    @csrf
+                    <input type="hidden" name="student_id" value="{{ $student->id }}">
+                    <div class="achievement-section-head">
+                        <h3>Hasil Ujian JFT-Basic A2</h3>
+                        <span class="muted">Skala 0–250 poin</span>
+                    </div>
+                    <div class="form-grid compact-grid">
+                        <div class="field">
+                            <label>Poin JFT (0–250)</label>
+                            <input type="number" name="poin" min="0" max="250" value="{{ $student->jft?->poin ?? 0 }}" required>
+                        </div>
+                        <div class="field">
+                            <label>Tanggal ujian</label>
+                            <input type="date" name="tanggal_ujian" value="{{ $student->jft?->tanggal_ujian?->toDateString() }}">
+                        </div>
+                        <div class="field field-wide">
+                            <label>Nomor sertifikat / registrasi JFT</label>
+                            <input type="text" name="nomor_registrasi" maxlength="80" value="{{ $student->jft?->nomor_registrasi }}" placeholder="Contoh: JFT-2026-ID-0982">
+                        </div>
+                    </div>
+                </form>
+
+                <form id="job-{{ $student->id }}" class="achievement-section achievement-job" method="POST" action="{{ route('academic.achievements.job') }}">
+                    @csrf
+                    <input type="hidden" name="student_id" value="{{ $student->id }}">
+                    <div class="achievement-section-head">
+                        <h3>Data Job &amp; Penyaluran Kerja ke Jepang</h3>
+                    </div>
+                    <div class="form-grid compact-grid">
+                        <div class="field">
+                            <label>Status job</label>
+                            <select name="status" required>
+                                @foreach($jobStatuses as $status)
+                                    <option value="{{ $status->value }}" @selected($jobStatus === $status->value)>{{ $status->label() }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label>Lembaga SO</label>
+                            <input type="text" name="so" maxlength="120" value="{{ $student->job?->so }}" placeholder="Contoh: PT Minori">
+                        </div>
+                        <div class="field">
+                            <label>Jenis pekerjaan</label>
+                            <input type="text" name="jenis_pekerjaan" maxlength="120" value="{{ $student->job?->jenis_pekerjaan }}" placeholder="Contoh: Kaigo / Caregiver">
+                        </div>
+                        <div class="field">
+                            <label>Penempatan (Prefektur)</label>
+                            <input type="text" name="penempatan" maxlength="120" value="{{ $student->job?->penempatan }}" placeholder="Contoh: Tokyo">
+                        </div>
+                        <div class="field">
+                            <label>Nama perusahaan / kumiai</label>
+                            <input type="text" name="nama_perusahaan" maxlength="160" value="{{ $student->job?->nama_perusahaan }}">
+                        </div>
+                        <div class="field">
+                            <label>Tanggal interview</label>
+                            <input type="date" name="tanggal_interview" value="{{ $student->job?->tanggal_interview?->toDateString() }}">
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="ui-dialog-foot">
+                <button type="button" class="btn btn-secondary" onclick="this.closest('dialog').close()">Batal</button>
+                <button type="submit" form="jft-{{ $student->id }}" class="btn btn-secondary">Simpan JFT</button>
+                <button type="submit" form="job-{{ $student->id }}" class="btn">Simpan Job</button>
+            </div>
+        </dialog>
+    @endforeach
 </x-academic>

@@ -29,6 +29,8 @@
         </div>
     </form>
 
+    @include('academic.partials.attendance-status-tabs', ['tab' => $tab, 'routeName' => 'academic.attendances.index'])
+
     <section class="panel">
         <div class="panel-head">
             <h2>{{ $date->locale('id')->translatedFormat('l, j F Y') }}</h2>
@@ -36,7 +38,9 @@
         </div>
 
         @if($students->isEmpty())
-            <p class="empty">Tidak ada siswa aktif pada pilihan kelas ini.</p>
+            <p class="empty">
+                {{ $tab === 'aktif' ? 'Tidak ada siswa aktif pada pilihan kelas ini.' : 'Tidak ada siswa nonaktif pada pilihan kelas ini.' }}
+            </p>
         @else
             <div class="table-scroll">
                 <table class="data-table">
@@ -86,6 +90,12 @@
                                             <input type="hidden" name="tanggal" value="{{ $date->toDateString() }}">
                                         </form>
                                         <button class="btn btn-small" type="submit" form="attendance-{{ $student->id }}">Simpan</button>
+                                        <button type="button" class="btn btn-secondary btn-small"
+                                                data-student-id="{{ $student->id }}"
+                                                data-student-name="{{ $student->nama }}"
+                                                data-date="{{ $date->toDateString() }}"
+                                                onclick="openAttendanceViolation(this.dataset.studentId, this.dataset.studentName, this.dataset.date)"
+                                                @disabled($violationTypes->isEmpty())>Pelanggaran</button>
                                         @if($record)
                                             @can('admin')
                                                 <form class="inline-form" method="POST" action="{{ route('academic.attendances.destroy', $record) }}"
@@ -105,4 +115,6 @@
             </div>
         @endif
     </section>
+
+    @include('academic.partials.violation-dialog')
 </x-academic>
