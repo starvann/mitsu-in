@@ -1,491 +1,475 @@
-<x-base title="Profil Siswa" main-class="page col">
+<x-base title="Edit Profil" body-class="academic-app profile-edit" no-main>
     <x-slot:head>
-        <link rel="preconnect" href="https://fonts.googleapis.com">
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-        <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono&display=swap" rel="stylesheet">
-        <style>
-            /* Styling tambahan khusus dynamic group */
-            .repeat-group {
-                padding: 16px;
-                border: 1px solid #ddd;
-                border-radius: 10px;
-                margin-bottom: 16px;
-                background: #fafafa;
-            }
-
-            .remove-btn {
-                background: #c62828;
-                color: white;
-                border: none;
-                padding: 8px 12px;
-                border-radius: 6px;
-                margin-top: 6px;
-                cursor: pointer;
-                font-size: 13px;
-            }
-
-            .btn-add {
-                margin-top: 12px;
-            }
-        </style>
+        <link rel="stylesheet" href="{{ url('assets/css/ui.css') }}">
+        <script defer src="{{ url('assets/js/alpine.min.js') }}"></script>
     </x-slot:head>
-    @php $userDetail = $user->userDetail; @endphp
-    <div class="top-section">
-        <div class="cover" style="background-image: url('{{ url('assets/img/cover-japan.jpg') }}')">
-            <div class="avatar-wrapper">
-                <img id="studentAvatar" src="{{ url('/assets/profiles/' . $user->gambar_profil) }}" />
-            </div>
-        </div>
-        <div class="header-block">
-            <div id="studentName" class="student-name">{{ $user->nama }}</div>
-        </div>
-    </div>
-    <a href="{{ $isAdmin ? $back_url : url('dashboard') }}" role="button" style="align-self: center;">Kembali</a>
-    @if (!empty($errors->all()))
-        <div class="err-messages">
-            @foreach ($errors->all() as $err_msg)
-                <p>{{ $err_msg }}</p>
-            @endforeach
-        </div>
-    @endif
-    <div>
-        <form action="{{ url('/dashboard/edit-user/' . $user->id) }}" method="post" enctype="multipart/form-data">
-            @csrf
-            @method('put')
-            @if (auth()->user()->role == 'admn')
-                <div class="user-details">
-                    <span>Status</span>
-                    <select name="status">
-                        <option value="pending" @selected($user->status == 'pending')>Proses Daftar Ulang</option>
-                        <option value="accepted" @selected($user->status != 'pending')>Terdaftar</option>
-                    </select>
+
+    @php
+        $userDetail = $user->userDetail;
+        $photo = str_starts_with($user->gambar_profil ?? '', 'assets/') ? $user->gambar_profil : 'assets/profiles/'.($user->gambar_profil ?: 'default.webp');
+        $edu = old('pendidikan', $userDetail?->pendidikan ?? []);
+        $exp = old('pengalaman', $userDetail?->pengalaman ?? []);
+        $fam = old('struktur_keluarga', $userDetail?->struktur_keluarga ?? []);
+        $relasi = old('relasi_di_jepang', $userDetail?->relasi_di_jepang ?? []);
+        $hubunganOptions = ['Ayah', 'Ibu', 'Kakak', 'Adik', 'Saudara', 'Pasangan', 'Teman', 'Kerabat'];
+        $currentHubungan = $relasi['hubungan'] ?? '';
+        if ($currentHubungan !== '' && ! in_array($currentHubungan, $hubunganOptions, true)) {
+            $hubunganOptions[] = $currentHubungan;
+        }
+    @endphp
+
+    <div class="profile-layout">
+        <aside class="profile-sidebar">
+            <div class="profile-sidebar-card">
+                <div class="profile-photo">
+                    <img src="{{ url($photo) }}" alt="Foto {{ $user->nama }}">
                 </div>
-                <div class="user-details">
-                    <span>Role</span>
-                    <select name="role">
-                        <option value="stdn" @selected((old('role') ?? $user->role) == 'stdn')>Siswa</option>
-                        <option value="refl" @selected((old('role') ?? $user->role) == 'refl')>Referral</option>
-                        <option value="admn" @selected((old('role') ?? $user->role) == 'admn')>Admin</option>
-                        <option value="sensei" @selected((old('role') ?? $user->role) == 'sensei')>Sensei</option>
-                    </select>
+                <div class="profile-side-name">{{ $user->nama }}</div>
+                <nav class="profile-side-nav">
+                    <a class="profile-side-link" href="{{ url('dashboard/edit-user/'.$user->id) }}">Edit Profil</a>
+                    @if(auth()->id() === $user->id)
+                        <a class="profile-side-link" href="{{ url('dashboard/change-pass/'.$user->id) }}">Ganti Password</a>
+                    @endif
+                </nav>
+                <a class="profile-logout" href="{{ url('logout') }}">Logout</a>
+            </div>
+        </aside>
+
+        <div class="profile-main">
+            @if($isAdmin ?? false)
+                <div class="actions">
+                    <a class="btn btn-secondary" href="{{ $back_url ?? url('dashboard/users') }}">Kembali</a>
                 </div>
             @endif
-            <label>
-                Nama Lengkap
-                <input type="text" name="nama" @error('nama') aria-invalid="true" @enderror
-                    value="{{ old('nama') ?? $user->nama }}" required>
-            </label>
-            <label>
-                Email
-                <input type="email" name="email" @error('email') aria-invalid="true" @enderror
-                    value="{{ old('email') ?? $user->email }}" required>
-            </label>
-            <label>
-                Foto Profil
-                <input type="file" name="gambar_profil" id="gambar_profil"
-                    @error('gambar_profil') aria-invalid="true" @enderror accept="image/png,image/jpeg,image/webp">
-                <img src="{{ url('/assets/profiles/' . $user->gambar_profil) }}" id="prevImg"
-                    style="border-radius: 50%; width: 80px; height: 80px; display: none; object-fit: cover;">
-            </label>
-            <label>
-                No. Handphone
-                <input type="text" name="no_hp" @error('no_hp') aria-invalid="true" @enderror
-                    value="{{ old('no_hp') ?? $user->no_hp }}" required>
-            </label>
-            <label>
-                Jenis Kelamin
-                <select name="gender" id="gender" @error('gender') aria-invalid="true" @enderror>
-                    <option value="laki-laki" @selected((old('gender') ?? $userDetail?->gender) != 'perempuan')>Laki-Laki</option>
-                    <option value="perempuan" @selected((old('gender') ?? $userDetail?->gender) == 'perempuan')>Perempuan</option>
-                </select>
-            </label>
-            <label for="tanggal_lahir">
-                Tanggal Lahir
-                <input type="date" name="tanggal_lahir" id="tanggal_lahir"
-                    @error('tanggal_lahir') aria-invalid="true" @enderror value="{{ old('tanggal_lahir') ?? $user->tanggal_lahir->format('Y-m-d') }}" required>
-            </label>
-            <label>
-                Tinggi Badan (cm)
-                <input type="text" name="tinggi_badan" id="tinggi_badan" inputmode="numeric"
-                    @error('tinggi_badan') aria-invalid="true" @enderror
-                    value="{{ old('tinggi_badan') ?? $userDetail?->tinggi_badan }}" required>
-            </label>
-            <label>
-                Berat Badan (kg)
-                <input type="text" name="berat_badan" id="berat_badan" inputmode="numeric"
-                    @error('berat_badan') aria-invalid="true" @enderror
-                    value="{{ old('berat_badan') ?? $userDetail?->berat_badan }}" required>
-            </label>
 
-            <div class="section-divider"></div>
-            <h2 class="section-title">Kondisi & Latar Belakang</h2>
-
-            <label>
-                Status Pernikahan
-                <input type="text" name="status_pernikahan" id="status_pernikahan"
-                    placeholder="Belum menikah, Sudah menikah, Cerai, dll..."
-                    @error('status_pernikahan') aria-invalid="true" @enderror
-                    value="{{ old('status_pernikahan') ?? $userDetail?->status_pernikahan }}" required>
-            </label>
-            <label>
-                Golongan Darah
-                <input type="text" name="golongan_darah" id="golongan_darah"
-                    @error('golongan_darah') aria-invalid="true" @enderror
-                    value="{{ old('golongan_darah') ?? $userDetail?->golongan_darah }}" required>
-            </label>
-            <label>
-                Agama
-                <input type="text" name="agama" id="agama" @error('agama') aria-invalid="true" @enderror
-                    value="{{ old('agama') ?? $userDetail?->agama }}" required>
-            </label>
-            <label>
-                Pernah ke Jepang
-                <select name="pernah_ke_jepang" id="pernah_ke_jepang"
-                    @error('pernah_ke_jepang') aria-invalid="true" @enderror>
-                    <option value="1" @selected(old('pernah_ke_jepang') ?? $userDetail?->pernah_ke_jepang)>Pernah ke Jepang</option>
-                    <option value="0" @selected(!(old('pernah_ke_jepang') ?? $userDetail?->pernah_ke_jepang))>Belum Pernah ke Jepang</option>
-                </select>
-            </label>
-            <label>
-                Punya Paspor
-                <select name="punya_paspor" id="punya_paspor" @error('punya_paspor') aria-invalid="true" @enderror>
-                    <option value="1" @selected(old('punya_paspor') ?? $userDetail?->punya_paspor)>Punya Paspor</option>
-                    <option value="0" @selected(!(old('punya_paspor') ?? $userDetail?->punya_paspor))>Belum Punya Paspor</option>
-                </select>
-            </label>
-            <label>
-                Tangan Ahli
-                <select name="tangan_utama" @error('tangan_utama') aria-invalid="true" @enderror>
-                    <option value="kanan" @selected((old('tangan_utama') ?? $userDetail?->tangan_utama) == 'kanan')>Kanan</option>
-                    <option value="kiri" @selected((old('tangan_utama') ?? $userDetail?->tangan_utama) == 'kiri')>Kiri</option>
-                    <option value="kiri" @selected((old('tangan_utama') ?? $userDetail?->tangan_utama) == 'keduanya')>Keduanya</option>
-                </select>
-            </label>
-
-            <div class="section-divider"></div>
-            <h2 class="section-title">Alamat & Pendidikan</h2>
-
-            <label>
-                Alamat Lengkap
-                <textarea name="alamat" id="alamat" rows="3" @error('alamat') aria-invalid="true" @enderror>{{ old('alamat') ?? $userDetail?->alamat }}</textarea>
-            </label>
-            <div class="subsection">
-                <h2 class="subsection-title">Pendidikan</h2>
-                <div id="edus">
-                    @foreach (old('pendidikan') ?? ($userDetail?->pendidikan ?? []) as $i => $edu)
-                        <div data-edu-idx="{{ $i }}" class="repeat-group edu-group">
-                            <label>
-                                Tahun Lulus
-                                <input type="number" name="pendidikan[{{ $i }}][tahun]"
-                                    inputmode="numeric" value="{{ $edu['tahun'] }}" required>
-                            </label>
-                            <label>
-                                Nama Sekolah
-                                <input type="text" name="pendidikan[{{ $i }}][nama_sekolah]"
-                                    value="{{ $edu['nama_sekolah'] }}" required>
-                            </label>
-                            <label>
-                                Jurusan
-                                <input type="text" name="pendidikan[{{ $i }}][jurusan]"
-                                    value="{{ $edu['jurusan'] }}" required>
-                            </label>
-                            <button type="button" class="remove-btn"
-                                onclick="delEdu(this.parentElement)">Hapus</button>
-                        </div>
-                    @endforeach
+            @if($errors->any())
+                <div class="flash error">
+                    <ul>
+                        @foreach($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
                 </div>
-                <button type="button" onclick="edu_add()" class="btn-primary btn-small btn-add">Tambah
-                    Informasi</button>
-            </div>
-            <div class="subsection">
-                <h2 class="subsection-title">Pengalaman</h2>
-                <div id="exps">
-                    @forelse((old('pengalaman') ?? $userDetail?->pengalaman ?? []) as $exp)
-                        <div class="repeat-group exp-group">
-                            <label>
-                                Pengalaman Kerja / Magang
-                                <input type="text" name="pengalaman[]"
-                                    @if ($exp) value="{{ $exp }}" @endif>
-                            </label>
-                            <button type="button" class="remove-btn"
-                                onclick="delExp(this.parentElement)">Hapus</button>
+            @endif
+
+            <form action="{{ url('/dashboard/edit-user/'.$user->id) }}" method="post" enctype="multipart/form-data">
+                @csrf
+                @method('PUT')
+
+                <section class="profile-section">
+                    <div class="profile-section-aside">
+                        <span class="profile-section-icon" aria-hidden="true">名</span>
+                        <h2>Identitas akun</h2>
+                        <p class="helper-text">Data dasar dan kontak pengguna.</p>
+                    </div>
+                    <div class="profile-section-body">
+                        <div class="form-grid">
+                            <div class="field field-wide">
+                                <label for="nama">Nama lengkap</label>
+                                <input id="nama" name="nama" type="text" value="{{ old('nama', $user->nama) }}" required @error('nama') aria-invalid="true" @enderror>
+                            </div>
+                            <div class="field field-wide">
+                                <label for="email">Email</label>
+                                <input id="email" name="email" type="email" value="{{ old('email', $user->email) }}" required @error('email') aria-invalid="true" @enderror>
+                            </div>
+                            <div class="field">
+                                <label for="no_hp">No. handphone</label>
+                                <input id="no_hp" name="no_hp" type="text" inputmode="numeric" value="{{ old('no_hp', $user->no_hp) }}" required @error('no_hp') aria-invalid="true" @enderror>
+                            </div>
+                            <div class="field">
+                                <label for="tanggal_lahir">Tanggal lahir</label>
+                                <input id="tanggal_lahir" name="tanggal_lahir" type="date" value="{{ old('tanggal_lahir', $user->tanggal_lahir?->format('Y-m-d')) }}" required @error('tanggal_lahir') aria-invalid="true" @enderror>
+                            </div>
+                            @php $genderVal = old('gender', $userDetail?->gender) ?: 'laki-laki'; @endphp
+                            <div class="field field-wide">
+                                <label>Jenis kelamin</label>
+                                <div class="chip-field" x-data="chipField({ options: @js([['value' => 'laki-laki', 'label' => 'Laki-laki'], ['value' => 'perempuan', 'label' => 'Perempuan']]), multiple: false, value: @js($genderVal) })">
+                                    <div class="chip-options">
+                                        <template x-for="opt in options" :key="opt.value">
+                                            <button type="button" class="chip" :class="{ 'is-active': is(opt.value) }" @click="toggle(opt.value)" x-text="opt.label"></button>
+                                        </template>
+                                    </div>
+                                    <input type="hidden" name="gender" :value="output">
+                                </div>
+                            </div>
+                            <div class="field">
+                                <label for="tinggi_badan">Tinggi badan (cm)</label>
+                                <input id="tinggi_badan" name="tinggi_badan" type="text" inputmode="numeric" value="{{ old('tinggi_badan', $userDetail?->tinggi_badan) }}" required>
+                            </div>
+                            <div class="field">
+                                <label for="berat_badan">Berat badan (kg)</label>
+                                <input id="berat_badan" name="berat_badan" type="text" inputmode="numeric" value="{{ old('berat_badan', $userDetail?->berat_badan) }}" required>
+                            </div>
+                            <div class="field field-wide">
+                                <label for="gambar_profil">Foto profil</label>
+                                <input id="gambar_profil" name="gambar_profil" type="file" accept="image/png,image/jpeg,image/webp">
+                                <img id="prevImg" class="profile-photo-preview" alt="Pratinjau foto" hidden>
+                            </div>
+                            @if($isAdmin ?? false)
+                                @php $statusVal = old('status', $user->status); @endphp
+                                <div class="field">
+                                    <label>Status akun</label>
+                                    <div class="chip-field" x-data="chipField({ options: @js([['value' => 'pending', 'label' => 'Proses daftar ulang'], ['value' => 'accepted', 'label' => 'Terdaftar']]), multiple: false, value: @js($statusVal) })">
+                                        <div class="chip-options">
+                                            <template x-for="opt in options" :key="opt.value">
+                                                <button type="button" class="chip" :class="{ 'is-active': is(opt.value) }" @click="toggle(opt.value)" x-text="opt.label"></button>
+                                            </template>
+                                        </div>
+                                        <input type="hidden" name="status" :value="output">
+                                    </div>
+                                </div>
+                                @php $roleVal = old('role', $user->role); @endphp
+                                <div class="field">
+                                    <label>Role</label>
+                                    <div class="chip-field" x-data="chipField({ options: @js([['value' => 'stdn', 'label' => 'Siswa'], ['value' => 'refl', 'label' => 'Referral'], ['value' => 'admn', 'label' => 'Admin'], ['value' => 'sensei', 'label' => 'Sensei']]), multiple: false, value: @js($roleVal) })">
+                                        <div class="chip-options">
+                                            <template x-for="opt in options" :key="opt.value">
+                                                <button type="button" class="chip" :class="{ 'is-active': is(opt.value) }" @click="toggle(opt.value)" x-text="opt.label"></button>
+                                            </template>
+                                        </div>
+                                        <input type="hidden" name="role" :value="output">
+                                    </div>
+                                </div>
+                            @endif
                         </div>
-                    @empty
-                        <div class="repeat-group exp-group">
-                            <label>
-                                Pengalaman Kerja / Magang
-                                <input type="text" name="pengalaman[]">
-                            </label>
-                            <button type="button" class="remove-btn"
-                                onclick="delExp(this.parentElement)">Hapus</button>
+                    </div>
+                </section>
+
+                <section class="profile-section">
+                    <div class="profile-section-aside">
+                        <span class="profile-section-icon" aria-hidden="true">心</span>
+                        <h2>Kondisi &amp; latar belakang</h2>
+                        <p class="helper-text">Tinggal pilih yang sesuai denganmu.</p>
+                    </div>
+                    <div class="profile-section-body">
+                        @php $statusPernikahan = old('status_pernikahan', $userDetail?->status_pernikahan); @endphp
+                        <div class="field field-wide">
+                            <label>Status pernikahan</label>
+                            <div class="chip-field" x-data="chipField({ options: @js([['value' => 'Belum menikah', 'label' => 'Belum menikah'], ['value' => 'Sudah menikah', 'label' => 'Sudah menikah'], ['value' => 'Cerai', 'label' => 'Cerai']]), multiple: false, value: @js($statusPernikahan) })">
+                                <div class="chip-options">
+                                    <template x-for="opt in options" :key="opt.value">
+                                        <button type="button" class="chip" :class="{ 'is-active': is(opt.value) }" @click="toggle(opt.value)" x-text="opt.label"></button>
+                                    </template>
+                                </div>
+                                <input type="hidden" name="status_pernikahan" :value="output">
+                            </div>
                         </div>
-                    @endforelse
+
+                        <div class="field field-wide">
+                            <label>Golongan darah</label>
+                            <div class="chip-field" x-data="chipField({ options: @js([['value' => 'A', 'label' => 'A'], ['value' => 'B', 'label' => 'B'], ['value' => 'AB', 'label' => 'AB'], ['value' => 'O', 'label' => 'O']]), multiple: false, value: @js(old('golongan_darah', $userDetail?->golongan_darah)) })">
+                                <div class="chip-options">
+                                    <template x-for="opt in options" :key="opt.value">
+                                        <button type="button" class="chip" :class="{ 'is-active': is(opt.value) }" @click="toggle(opt.value)" x-text="opt.label"></button>
+                                    </template>
+                                </div>
+                                <input type="hidden" name="golongan_darah" :value="output">
+                            </div>
+                        </div>
+
+                        <div class="field field-wide">
+                            <label>Agama</label>
+                            <div class="chip-field" x-data="chipField({ options: @js([['value' => 'Islam', 'label' => 'Islam'], ['value' => 'Kristen', 'label' => 'Kristen'], ['value' => 'Katolik', 'label' => 'Katolik'], ['value' => 'Hindu', 'label' => 'Hindu'], ['value' => 'Buddha', 'label' => 'Buddha'], ['value' => 'Konghucu', 'label' => 'Konghucu']]), multiple: false, value: @js(old('agama', $userDetail?->agama)) })">
+                                <div class="chip-options">
+                                    <template x-for="opt in options" :key="opt.value">
+                                        <button type="button" class="chip" :class="{ 'is-active': is(opt.value) }" @click="toggle(opt.value)" x-text="opt.label"></button>
+                                    </template>
+                                </div>
+                                <input type="hidden" name="agama" :value="output">
+                            </div>
+                        </div>
+
+                        <div class="field">
+                            <label>Pernah ke Jepang</label>
+                            <div class="chip-field" x-data="chipField({ options: @js([['value' => '0', 'label' => 'Belum pernah'], ['value' => '1', 'label' => 'Pernah']]), multiple: false, value: @js((string) old('pernah_ke_jepang', (int) $userDetail?->pernah_ke_jepang)) })">
+                                <div class="chip-options">
+                                    <template x-for="opt in options" :key="opt.value">
+                                        <button type="button" class="chip" :class="{ 'is-active': is(opt.value) }" @click="toggle(opt.value)" x-text="opt.label"></button>
+                                    </template>
+                                </div>
+                                <input type="hidden" name="pernah_ke_jepang" :value="output">
+                            </div>
+                        </div>
+
+                        <div class="field">
+                            <label>Punya paspor</label>
+                            <div class="chip-field" x-data="chipField({ options: @js([['value' => '0', 'label' => 'Belum punya'], ['value' => '1', 'label' => 'Sudah punya']]), multiple: false, value: @js((string) old('punya_paspor', (int) $userDetail?->punya_paspor)) })">
+                                <div class="chip-options">
+                                    <template x-for="opt in options" :key="opt.value">
+                                        <button type="button" class="chip" :class="{ 'is-active': is(opt.value) }" @click="toggle(opt.value)" x-text="opt.label"></button>
+                                    </template>
+                                </div>
+                                <input type="hidden" name="punya_paspor" :value="output">
+                            </div>
+                        </div>
+
+                        <div class="field">
+                            <label>Tangan ahli</label>
+                            <div class="chip-field" x-data="chipField({ options: @js([['value' => 'kanan', 'label' => 'Kanan'], ['value' => 'kiri', 'label' => 'Kiri'], ['value' => 'keduanya', 'label' => 'Keduanya']]), multiple: false, value: @js(old('tangan_utama', $userDetail?->tangan_utama) ?: 'kanan') })">
+                                <div class="chip-options">
+                                    <template x-for="opt in options" :key="opt.value">
+                                        <button type="button" class="chip" :class="{ 'is-active': is(opt.value) }" @click="toggle(opt.value)" x-text="opt.label"></button>
+                                    </template>
+                                </div>
+                                <input type="hidden" name="tangan_utama" :value="output">
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="profile-section">
+                    <div class="profile-section-aside">
+                        <span class="profile-section-icon" aria-hidden="true">学</span>
+                        <h2>Alamat &amp; pendidikan</h2>
+                        <p class="helper-text">Tempat tinggal, sekolah, dan pengalamanmu sejauh ini.</p>
+                    </div>
+                    <div class="profile-section-body">
+                        <div class="field field-wide">
+                            <label for="alamat">Alamat lengkap</label>
+                            <textarea id="alamat" name="alamat" rows="3" required @error('alamat') aria-invalid="true" @enderror>{{ old('alamat', $userDetail?->alamat) }}</textarea>
+                        </div>
+
+                        <div class="profile-repeat">
+                            <div class="repeat-head">
+                                <span class="repeat-title">Pendidikan</span>
+                                <button type="button" class="btn btn-secondary btn-small" onclick="edu_add()">+ Tambah pendidikan</button>
+                            </div>
+                            <div id="edus">
+                                @forelse($edu as $i => $row)
+                                    <div data-edu-idx="{{ $i }}" class="repeat-group edu-group">
+                                        <input type="number" name="pendidikan[{{ $i }}][tahun]" inputmode="numeric" placeholder="Tahun" value="{{ $row['tahun'] ?? '' }}" required>
+                                        <input type="text" name="pendidikan[{{ $i }}][nama_sekolah]" placeholder="Nama sekolah" value="{{ $row['nama_sekolah'] ?? '' }}" required>
+                                        <input type="text" name="pendidikan[{{ $i }}][jurusan]" placeholder="Jurusan" value="{{ $row['jurusan'] ?? '' }}" required>
+                                        <button type="button" class="repeat-remove" onclick="delEdu(this.parentElement)">Hapus</button>
+                                    </div>
+                                @empty
+                                    <div data-edu-idx="0" class="repeat-group edu-group">
+                                        <input type="number" name="pendidikan[0][tahun]" inputmode="numeric" placeholder="Tahun" required>
+                                        <input type="text" name="pendidikan[0][nama_sekolah]" placeholder="Nama sekolah" required>
+                                        <input type="text" name="pendidikan[0][jurusan]" placeholder="Jurusan" required>
+                                        <button type="button" class="repeat-remove" onclick="delEdu(this.parentElement)">Hapus</button>
+                                    </div>
+                                @endforelse
+                            </div>
+                        </div>
+
+                        <div class="profile-repeat">
+                            <div class="repeat-head">
+                                <span class="repeat-title">Pengalaman kerja / magang</span>
+                                <button type="button" class="btn btn-secondary btn-small" onclick="exp_add()">+ Tambah pengalaman</button>
+                            </div>
+                            <div id="exps">
+                                @forelse($exp as $item)
+                                    <div class="repeat-group exp-group">
+                                        <input type="text" name="pengalaman[]" placeholder="mis. Magang di bengkel motor, 6 bulan" value="{{ $item }}">
+                                        <button type="button" class="repeat-remove" onclick="delExp(this.parentElement)">Hapus</button>
+                                    </div>
+                                @empty
+                                    <div class="repeat-group exp-group">
+                                        <input type="text" name="pengalaman[]" placeholder="mis. Magang di bengkel motor, 6 bulan">
+                                        <button type="button" class="repeat-remove" onclick="delExp(this.parentElement)">Hapus</button>
+                                    </div>
+                                @endforelse
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="profile-section">
+                    <div class="profile-section-aside">
+                        <span class="profile-section-icon" aria-hidden="true">家</span>
+                        <h2>Keluarga</h2>
+                        <p class="helper-text">Siapa saja anggota keluargamu?</p>
+                    </div>
+                    <div class="profile-section-body">
+                        <div class="profile-repeat">
+                            <div class="repeat-head">
+                                <span class="repeat-title">Susunan keluarga (utama)</span>
+                                <button type="button" class="btn btn-secondary btn-small" onclick="fam_add()">+ Tambah anggota</button>
+                            </div>
+                            <div id="fams">
+                                @forelse($fam as $i => $row)
+                                    <div data-fam-idx="{{ $i }}" class="repeat-group family-group">
+                                        <input type="text" name="struktur_keluarga[{{ $i }}][relasi]" placeholder="Hubungan (Ayah, Ibu…)" value="{{ $row['relasi'] ?? '' }}" required>
+                                        <input type="text" name="struktur_keluarga[{{ $i }}][nama]" placeholder="Nama lengkap" value="{{ $row['nama'] ?? '' }}" required>
+                                        <input type="number" name="struktur_keluarga[{{ $i }}][umur]" inputmode="numeric" placeholder="Usia" value="{{ $row['umur'] ?? '' }}" required>
+                                        <input type="text" name="struktur_keluarga[{{ $i }}][pekerjaan]" placeholder="Pekerjaan" value="{{ $row['pekerjaan'] ?? '' }}" required>
+                                        <input type="text" name="struktur_keluarga[{{ $i }}][gaji]" placeholder="Gaji / bulan" value="{{ $row['gaji'] ?? '' }}" required>
+                                        <button type="button" class="repeat-remove" onclick="delFam(this.parentElement)">Hapus</button>
+                                    </div>
+                                @empty
+                                    <div data-fam-idx="0" class="repeat-group family-group">
+                                        <input type="text" name="struktur_keluarga[0][relasi]" placeholder="Hubungan (Ayah, Ibu…)" required>
+                                        <input type="text" name="struktur_keluarga[0][nama]" placeholder="Nama lengkap" required>
+                                        <input type="number" name="struktur_keluarga[0][umur]" inputmode="numeric" placeholder="Usia" required>
+                                        <input type="text" name="struktur_keluarga[0][pekerjaan]" placeholder="Pekerjaan" required>
+                                        <input type="text" name="struktur_keluarga[0][gaji]" placeholder="Gaji / bulan" required>
+                                        <button type="button" class="repeat-remove" onclick="delFam(this.parentElement)">Hapus</button>
+                                    </div>
+                                @endforelse
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="profile-section">
+                    <div class="profile-section-aside">
+                        <span class="profile-section-icon" aria-hidden="true">夢</span>
+                        <h2>Rencana &amp; sertifikat</h2>
+                        <p class="helper-text">Tinggal pilih yang cocok denganmu, boleh lebih dari satu.</p>
+                    </div>
+                    <div class="profile-section-body">
+                        @php $tujuan = old('tujuan_ke_jepang', $userDetail?->tujuan_ke_jepang); @endphp
+                        <div class="field field-wide">
+                            <label>Tujuan ke Jepang</label>
+                            <div class="chip-field" x-data="chipField({ options: @js([['value' => 'Bekerja', 'label' => 'Bekerja'], ['value' => 'Membangun modal usaha', 'label' => 'Membangun modal usaha'], ['value' => 'Belajar keterampilan', 'label' => 'Belajar keterampilan'], ['value' => 'Membantu keluarga', 'label' => 'Membantu keluarga'], ['value' => 'Pengalaman baru', 'label' => 'Pengalaman baru']]), multiple: true, value: @js($tujuan) })">
+                                <div class="chip-options">
+                                    <template x-for="opt in options" :key="opt.value">
+                                        <button type="button" class="chip" :class="{ 'is-active': is(opt.value) }" @click="toggle(opt.value)" x-text="opt.label"></button>
+                                    </template>
+                                </div>
+                                <input type="text" class="chip-other" placeholder="Lainnya? Tulis sendiri, pisahkan dengan koma" x-model="other">
+                                <input type="hidden" name="tujuan_ke_jepang" :value="output">
+                            </div>
+                        </div>
+
+                        @php $tujuanKembali = old('tujuan_stlh_kembali', $userDetail?->tujuan_stlh_kembali); @endphp
+                        <div class="field field-wide">
+                            <label>Setelah pulang dari Jepang, rencana apa?</label>
+                            <div class="chip-field" x-data="chipField({ options: @js([['value' => 'Membuka usaha', 'label' => 'Membuka usaha'], ['value' => 'Bekerja di perusahaan', 'label' => 'Bekerja di perusahaan'], ['value' => 'Melanjutkan sekolah', 'label' => 'Melanjutkan sekolah'], ['value' => 'Kembali ke Jepang', 'label' => 'Kembali ke Jepang'], ['value' => 'Belum tahu', 'label' => 'Belum tahu']]), multiple: true, value: @js($tujuanKembali) })">
+                                <div class="chip-options">
+                                    <template x-for="opt in options" :key="opt.value">
+                                        <button type="button" class="chip" :class="{ 'is-active': is(opt.value) }" @click="toggle(opt.value)" x-text="opt.label"></button>
+                                    </template>
+                                </div>
+                                <input type="text" class="chip-other" placeholder="Lainnya? Tulis sendiri, pisahkan dengan koma" x-model="other">
+                                <input type="hidden" name="tujuan_stlh_kembali" :value="output">
+                            </div>
+                        </div>
+
+                        @php $kelebihan = old('kelebihan', $userDetail?->kelebihan); @endphp
+                        <div class="field field-wide">
+                            <label>Kelebihan</label>
+                            <div class="chip-field" x-data="chipField({ options: @js([['value' => 'Disiplin', 'label' => 'Disiplin'], ['value' => 'Rajin', 'label' => 'Rajin'], ['value' => 'Teliti', 'label' => 'Teliti'], ['value' => 'Cepat belajar', 'label' => 'Cepat belajar'], ['value' => 'Kerja sama tim', 'label' => 'Kerja sama tim'], ['value' => 'Jujur', 'label' => 'Jujur'], ['value' => 'Sabar', 'label' => 'Sabar'], ['value' => 'Bertanggung jawab', 'label' => 'Bertanggung jawab']]), multiple: true, value: @js($kelebihan) })">
+                                <div class="chip-options">
+                                    <template x-for="opt in options" :key="opt.value">
+                                        <button type="button" class="chip" :class="{ 'is-active': is(opt.value) }" @click="toggle(opt.value)" x-text="opt.label"></button>
+                                    </template>
+                                </div>
+                                <input type="text" class="chip-other" placeholder="Lainnya? Tulis sendiri, pisahkan dengan koma" x-model="other">
+                                <input type="hidden" name="kelebihan" :value="output">
+                            </div>
+                        </div>
+
+                        @php $kekurangan = old('kekurangan', $userDetail?->kekurangan); @endphp
+                        <div class="field field-wide">
+                            <label>Kekurangan</label>
+                            <div class="chip-field" x-data="chipField({ options: @js([['value' => 'Pemalu', 'label' => 'Pemalu'], ['value' => 'Mudah gugup', 'label' => 'Mudah gugup'], ['value' => 'Kurang teliti', 'label' => 'Kurang teliti'], ['value' => 'Kurang percaya diri', 'label' => 'Kurang percaya diri'], ['value' => 'Terlalu perfeksionis', 'label' => 'Terlalu perfeksionis'], ['value' => 'Kurang sabar', 'label' => 'Kurang sabar']]), multiple: true, value: @js($kekurangan) })">
+                                <div class="chip-options">
+                                    <template x-for="opt in options" :key="opt.value">
+                                        <button type="button" class="chip" :class="{ 'is-active': is(opt.value) }" @click="toggle(opt.value)" x-text="opt.label"></button>
+                                    </template>
+                                </div>
+                                <input type="text" class="chip-other" placeholder="Lainnya? Tulis sendiri, pisahkan dengan koma" x-model="other">
+                                <input type="hidden" name="kekurangan" :value="output">
+                            </div>
+                        </div>
+
+                        @php $hobi = old('hobi', $userDetail?->hobi); @endphp
+                        <div class="field field-wide">
+                            <label>Hobi</label>
+                            <div class="chip-field" x-data="chipField({ options: @js([['value' => 'Olahraga', 'label' => 'Olahraga'], ['value' => 'Membaca', 'label' => 'Membaca'], ['value' => 'Musik', 'label' => 'Musik'], ['value' => 'Memasak', 'label' => 'Memasak'], ['value' => 'Menggambar', 'label' => 'Menggambar'], ['value' => 'Game', 'label' => 'Game'], ['value' => 'Traveling', 'label' => 'Traveling'], ['value' => 'Memancing', 'label' => 'Memancing'], ['value' => 'Otomotif', 'label' => 'Otomotif']]), multiple: true, value: @js($hobi) })">
+                                <div class="chip-options">
+                                    <template x-for="opt in options" :key="opt.value">
+                                        <button type="button" class="chip" :class="{ 'is-active': is(opt.value) }" @click="toggle(opt.value)" x-text="opt.label"></button>
+                                    </template>
+                                </div>
+                                <input type="text" class="chip-other" placeholder="Lainnya? Tulis sendiri, pisahkan dengan koma" x-model="other">
+                                <input type="hidden" name="hobi" :value="output">
+                            </div>
+                        </div>
+
+                        <div class="profile-subpanel">
+                            <span class="repeat-title">Sertifikat yang dimiliki</span>
+                            @php $jlpt = old('sertif_jlpt', $userDetail?->sertif_jlpt); @endphp
+                            <div class="field field-wide">
+                                <label>Sertifikat JLPT / setara</label>
+                                <div class="chip-field" x-data="chipField({ options: @js([['value' => 'Belum ada', 'label' => 'Belum ada'], ['value' => 'N5', 'label' => 'N5'], ['value' => 'N4', 'label' => 'N4'], ['value' => 'N3', 'label' => 'N3'], ['value' => 'N2', 'label' => 'N2'], ['value' => 'N1', 'label' => 'N1']]), multiple: false, value: @js($jlpt) })">
+                                    <div class="chip-options">
+                                        <template x-for="opt in options" :key="opt.value">
+                                            <button type="button" class="chip" :class="{ 'is-active': is(opt.value) }" @click="toggle(opt.value)" x-text="opt.label"></button>
+                                        </template>
+                                    </div>
+                                    <input type="hidden" name="sertif_jlpt" :value="output">
+                                </div>
+                            </div>
+                            <div class="field field-wide">
+                                <label>Punya SIM A</label>
+                                <div class="chip-field" x-data="chipField({ options: @js([['value' => '0', 'label' => 'Belum punya'], ['value' => '1', 'label' => 'Sudah punya']]), multiple: false, value: @js((string) old('punya_sim_a', (int) $userDetail?->punya_sim_a)) })">
+                                    <div class="chip-options">
+                                        <template x-for="opt in options" :key="opt.value">
+                                            <button type="button" class="chip" :class="{ 'is-active': is(opt.value) }" @click="toggle(opt.value)" x-text="opt.label"></button>
+                                        </template>
+                                    </div>
+                                    <input type="hidden" name="punya_sim_a" :value="output">
+                                </div>
+                            </div>
+                            <div class="field field-wide">
+                                <label for="sertif_lain">Sertifikat lainnya</label>
+                                <input id="sertif_lain" name="sertif_lain" type="text" value="{{ old('sertif_lain', $userDetail?->sertif_lain) }}">
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="profile-section">
+                    <div class="profile-section-aside">
+                        <span class="profile-section-icon" aria-hidden="true">縁</span>
+                        <h2>Kerabat / kenalan di Jepang</h2>
+                        <p class="helper-text">Kalau ada yang tinggal di Jepang, isi di sini. Kosongkan jika tidak ada.</p>
+                    </div>
+                    <div class="profile-section-body">
+                        <div class="form-grid">
+                            <div class="field">
+                                <label for="relasi_nama">Nama</label>
+                                <input id="relasi_nama" name="relasi_di_jepang[nama]" type="text" value="{{ $relasi['nama'] ?? '' }}">
+                            </div>
+                            <div class="field">
+                                <label for="relasi_hubungan">Hubungan</label>
+                                <select id="relasi_hubungan" name="relasi_di_jepang[hubungan]">
+                                    <option value="">Pilih hubungan</option>
+                                    @foreach($hubunganOptions as $option)
+                                        <option value="{{ $option }}" @selected(($relasi['hubungan'] ?? '') === $option)>{{ $option }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="field">
+                                <label for="relasi_pekerjaan">Pekerjaan</label>
+                                <input id="relasi_pekerjaan" name="relasi_di_jepang[pekerjaan]" type="text" value="{{ $relasi['pekerjaan'] ?? '' }}">
+                            </div>
+                            <div class="field">
+                                <label for="relasi_usia">Usia</label>
+                                <input id="relasi_usia" name="relasi_di_jepang[usia]" type="number" inputmode="numeric" value="{{ $relasi['usia'] ?? '' }}">
+                            </div>
+                            <div class="field field-wide">
+                                <label for="relasi_alamat">Alamat</label>
+                                <input id="relasi_alamat" name="relasi_di_jepang[alamat]" type="text" value="{{ $relasi['alamat'] ?? '' }}">
+                            </div>
+                            <div class="field field-wide">
+                                <label for="catatan_extra">Catatan tambahan</label>
+                                <textarea id="catatan_extra" name="catatan_extra" rows="3">{{ old('catatan_extra', $userDetail?->catatan_extra) }}</textarea>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <div class="profile-form-actions">
+                    <a class="btn btn-secondary" href="{{ $isAdmin ?? false ? ($back_url ?? url('dashboard/users')) : url('dashboard') }}">Batal</a>
+                    <button class="btn" type="submit">Simpan Profil</button>
                 </div>
-                <button type="button" onclick="exp_add()" class="btn-primary btn-small btn-add">Tambah
-                    Informasi</button>
-            </div>
-
-            <div class="section-divider"></div>
-            <h2 class="section-title">Keluarga & Tujuan</h2>
-
-            <div class="subsection">
-                <h2 class="subsection-title">Susunan Keluarga (utama)</h2>
-                <div id="fams">
-                    @foreach (old('struktur_keluarga') ?? ($userDetail?->struktur_keluarga ?? []) as $i => $fam)
-                        <div data-fam-idx="{{ $i }}" class="repeat-group family-group">
-                            <label>
-                                Hubungan Keluarga
-                                <input type="text" name="struktur_keluarga[{{ $i }}][relasi]"
-                                    value="{{ $fam['relasi'] }}" required>
-                            </label>
-                            <label>
-                                Nama Lengkap
-                                <input type="text" name="struktur_keluarga[{{ $i }}][nama]"
-                                    value="{{ $fam['nama'] }}" required>
-                            </label>
-                            <label>
-                                Usia
-                                <input type="number" name="struktur_keluarga[{{ $i }}][umur]"
-                                    inputmode="numeric" value="{{ $fam['umur'] }}" required>
-                            </label>
-                            <label>
-                                Pekerjaan
-                                <input type="text" name="struktur_keluarga[{{ $i }}][pekerjaan]"
-                                    value="{{ $fam['pekerjaan'] }}" required>
-                            </label>
-                            <label>
-                                Gaji (perkiraan per bulan)
-                                <input type="text" name="struktur_keluarga[{{ $i }}][gaji]"
-                                    placeholder="Rp10.000.000..." value="{{ $fam['gaji'] }}" required>
-                            </label>
-                            <button type="button" class="remove-btn"
-                                onclick="delFam(this.parentElement)">Hapus</button>
-                        </div>
-                    @endforeach
-                </div>
-                <button type="button" onclick="fam_add()" class="btn-primary btn-small btn-add">Tambah
-                    Informasi</button>
-            </div>
-
-            <div class="section-divider"></div>
-            <h2 class="section-title">Rencana & Sertifikat</h2>
-
-            <label>
-                Tujuan ke Jepang
-                <input type="text" name="tujuan_ke_jepang"
-                    @error('tujuan_ke_jepang') aria-invalid="true" @enderror
-                    value="{{ old('tujuan_ke_jepang') ?? $userDetail?->tujuan_ke_jepang }}" required>
-            </label>
-            <label>
-                Setelah pulang dari Jepang, rencana apa?
-                <input type="text" name="tujuan_stlh_kembali"
-                    @error('tujuan_stlh_kembali') aria-invalid="true" @enderror
-                    value="{{ old('tujuan_stlh_kembali') ?? $userDetail?->tujuan_stlh_kembali }}" required>
-            </label>
-            <label>
-                Kelebihan
-                <input type="text" name="kelebihan" @error('stengths') aria-invalid="true" @enderror
-                    value="{{ old('kelebihan') ?? $userDetail?->kelebihan }}" required>
-            </label>
-            <label>
-                Kekurangan
-                <input type="text" name="kekurangan" @error('kekurangan') aria-invalid="true" @enderror
-                    value="{{ old('kekurangan') ?? $userDetail?->kekurangan }}" required>
-            </label>
-            <label>
-                Hobi
-                <input type="text" name="hobi" @error('hobi') aria-invalid="true" @enderror
-                    value="{{ old('hobi') ?? $userDetail?->hobi }}" required>
-            </label>
-            <div class="subsection">
-                <h2 class="subsection-title">Sertifikat yang Dimiliki</h2>
-                <label>
-                    Sertifikat JLPT/Setara
-                    <input type="text" name="sertif_jlpt" @error('sertif_jlpt') aria-invalid="true" @enderror
-                        value="{{ old('sertif_jlpt') ?? $userDetail?->sertif_jlpt }}">
-                </label>
-                <label>
-                    Punya SIM A
-                    <select name="punya_sim_a" @error('punya_sim_a') aria-invalid="true" @enderror>
-                        <option value="1" @selected(old('punya_sim_a') ?? $userDetail?->punya_sim_a)>Punya SIM A</option>
-                        <option value="0" @selected(!(old('punya_sim_a') ?? $userDetail?->punya_sim_a))>Belum Punya SIM A</option>
-                    </select>
-                </label>
-                <label>
-                    Sertifikat Lainnya
-                    <input type="text" name="sertif_lain" @error('sertif_lain') aria-invalid="true" @enderror
-                        value="{{ old('sertif_lain') ?? $userDetail?->sertif_lain }}">
-                </label>
-            </div>
-
-            <div class="section-divider"></div>
-            <h2 class="section-title">Kerabat / Kenalan di Jepang</h2>
-
-            @forelse((old('relasi_di_jepang') ?? $userDetail?->relasi_di_jepang ?? []) as $key => $val)
-                <label>
-                    {{ ucfirst($key) }} Kerabat/Kenalan di Jepang
-                    <input type="{{ $key != 'usia' ? 'text' : 'number' }}"
-                        name="relasi_di_jepang[{{ $key }}]"
-                        @error("relasi_di_jepang.$key") aria-invalid="true" @enderror value="{{ $val }}">
-                </label>
-            @empty
-                <label>
-                    Nama Kerabat/Kenalan di Jepang
-                    <input type="text" name="relasi_di_jepang[nama]">
-                </label>
-                <label>
-                    Hubungan Kerabat/Kenalan di Jepang
-                    <input type="text" name="relasi_di_jepang[hubungan]">
-                </label>
-                <label>
-                    Pekerjaan Kerabat/Kenalan di Jepang
-                    <input type="text" name="relasi_di_jepang[pekerjaan]">
-                </label>
-                <label>
-                    Usia Kerabat/Kenalan di Jepang
-                    <input type="number" name="relasi_di_jepang[usia]">
-                </label>
-                <label>
-                    Alamat Kerabat/Kenalan di Jepang
-                    <input type="text" name="relasi_di_jepang[alamat]">
-                </label>
-            @endforelse
-            <label>
-                Catatan Tambahan
-                <textarea name="catatan_extra" rows="3" @error('catatan_extra') aria-invalid="true" @enderror>{{ old('catatan_extra') ?? $userDetail?->catatan_extra }}</textarea>
-            </label>
-            <button type="submit" style="margin-top: 16px;">Simpan</button>
-        </form>
+            </form>
+        </div>
     </div>
-    <script>
-        function query(s) {
-            return document.querySelector(s);
-        }
 
-        function queryAll(s) {
-            return document.querySelectorAll(s);
-        }
-
-        function createElement(tag, prop = {}) {
-            return Object.assign(document.createElement(tag), prop);
-        }
-        let edus = query('#edus');
-        let exps = query('#exps');
-        let fams = query('#fams');
-        let prevImg = query("#prevImg");
-        let inputImg = query("#gambar_profil");
-        inputImg.onchange = () => {
-            const reader = new FileReader();
-            reader.readAsDataURL(inputImg.files[0]);
-            reader.onload = () => {
-                prevImg.src = reader.result;
-                prevImg.style.display = "block";
-            };
-        };
-
-        function edu_add() {
-            let eduIdx = parseInt(edus.lastElementChild.dataset.eduIdx) + 1;
-            let edu = createElement('div', {
-                innerHTML: `<label>
-            Tahun Lulus
-            <input type="number" name="pendidikan[${eduIdx}][tahun]" inputmode="numeric" required>
-          </label>
-          <label>
-            Nama Sekolah
-            <input type="text" name="pendidikan[${eduIdx}][nama_sekolah]" required>
-          </label>
-          <label>
-            Jurusan
-            <input type="text" name="pendidikan[${eduIdx}][jurusan]" required>
-          </label>
-          <button type="button" class="remove-btn" onclick="delEdu(this.parentElement)">Hapus</button>`,
-                className: 'repeat-group edu-group'
-            });
-            edu.dataset.eduIdx = eduIdx;
-            edus.appendChild(edu);
-        }
-
-        function delEdu(edu) {
-            if (edus.children.length < 2) {
-                return;
-            }
-            edus.removeChild(edu);
-            const eduGroups = queryAll('.edu-group');
-            eduGroups.forEach((box, idx) => {
-                box.dataset.soalIdx = idx;
-                const inputs = box.querySelectorAll('input[name^="pendidikan["], textarea[name^="pendidikan["]');
-                inputs.forEach(input => {
-                    const name = input.getAttribute('name');
-                    const newName = name.replace(/pendidikan\[\d+\]/, `pendidikan[${idx}]`);
-                    input.name = newName;
-                });
-            });
-        }
-
-        function exp_add() {
-            exps.appendChild(createElement('div', {
-                innerHTML: `<label>
-            Pengalaman Kerja / Magang
-            <input type="text" name="pengalaman[]">
-          </label>
-          <button type="button" class="remove-btn" onclick="delExp(this.parentElement)">Hapus</button>`,
-                className: 'repeat-group exp-group'
-            }));
-        }
-
-        function delExp(exp) {
-            if (exps.children.length < 2) {
-                return;
-            }
-            exps.removeChild(exp);
-        }
-
-        function fam_add() {
-            let famIdx = parseInt(fams.lastElementChild.dataset.famIdx) + 1;
-            let fam = createElement('div', {
-                innerHTML: `<label>
-            Hubungan Keluarga
-            <input type="text" name="struktur_keluarga[${famIdx}][relasi]" required>
-          </label>
-          <label>
-            Nama Lengkap
-            <input type="text" name="struktur_keluarga[${famIdx}][nama]" required>
-          </label>
-          <label>
-            Usia
-            <input type="number" name="struktur_keluarga[${famIdx}][umur]" inputmode="numeric" required>
-          </label>
-          <label>
-            Pekerjaan
-            <input type="text" name="struktur_keluarga[${famIdx}][pekerjaan]" required>
-          </label>
-          <label>
-            Gaji (perkiraan per bulan)
-            <input type="text" name="struktur_keluarga[${famIdx}][gaji]" placeholder="Rp10.000.000..." required>
-          </label>
-          <button type="button" class="remove-btn" onclick="delFam(this.parentElement)">Hapus</button>`,
-                className: 'repeat-group family-group'
-            });
-            fam.dataset.famIdx = famIdx;
-            fams.appendChild(fam);
-        }
-
-        function delFam(fam) {
-            if (fams.children.length < 2) {
-                return;
-            }
-            fams.removeChild(fam);
-            const famGroups = queryAll('.fam-group');
-            famGroups.forEach((box, idx) => {
-                box.dataset.soalIdx = idx;
-                const inputs = box.querySelectorAll(
-                    'input[name^="struktur_keluarga["], textarea[name^="struktur_keluarga["]');
-                inputs.forEach(input => {
-                    const name = input.getAttribute('name');
-                    const newName = name.replace(/struktur_keluarga\[\d+\]/, `struktur_keluarga[${idx}]`);
-                    input.name = newName;
-                });
-            });
-        }
-    </script>
+    @include('users.dashboard.users.edit-scripts')
 </x-base>
