@@ -9,15 +9,15 @@
 4. `php artisan serve`
 
 
-# Backend Feature List (todo)
-## Sistem Auth
+# Backend Feature List
+## Sistem Utama
 - [x] Login & Remember Me
 - [x] Daftar
 - [x] Dashboard
 - [x] Role:
-    - [x] Admin (dapat melihat data-data user dan membuat ujian)
-    - [x] Student (siswa yang harus presensi, dan mengerjakan ujian)
-    - [x] Referrer (user yang hanya bisa mengajak student lain)
+    - [x] Admin (mengelola data-data user, mengelola group dan mengelola ujian)
+    - [x] Student (melakukan presensi dan mengerjakan ujian)
+    - [x] Referrer (melihat kode referral sendiri dan pengguna kode tersebut)
 - [x] Ganti Password
 - [x] Edit Profil
 

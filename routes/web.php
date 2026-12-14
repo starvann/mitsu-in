@@ -1,81 +1,211 @@
 <?php
 
+use App\Http\Controllers\Academic\AcademicDashboardController;
+use App\Http\Controllers\Academic\AchievementController;
+use App\Http\Controllers\Academic\AssessmentController;
+use App\Http\Controllers\Academic\AssessmentPeriodController;
+use App\Http\Controllers\Academic\AttendanceController;
+use App\Http\Controllers\Academic\BackupController;
+use App\Http\Controllers\Academic\BrandingController;
+use App\Http\Controllers\Academic\ChapterScoreController;
+use App\Http\Controllers\Academic\ExamScoreController;
+use App\Http\Controllers\Academic\ExamTypeController;
+use App\Http\Controllers\Academic\LegacyMigrationController;
+use App\Http\Controllers\Academic\ReportController;
+use App\Http\Controllers\Academic\RunningSessionController;
+use App\Http\Controllers\Academic\SchoolClassController;
+use App\Http\Controllers\Academic\StudentController;
+use App\Http\Controllers\Academic\StudentImportController;
+use App\Http\Controllers\Academic\ViolationController;
+use App\Http\Controllers\Academic\ViolationTypeController;
 use App\Http\Controllers\AdminNotificationController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
-use App\Http\Controllers\DashboardExamController;
 use App\Http\Controllers\ExamController;
-use App\Http\Controllers\GroupController;
 use App\Http\Controllers\PresenceController;
 use Illuminate\Support\Facades\Route;
 
-# splash & onboarding
-Route::get('/', function() {
+// splash & onboarding
+Route::get('/', function () {
     return view('splash');
 });
-Route::get('/onboarding', function() {
+Route::get('/onboarding', function () {
     return view('onboarding');
 });
-# auth
-Route::middleware('guest')->group(function()  {
-  Route::get('/login', [AuthController::class, 'login'])->name('login');
-  Route::post('/login', [AuthController::class, 'try_login']);
-  Route::get('/register', [AuthController::class, 'register']);
-  Route::post('/register', [AuthController::class, 'create_user']);
-  Route::get('/register2', [AuthController::class, 'register2']);
-  Route::post('/register2', [AuthController::class, 'create_user2']);
+// auth
+Route::middleware('guest')->group(function () {
+    Route::get('/login', [AuthController::class, 'login'])->name('login');
+    Route::post('/login', [AuthController::class, 'try_login']);
+    Route::get('/register', [AuthController::class, 'register']);
+    Route::post('/register', [AuthController::class, 'create_user']);
+    Route::get('/register2', [AuthController::class, 'register2']);
+    Route::post('/register2', [AuthController::class, 'create_user2']);
 });
-Route::middleware('auth')->group(function() {
-  # dashboard
-  Route::get('/dashboard', [DashboardController::class, 'index']);
-  Route::get('/pending', [DashboardController::class, 'pending']);
-  Route::get('/view-payment/{user}', [DashboardController::class, 'view_payment'])->name('view_payment');
-  Route::post('/pending', [DashboardController::class, 'pending_confirm']);
-  Route::get('/dashboard/change-pass/{user}', [DashboardController::class, 'edit_password']);
-  Route::put('/dashboard/change-pass/{user}', [DashboardController::class, 'update_password']);
-  Route::get('/logout', [AuthController::class, 'logout']);
-  # CRUD Exam
-  Route::get('dashboard/create-exam', [DashboardExamController::class, 'create_exam']);
-  Route::post('/dashboard/create-exam', [DashboardExamController::class, 'store_exam']);
-  Route::get('/dashboard/manage-exam', [DashboardExamController::class, 'manage_exams']);
-  Route::get('/dashboard/edit-exam/{exam}', [DashboardExamController::class, 'edit_exam']);
-  Route::put('/dashboard/edit-exam/{exam}', [DashboardExamController::class, 'update_exam']);
-  Route::delete('/dashboard/delete-exam/{exam}', [DashboardExamController::class, 'delete_exam']);
-  Route::get('/dashboard/exam-result/{exam}', [DashboardExamController::class, 'exam_result']);
-  Route::get('/dashboard/get-exam-results/{exam}', [DashboardExamController::class, 'get_exam_results']);
-  Route::delete('/dashboard/del-exam-result/{exam_res}', [DashboardExamController::class, 'delete_exam_result']);
-  Route::delete('/dashboard/del-all-exam-result/{exam}', [DashboardExamController::class, 'delete_all_exam_result']);
-  # CRUD Users
-  Route::get('/dashboard/students', [DashboardController::class, 'list_stdns']);
-  Route::get('/dashboard/referrals', [DashboardController::class, 'list_refls']);
-  Route::get('/dashboard/admins', [DashboardController::class, 'list_admns']);
-  Route::get('/dashboard/get-users', [DashboardController::class, 'get_users']);
-  Route::get('/dashboard/view-user/{user}', [DashboardController::class, 'view_user'])->name('view_user');
-  Route::delete('/dashboard/del-user/{user}', [DashboardController::class, 'delete_user']);
-  Route::get('/dashboard/edit-user/{user}', [DashboardController::class, 'edit_user']);
-  Route::put('/dashboard/edit-user/{user}', [DashboardController::class, 'update_user']);
-  # Presence
-  Route::post('/presence', [PresenceController::class, 'store_presence']);
-  Route::get('/presence/percentage/{user}', [PresenceController::class, 'get_presence_data']);
-  Route::get('/dashboard/presences/{user}', [PresenceController::class, 'lists_presence']);
-  Route::get('/dashboard/view-presence/{presence}', [PresenceController::class, 'view_presence']);
-  # Exam (for students)
-  Route::get('/exam/{exam}', [ExamController::class, 'index']);
-  Route::get('/exam-calc-result', [ExamController::class, 'calc_result']);
-  Route::get('/exam-get-question', [ExamController::class, 'get_question']);
-  Route::get('/exam-save-answer', [ExamController::class, 'save_answer']);
-  # CRUD Group
-  Route::get('/dashboard/groups', [GroupController::class, 'index']);
-  Route::get('/dashboard/get-groups', [GroupController::class, 'get_groups']);
-  Route::get('/dashboard/get-user-of-group/{group}', [GroupController::class, 'get_users_of_group']);
-  Route::post('/dashboard/create-group', [GroupController::class, 'store']);
-  Route::get('/dashboard/view-group/{group}', [GroupController::class, 'view']);
-  Route::get('/dashboard/edit-group/{group}', [GroupController::class, 'edit']);
-  Route::put('/dashboard/edit-group/{group}', [GroupController::class, 'update']);
-  Route::delete('/dashboard/del-group/{group}', [GroupController::class, 'delete']);
-  # Notifications
-  Route::get('/dashboard/notifications', [AdminNotificationController::class, 'index']);
-  Route::post('/dashboard/notifications/{id}/read', [AdminNotificationController::class, 'mark_as_read']);
+Route::middleware('auth')->group(function () {
+    // dashboard
+    Route::get('/dashboard', [DashboardController::class, 'index']);
+    Route::get('/pending', [DashboardController::class, 'pending']);
+    Route::get('/view-payment/{user}', [DashboardController::class, 'view_payment'])->name('view_payment');
+    Route::post('/pending', [DashboardController::class, 'pending_confirm']);
+    Route::get('/dashboard/change-pass/{user}', [DashboardController::class, 'edit_password']);
+    Route::put('/dashboard/change-pass/{user}', [DashboardController::class, 'update_password']);
+    Route::get('/logout', [AuthController::class, 'logout']);
+    // CRUD Users
+    Route::get('/dashboard/students', [DashboardController::class, 'list_stdns']);
+    Route::get('/dashboard/referrals', [DashboardController::class, 'list_refls']);
+    Route::get('/dashboard/admins', [DashboardController::class, 'list_admns']);
+    Route::get('/dashboard/get-users', [DashboardController::class, 'get_users']);
+    Route::get('/dashboard/view-user/{user}', [DashboardController::class, 'view_user'])->name('view_user');
+    Route::delete('/dashboard/del-user/{user}', [DashboardController::class, 'delete_user']);
+    Route::get('/dashboard/edit-user/{user}', [DashboardController::class, 'edit_user']);
+    Route::put('/dashboard/edit-user/{user}', [DashboardController::class, 'update_user']);
+    // Presence
+    Route::post('/presence', [PresenceController::class, 'store_presence']);
+    Route::get('/presence/percentage/{user}', [PresenceController::class, 'get_presence_data']);
+    Route::get('/dashboard/presences/{user}', [PresenceController::class, 'lists_presence']);
+    Route::get('/dashboard/view-presence/{presence}', [PresenceController::class, 'view_presence']);
+    // Exam (for students)
+    Route::get('/exam/{exam}', [ExamController::class, 'index']);
+    Route::get('/exam-calc-result', [ExamController::class, 'calc_result']);
+    Route::get('/exam-get-question', [ExamController::class, 'get_question']);
+    Route::get('/exam-save-answer', [ExamController::class, 'save_answer']);
+    // Notifications
+    Route::get('/dashboard/notifications', [AdminNotificationController::class, 'index']);
+    Route::post('/dashboard/notifications/{id}/read', [AdminNotificationController::class, 'mark_as_read']);
+    // Academic
+    Route::prefix('academic')->name('academic.')->group(function () {
+        Route::get('/', [AcademicDashboardController::class, 'index'])
+            ->middleware('role:admn,sensei')->name('dashboard');
+
+        Route::middleware('role:admn')->group(function () {
+            Route::get('/settings/branding', [BrandingController::class, 'edit'])->name('settings.branding');
+            Route::put('/settings/branding', [BrandingController::class, 'update'])->name('settings.branding.update');
+            Route::post('/settings/branding/reset', [BrandingController::class, 'reset'])->name('settings.branding.reset');
+
+            Route::get('/settings/backup', [BackupController::class, 'index'])->name('settings.backup');
+            Route::get('/settings/backup/export', [BackupController::class, 'exportMitsu'])->name('settings.backup.export');
+            Route::get('/settings/backup/export-sispensi', [BackupController::class, 'exportSispensi'])->name('settings.backup.export-sispensi');
+            Route::post('/settings/backup/import', [BackupController::class, 'import'])->name('settings.backup.import');
+        });
+        Route::get('/classes', [SchoolClassController::class, 'index'])
+            ->middleware('role:admn,sensei')->name('classes.index');
+        Route::get('/periods', [AssessmentPeriodController::class, 'index'])
+            ->middleware('role:admn,sensei')->name('periods.index');
+        Route::get('/exam-types', [ExamTypeController::class, 'index'])
+            ->middleware('role:admn,sensei')->name('exam-types.index');
+        Route::get('/assessments', [AssessmentController::class, 'index'])
+            ->middleware('role:admn,sensei')->name('assessments.index');
+        Route::post('/assessments/exam-score', [ExamScoreController::class, 'upsert'])
+            ->middleware('role:admn,sensei')->name('assessments.exam-score.upsert');
+        Route::post('/assessments/chapter-score', [ChapterScoreController::class, 'upsert'])
+            ->middleware('role:admn,sensei')->name('assessments.chapter-score.upsert');
+
+        // Kehadiran
+        Route::get('/attendances', [AttendanceController::class, 'index'])
+            ->middleware('role:admn,sensei')->name('attendances.index');
+        Route::post('/attendances', [AttendanceController::class, 'upsert'])
+            ->middleware('role:admn,sensei')->name('attendances.upsert');
+        Route::get('/attendances/monthly', [AttendanceController::class, 'monthly'])
+            ->middleware('role:admn,sensei')->name('attendances.monthly');
+        Route::post('/attendances/monthly/snapshot', [AttendanceController::class, 'snapshot'])
+            ->middleware('role:admn')->name('attendances.monthly.snapshot');
+        Route::post('/attendances/monthly/restore', [AttendanceController::class, 'restore'])
+            ->middleware('role:admn')->name('attendances.monthly.restore');
+        Route::post('/attendances/monthly', [AttendanceController::class, 'saveMonthly'])
+            ->middleware('role:admn')->name('attendances.monthly.save');
+        Route::delete('/attendances/{attendance}', [AttendanceController::class, 'destroy'])
+            ->middleware('role:admn')->name('attendances.destroy');
+
+        // Kedisiplinan
+        Route::get('/violations', [ViolationController::class, 'index'])
+            ->middleware('role:admn,sensei')->name('violations.index');
+        Route::post('/violations', [ViolationController::class, 'store'])
+            ->middleware('role:admn,sensei')->name('violations.store');
+        Route::put('/violations/{violation}', [ViolationController::class, 'update'])
+            ->middleware('role:admn,sensei')->name('violations.update');
+        Route::delete('/violations/{violation}', [ViolationController::class, 'destroy'])
+            ->middleware('role:admn')->name('violations.destroy');
+
+        Route::post('/violations/types', [ViolationTypeController::class, 'store'])
+            ->middleware('role:admn')->name('violations.types.store');
+        Route::put('/violations/types/{violationType}', [ViolationTypeController::class, 'update'])
+            ->middleware('role:admn')->name('violations.types.update');
+        Route::post('/violations/types/{violationType}/toggle', [ViolationTypeController::class, 'toggle'])
+            ->middleware('role:admn')->name('violations.types.toggle');
+
+        // Tes fisik lari
+        Route::get('/running', [RunningSessionController::class, 'index'])
+            ->middleware('role:admn,sensei')->name('running.index');
+        Route::post('/running', [RunningSessionController::class, 'store'])
+            ->middleware('role:admn,sensei')->name('running.store');
+        Route::post('/running/weeks', [RunningSessionController::class, 'saveWeeks'])
+            ->middleware('role:admn,sensei')->name('running.weeks');
+        Route::put('/running/{running}', [RunningSessionController::class, 'update'])
+            ->middleware('role:admn,sensei')->name('running.update');
+        Route::delete('/running/{running}', [RunningSessionController::class, 'destroy'])
+            ->middleware('role:admn,sensei')->name('running.destroy');
+
+        // Capaian JFT dan job
+        Route::get('/achievements', [AchievementController::class, 'index'])
+            ->middleware('role:admn,sensei')->name('achievements.index');
+        Route::post('/achievements/jft', [AchievementController::class, 'upsertJft'])
+            ->middleware('role:admn,sensei')->name('achievements.jft');
+        Route::post('/achievements/job', [AchievementController::class, 'upsertJob'])
+            ->middleware('role:admn,sensei')->name('achievements.job');
+
+        Route::middleware('role:admn')->group(function () {
+            Route::post('/periods', [AssessmentPeriodController::class, 'store'])->name('periods.store');
+            Route::put('/periods/{period}', [AssessmentPeriodController::class, 'update'])->name('periods.update');
+            Route::delete('/periods/{period}', [AssessmentPeriodController::class, 'destroy'])->name('periods.destroy');
+            Route::post('/periods/{period}/lock', [AssessmentPeriodController::class, 'lock'])->name('periods.lock');
+            Route::post('/periods/{period}/unlock', [AssessmentPeriodController::class, 'unlock'])->name('periods.unlock');
+
+            Route::post('/exam-types', [ExamTypeController::class, 'store'])->name('exam-types.store');
+            Route::put('/exam-types/{examType}', [ExamTypeController::class, 'update'])->name('exam-types.update');
+            Route::post('/exam-types/{examType}/toggle', [ExamTypeController::class, 'toggle'])->name('exam-types.toggle');
+            Route::delete('/exam-types/{examType}', [ExamTypeController::class, 'destroy'])->name('exam-types.destroy');
+        });
+
+        Route::middleware('role:admn')->group(function () {
+            Route::post('/classes', [SchoolClassController::class, 'store'])->name('classes.store');
+            Route::put('/classes/{class}', [SchoolClassController::class, 'update'])->name('classes.update');
+            Route::delete('/classes/{class}', [SchoolClassController::class, 'destroy'])->name('classes.destroy');
+
+            Route::get('/students/create', [StudentController::class, 'create'])->name('students.create');
+            Route::post('/students', [StudentController::class, 'store'])->name('students.store');
+            Route::get('/students/import', [StudentImportController::class, 'form'])->name('students.import.form');
+            Route::post('/students/import/preview', [StudentImportController::class, 'preview'])->name('students.import.preview');
+            Route::post('/students/import', [StudentImportController::class, 'store'])->name('students.import.store');
+            Route::get('/students/export', [StudentImportController::class, 'export'])->name('students.export');
+            Route::get('/students/template', [StudentImportController::class, 'template'])->name('students.template');
+            Route::get('/students/migration', [LegacyMigrationController::class, 'form'])->name('students.migration.form');
+            Route::post('/students/migration', [LegacyMigrationController::class, 'store'])->name('students.migration.store');
+        });
+
+        Route::get('/students', [StudentController::class, 'index'])
+            ->middleware('role:admn,sensei')->name('students.index');
+        Route::get('/students/{student}/summary', [StudentController::class, 'summary'])
+            ->middleware('role:admn,sensei')->name('students.summary');
+        Route::get('/students/{student}', [StudentController::class, 'show'])
+            ->middleware('role:admn,sensei')->name('students.show');
+
+        Route::middleware('role:admn')->group(function () {
+            Route::get('/students/{student}/edit', [StudentController::class, 'edit'])->name('students.edit');
+            Route::put('/students/{student}', [StudentController::class, 'update'])->name('students.update');
+            Route::delete('/students/{student}', [StudentController::class, 'destroy'])->name('students.destroy');
+            Route::post('/students/{id}/restore', [StudentController::class, 'restore'])->name('students.restore');
+            Route::post('/students/{student}/link', [StudentController::class, 'linkAccount'])->name('students.link');
+            Route::delete('/students/{student}/link', [StudentController::class, 'unlinkAccount'])->name('students.unlink');
+        });
+
+        // Rapor
+        Route::get('/reports/me', [ReportController::class, 'self'])->name('reports.self');
+        Route::get('/reports/class/export', [ReportController::class, 'exportClass'])
+            ->middleware('role:admn,sensei')->name('reports.class.export');
+        Route::get('/reports/class', [ReportController::class, 'classRecap'])
+            ->middleware('role:admn,sensei')->name('reports.class');
+        Route::get('/reports/student/{student}', [ReportController::class, 'student'])->name('reports.student');
+    });
 });
 Route::get('/presence', [PresenceController::class, 'store_presence']);
 Route::get('/presence-qr/{id}', [PresenceController::class, 'generate_presence_qr']);

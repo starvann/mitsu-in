@@ -66,6 +66,7 @@
                         <option value="stdn" @selected((old('role') ?? $user->role) == 'stdn')>Siswa</option>
                         <option value="refl" @selected((old('role') ?? $user->role) == 'refl')>Referral</option>
                         <option value="admn" @selected((old('role') ?? $user->role) == 'admn')>Admin</option>
+                        <option value="sensei" @selected((old('role') ?? $user->role) == 'sensei')>Sensei</option>
                     </select>
                 </div>
             @endif

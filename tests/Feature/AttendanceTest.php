@@ -1,0 +1,247 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Http\Controllers\PresenceController;
+use App\Models\MonthlyAttendance;
+use App\Models\SchoolClass;
+use App\Models\Student;
+use App\Models\StudentAttendance;
+use App\Models\User;
+use App\Models\ViolationType;
+use Carbon\Carbon;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class AttendanceTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function admin(): User
+    {
+        return User::factory()->create(['role' => 'admn', 'status' => 'accepted']);
+    }
+
+    public function test_daily_and_monthly_attendance_pages_render(): void
+    {
+        $admin = $this->admin();
+        $class = SchoolClass::factory()->create();
+        Student::factory()->create(['kelas_id' => $class->id]);
+
+        $this->actingAs($admin)
+            ->get('/academic/attendances?kelas_id='.$class->id)
+            ->assertOk();
+
+        $this->actingAs($admin)
+            ->get('/academic/attendances/monthly?kelas_id='.$class->id)
+            ->assertOk();
+    }
+
+    public function test_attendance_tabs_split_active_and_non_active_students(): void
+    {
+        $admin = $this->admin();
+        Student::factory()->create(['nama' => 'Aktif Satu']);
+        Student::factory()->create(['nama' => 'Nonaktif Dua', 'status' => 'Non Aktif']);
+
+        $this->actingAs($admin)
+            ->get('/academic/attendances')
+            ->assertOk()
+            ->assertSee('Aktif Satu')
+            ->assertDontSee('Nonaktif Dua');
+
+        $this->actingAs($admin)
+            ->get('/academic/attendances?tab=nonaktif')
+            ->assertOk()
+            ->assertSee('Nonaktif Dua')
+            ->assertDontSee('Aktif Satu');
+    }
+
+    public function test_attendance_page_exposes_violation_input_dialog(): void
+    {
+        $admin = $this->admin();
+        Student::factory()->create(['nama' => 'Pelanggar Satu']);
+        ViolationType::factory()->create(['nama' => 'Terlambat upacara', 'poin' => 5, 'aktif' => true]);
+
+        $this->actingAs($admin)
+            ->get('/academic/attendances')
+            ->assertOk()
+            ->assertSee('Input Pelanggaran')
+            ->assertSee('Terlambat upacara');
+    }
+
+    public function test_monthly_recap_paginates_all_active_students(): void
+    {
+        $admin = $this->admin();
+        Student::factory()->count(30)->create();
+
+        $this->actingAs($admin)
+            ->get('/academic/attendances/monthly')
+            ->assertOk()
+            ->assertSee('page=2', false);
+    }
+
+    public function test_daily_attendance_is_unique_per_student_and_date(): void
+    {
+        $admin = $this->admin();
+        $student = Student::factory()->create();
+
+        $this->actingAs($admin)->post('/academic/attendances', [
+            'student_id' => $student->id,
+            'tanggal' => '2026-12-01',
+            'status' => 'hadir',
+        ])->assertRedirect();
+
+        $this->actingAs($admin)->post('/academic/attendances', [
+            'student_id' => $student->id,
+            'tanggal' => '2026-12-01',
+            'status' => 'sakit',
+            'catatan' => 'Demam',
+        ])->assertRedirect();
+
+        $this->assertDatabaseCount('student_attendances', 1);
+        $this->assertDatabaseHas('student_attendances', [
+            'student_id' => $student->id,
+            'status' => 'sakit',
+            'sumber' => 'manual',
+        ]);
+    }
+
+    public function test_qr_scan_writes_linked_student_attendance(): void
+    {
+        $user = User::factory()->create(['role' => 'stdn', 'status' => 'accepted']);
+        $student = Student::factory()->create(['user_id' => $user->id]);
+
+        $token = PresenceController::get_presence_token((string) $user->id);
+
+        $this->get('/presence/?token='.$token)->assertOk();
+
+        $this->assertDatabaseHas('student_attendances', [
+            'student_id' => $student->id,
+            'status' => 'hadir',
+            'sumber' => 'qr',
+        ]);
+    }
+
+    public function test_auto_alpha_only_fills_workdays_for_linked_active_students(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-07 10:00:00'));
+
+        $user = User::factory()->create([
+            'role' => 'stdn',
+            'status' => 'accepted',
+            'created_at' => now()->subDays(30),
+        ]);
+        $student = Student::factory()->create([
+            'user_id' => $user->id,
+            'created_at' => now()->subDays(30),
+        ]);
+        $unlinked = Student::factory()->create([
+            'created_at' => now()->subDays(30),
+        ]);
+
+        $this->artisan('app:auto-alpha')->assertSuccessful();
+
+        $rows = StudentAttendance::where('student_id', $student->id)->get();
+
+        $this->assertCount(5, $rows);
+        $this->assertTrue($rows->every(fn (StudentAttendance $row) => $row->status->value === 'alpha'));
+        $this->assertTrue($rows->every(fn (StudentAttendance $row) => $row->sumber->value === 'auto'));
+        $this->assertDatabaseCount('student_attendances', 5);
+        $this->assertFalse(StudentAttendance::where('student_id', $unlinked->id)->exists());
+        $this->assertFalse(StudentAttendance::whereIn('tanggal', ['2026-12-05', '2026-12-06'])->exists());
+    }
+
+    public function test_auto_alpha_does_not_overwrite_manual_attendance(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-07 10:00:00'));
+
+        $user = User::factory()->create([
+            'role' => 'stdn',
+            'status' => 'accepted',
+            'created_at' => now()->subDays(30),
+        ]);
+        $student = Student::factory()->create([
+            'user_id' => $user->id,
+            'created_at' => now()->subDays(30),
+        ]);
+
+        StudentAttendance::factory()->create([
+            'student_id' => $student->id,
+            'tanggal' => '2026-12-07',
+            'status' => 'hadir',
+            'sumber' => 'manual',
+        ]);
+
+        $this->artisan('app:auto-alpha')->assertSuccessful();
+
+        $this->assertDatabaseHas('student_attendances', [
+            'student_id' => $student->id,
+            'tanggal' => '2026-12-07',
+            'status' => 'hadir',
+            'sumber' => 'manual',
+        ]);
+    }
+
+    public function test_admin_can_snapshot_auto_recap_and_restore_it(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-15 10:00:00'));
+
+        $admin = $this->admin();
+        $student = Student::factory()->create();
+
+        StudentAttendance::factory()->create([
+            'student_id' => $student->id,
+            'tanggal' => '2026-12-01',
+            'status' => 'hadir',
+        ]);
+        StudentAttendance::factory()->create([
+            'student_id' => $student->id,
+            'tanggal' => '2026-12-02',
+            'status' => 'izin',
+        ]);
+
+        $this->actingAs($admin)->post('/academic/attendances/monthly/snapshot', [
+            'student_id' => $student->id,
+            'bulan' => '2026-12',
+        ])->assertRedirect();
+
+        $snapshot = MonthlyAttendance::where('student_id', $student->id)->firstOrFail();
+        $this->assertSame(1, $snapshot->hadir);
+        $this->assertSame(1, $snapshot->izin);
+        $this->assertSame(23, $snapshot->total_hari);
+
+        StudentAttendance::factory()->create([
+            'student_id' => $student->id,
+            'tanggal' => '2026-12-03',
+            'status' => 'hadir',
+        ]);
+
+        $this->assertSame(1, $snapshot->fresh()->hadir);
+
+        $this->actingAs($admin)->post('/academic/attendances/monthly/restore', [
+            'student_id' => $student->id,
+            'bulan' => '2026-12',
+        ])->assertRedirect();
+
+        $this->assertDatabaseMissing('monthly_attendances', ['student_id' => $student->id]);
+    }
+
+    public function test_manual_recap_rejects_total_days_overflow(): void
+    {
+        $admin = $this->admin();
+        $student = Student::factory()->create();
+
+        $this->actingAs($admin)->post('/academic/attendances/monthly', [
+            'student_id' => $student->id,
+            'bulan' => '2026-12',
+            'total_hari' => 10,
+            'hadir' => 6,
+            'sakit' => 2,
+            'izin' => 2,
+            'darurat' => 1,
+            'alpha' => 0,
+        ])->assertSessionHasErrors('total_hari');
+
+        $this->assertDatabaseMissing('monthly_attendances', ['student_id' => $student->id]);
+    }
+}

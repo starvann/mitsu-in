@@ -23,3 +23,8 @@ error_log
 Homestead.json
 Homestead.yaml
 Thumbs.db
+.playwright-mcp
+.agents
+
+# Production student data (PII); keep local only
+/database/seeders/data/sispensi_backup.json

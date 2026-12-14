@@ -2,12 +2,13 @@
 
 namespace Database\Factories;
 
+use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
 /**
- * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\User>
+ * @extends Factory<User>
  */
 class UserFactory extends Factory
 {
@@ -27,6 +28,10 @@ class UserFactory extends Factory
             'nama' => fake()->name(),
             'email' => fake()->unique()->safeEmail(),
             'password' => static::$password ??= Hash::make('P4ssword?'),
+            'no_hp' => fake()->numerify('08##########'),
+            'tanggal_lahir' => now()->subYears(20)->toDateString(),
+            'role' => 'stdn',
+            'status' => 'accepted',
             'remember_token' => Str::random(10),
         ];
     }

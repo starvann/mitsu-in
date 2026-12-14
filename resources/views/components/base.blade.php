@@ -3,7 +3,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   {{--  Document Title  --}}
-  <title>{{ $title ?? 'Unknown' }}</title>
+  <title>{{ $title ?? 'Unknown' }} — {{ $branding['app_name'] ?? config('app.name') }}</title>
   <link rel="icon" type="image/x-icon" href="{{ url('assets/img/mitsu-in.ico') }}">
   <link rel="stylesheet" href="{!! url('assets/css/style-v1.css') !!}">
   {{--  HTML Extra Heading  --}}
