@@ -4249,3 +4249,12 @@ details.row-editor > div {
         padding: 24px 0;
     }
 }
+
+/* Kolom utilitas pada tabel data generik. */
+.data-table .center-col {
+    text-align: center;
+}
+
+.data-table .actions-col {
+    text-align: right;
+}
