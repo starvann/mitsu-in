@@ -18,7 +18,7 @@
             <div class="form-grid compact-grid">
                 <div class="field field-wide">
                     <label for="attendance-violation-type">Jenis pelanggaran</label>
-                    <select id="attendance-violation-type" name="violation_type_id" required
+                    <select id="attendance-violation-type" name="violation_type_id" required data-searchable
                             onchange="syncAttendanceViolationPoints(this)">
                         <option value="">— pilih jenis pelanggaran —</option>
                         @foreach($violationTypes as $type)

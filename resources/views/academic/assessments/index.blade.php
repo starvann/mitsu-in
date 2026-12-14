@@ -10,6 +10,14 @@
         </div>
         <div class="actions">
             @can('admin')
+                @if($period)
+                    <form class="inline-form" method="POST"
+                          action="{{ $period->isLocked() ? route('academic.periods.unlock', $period) : route('academic.periods.lock', $period) }}"
+                          @unless($period->isLocked()) onsubmit="return confirm('Kunci periode ini? Sensei tidak dapat mengubah nilai setelah dikunci.')" @endunless>
+                        @csrf
+                        <button class="btn btn-secondary" type="submit">{{ $period->isLocked() ? 'Buka Kunci Periode' : 'Kunci Periode' }}</button>
+                    </form>
+                @endif
                 <a class="btn btn-secondary" href="{{ route('academic.periods.index') }}">Kelola Periode</a>
                 <a class="btn btn-secondary" href="{{ route('academic.exam-types.index') }}">Jenis Ujian</a>
             @endcan
@@ -34,7 +42,7 @@
             </div>
             <div class="field">
                 <label for="period_id">Periode</label>
-                <select id="period_id" name="period_id" onchange="this.form.submit()">
+                <select id="period_id" name="period_id" onchange="this.form.submit()" data-searchable>
                     @foreach($periods as $option)
                         <option value="{{ $option->id }}" @selected($period?->id === $option->id)>
                             {{ $option->label }} ({{ $option->status?->label() }})
@@ -44,7 +52,7 @@
             </div>
             <div class="field">
                 <label for="kelas_id">Kelas</label>
-                <select id="kelas_id" name="kelas_id" onchange="this.form.submit()">
+                <select id="kelas_id" name="kelas_id" onchange="this.form.submit()" data-searchable>
                     <option value="all" @selected($kelasId === 'all')>Semua kelas</option>
                     <option value="none" @selected($kelasId === 'none')>Tanpa kelas</option>
                     @foreach($classes as $class)

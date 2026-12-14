@@ -29,6 +29,11 @@ class AcademicDashboardController extends Controller
 
         $classes = SchoolClass::orderBy('nama')->get();
         $kelasId = (string) $request->query('kelas_id', '');
+
+        if ($kelasId === 'all') {
+            $kelasId = '';
+        }
+
         $month = $this->monthFrom($request->input('bulan'));
 
         $students = Student::query()
@@ -68,26 +73,33 @@ class AcademicDashboardController extends Controller
             'jftA2Count' => $jftRows->filter(fn (Student $student) => $student->jft->poin >= 200)->count(),
             'jobLolos' => $students->filter(fn (Student $student) => $student->status === StudentStatus::LOLOS_JOB
                 || $student->job?->status === JobStatus::LOLOS_JOB)->count(),
-            'drilldownStudents' => $students->map(fn (Student $student): array => [
-                'id' => $student->id,
-                'nama' => $student->nama,
-                'nis' => $student->nis,
-                'kelas' => $student->namaKelas(),
-                'gender' => $student->jenis_kelamin?->label() ?? '—',
-                'status' => $student->status?->label() ?? '—',
-                'jft' => $student->jft?->poin,
-                'jftLevel' => $jft->category($student->jft?->poin)['level'] ?? null,
-                'jftLabel' => $jft->category($student->jft?->poin)['label'] ?? '—',
-                'job' => $student->job?->jenis_pekerjaan,
-                'jobStatus' => $student->job?->status?->label(),
-                'so' => $student->job?->so,
-                'wa' => $student->no_hp,
-                'sekolah' => $student->sekolah_asal,
-                'rata2' => $student->examScores->isEmpty()
-                    ? null
-                    : round((float) $student->examScores->avg('nilai'), 1),
-                'regYm' => ($student->tanggal_masuk ?? $student->created_at)?->format('Y-n'),
-            ])->values()->all(),
+            'drilldownStudents' => $students->map(function (Student $student) use ($jft): array {
+                $category = $jft->category($student->jft?->poin);
+                $registered = $student->tanggal_masuk ?? $student->created_at;
+
+                return [
+                    'id' => $student->id,
+                    'nama' => $student->nama,
+                    'nis' => $student->nis,
+                    'kelas' => $student->namaKelas(),
+                    'gender' => $student->jenis_kelamin?->label() ?? '—',
+                    'status' => $student->status?->label() ?? '—',
+                    'jft' => $student->jft?->poin,
+                    'jftLevel' => $category['level'] ?? null,
+                    'jftLabel' => $category['label'] ?? '—',
+                    'jftClass' => $category['class'] ?? null,
+                    'job' => $student->job?->jenis_pekerjaan,
+                    'jobStatus' => $student->job?->status?->label(),
+                    'so' => $student->job?->so,
+                    'wa' => $student->no_hp,
+                    'sekolah' => $student->sekolah_asal,
+                    'rata2' => $student->examScores->isEmpty()
+                        ? null
+                        : round((float) $student->examScores->avg('nilai'), 1),
+                    'regYm' => $registered?->format('Y-n'),
+                    'regLabel' => $registered?->locale('id')->translatedFormat('F Y'),
+                ];
+            })->values()->all(),
             'classDistribution' => $this->distribution($students, fn (Student $student) => $student->namaKelas()),
             'statusDistribution' => $this->statusDistribution($students),
             'jftDistribution' => $this->jftDistribution($students, $jft),

@@ -5,18 +5,23 @@
             <p>Catat presensi siswa per tanggal. Pemindaian QR juga menulis ke daftar ini.</p>
         </div>
         <div class="actions">
+            <a href="{{ route('academic.violations.index') }}#master-pelanggaran">Kelola jenis pelanggaran</a>
             <a class="btn btn-secondary" href="{{ route('academic.attendances.monthly', ['bulan' => $date->format('Y-m'), 'kelas_id' => $kelasId]) }}">Rekap Bulanan</a>
         </div>
     </div>
 
     <form class="filter-bar" method="GET" action="{{ route('academic.attendances.index') }}">
         <div class="field">
+            <label for="q">Cari siswa</label>
+            <input id="q" type="search" name="q" value="{{ $keyword }}" placeholder="Nama atau NIS">
+        </div>
+        <div class="field">
             <label for="tanggal">Tanggal</label>
             <input id="tanggal" type="date" name="tanggal" value="{{ $date->toDateString() }}">
         </div>
         <div class="field">
             <label for="kelas_id">Kelas</label>
-            <select id="kelas_id" name="kelas_id">
+            <select id="kelas_id" name="kelas_id" data-searchable>
                 <option value="all" @selected($kelasId === 'all')>Semua kelas</option>
                 <option value="none" @selected($kelasId === 'none')>Tanpa kelas</option>
                 @foreach($classes as $class)

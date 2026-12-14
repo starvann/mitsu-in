@@ -4,7 +4,7 @@
 <div class="form-grid compact-grid">
     <div class="field field-wide">
         <label>Siswa</label>
-        <select name="student_id" required>
+        <select name="student_id" required data-searchable>
             <option value="">—</option>
             @foreach($students as $student)
                 <option class="nis" value="{{ $student->id }}" @selected((string) old('student_id', $session?->student_id) === (string) $student->id)>

@@ -5,6 +5,7 @@
             <p>Poin pelanggaran berstatus <strong>Dibatalkan</strong> tidak dihitung. Jenis dan poin baru mengikuti master; hanya admin yang dapat menghapus catatan pelanggaran.</p>
         </div>
         <div class="actions">
+            <a href="#master-pelanggaran">Kelola jenis pelanggaran</a>
             <a class="btn btn-secondary" href="{{ route('academic.reports.class', ['kelas_id' => $kelasId]) }}">Rekap Kelas</a>
         </div>
     </div>
@@ -16,7 +17,7 @@
         </div>
         <div class="field">
             <label for="kelas_id">Kelas</label>
-            <select id="kelas_id" name="kelas_id">
+            <select id="kelas_id" name="kelas_id" data-searchable>
                 <option value="">Semua kelas</option>
                 <option value="none" @selected($kelasId === 'none')>Tanpa kelas</option>
                 @foreach($classes as $class)
@@ -138,7 +139,7 @@
         @endif
     </section>
 
-    <div class="section-split">
+    <div class="section-split section-split-stack">
         <section class="panel">
             <div class="panel-head">
                 <h2>Catat Pelanggaran</h2>

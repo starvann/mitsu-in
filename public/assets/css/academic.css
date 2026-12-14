@@ -1083,7 +1083,7 @@ details.row-editor > div {
     margin-bottom: 0;
 }
 
-.running-session legend {
+.running-session-head {
     display: flex;
     align-items: center;
     gap: 9px;
@@ -1123,7 +1123,7 @@ details.row-editor > div {
         width: 100%;
     }
 
-    .running-session legend {
+    .running-session-head {
         flex-wrap: wrap;
     }
 }
@@ -1550,7 +1550,8 @@ details.row-editor > div {
     padding-top: 4px;
 }
 
-.running-dialog > form {
+.running-dialog > form,
+.achievement-dialog > form {
     display: flex;
     flex-direction: column;
     min-height: 0;

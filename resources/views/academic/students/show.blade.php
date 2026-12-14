@@ -84,7 +84,7 @@
                             @csrf
                             <div class="field">
                                 <label for="user_id">Pilih akun siswa</label>
-                                <select id="user_id" name="user_id" required>
+                                <select id="user_id" name="user_id" required data-searchable>
                                     <option value="">—</option>
                                     @foreach($availableAccounts as $account)
                                         <option value="{{ $account->id }}">{{ $account->nama }} — {{ $account->email }}</option>

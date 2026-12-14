@@ -42,7 +42,7 @@
                 </div>
                 <div class="field">
                     <label for="kelas_id">Kelas</label>
-                    <select id="kelas_id" name="kelas_id">
+                    <select id="kelas_id" name="kelas_id" data-searchable>
                         <option value="">Belum Ada Kelas</option>
                         @foreach($classes as $class)
                             <option value="{{ $class->id }}" @selected((string) old('kelas_id', $student->kelas_id) === (string) $class->id)>{{ $class->nama }}</option>

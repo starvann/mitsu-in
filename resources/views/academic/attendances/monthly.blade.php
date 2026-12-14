@@ -5,18 +5,23 @@
             <p>Rekap otomatis dihitung dari presensi harian. Rekap manual menimpa otomatis sampai dikembalikan.</p>
         </div>
         <div class="actions">
+            <a href="{{ route('academic.violations.index') }}#master-pelanggaran">Kelola jenis pelanggaran</a>
             <a class="btn btn-secondary" href="{{ route('academic.attendances.index', ['tanggal' => now()->toDateString(), 'kelas_id' => $kelasId]) }}">Kehadiran Harian</a>
         </div>
     </div>
 
     <form class="filter-bar" method="GET" action="{{ route('academic.attendances.monthly') }}">
         <div class="field">
+            <label for="q">Cari siswa</label>
+            <input id="q" type="search" name="q" value="{{ $keyword }}" placeholder="Nama atau NIS">
+        </div>
+        <div class="field">
             <label for="bulan">Bulan</label>
             <input id="bulan" type="month" name="bulan" value="{{ $month->format('Y-m') }}">
         </div>
         <div class="field">
             <label for="kelas_id">Kelas</label>
-            <select id="kelas_id" name="kelas_id">
+            <select id="kelas_id" name="kelas_id" data-searchable>
                 <option value="all" @selected($kelasId === 'all')>Semua kelas</option>
                 <option value="none" @selected($kelasId === 'none')>Tanpa kelas</option>
                 @foreach($classes as $class)

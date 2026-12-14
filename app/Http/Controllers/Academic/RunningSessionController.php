@@ -23,9 +23,11 @@ class RunningSessionController extends Controller
         $month = $this->monthFrom($request->input('bulan'));
         $classes = SchoolClass::orderBy('nama')->get();
         $kelasId = $this->resolveClassId($request, $classes);
+        $keyword = trim((string) $request->query('q', ''));
 
         $students = Student::query()
             ->aktif()
+            ->cari($keyword)
             ->when($kelasId === 'none', fn ($query) => $query->whereNull('kelas_id'))
             ->when($kelasId !== 'none' && $kelasId !== 'all', fn ($query) => $query->where('kelas_id', (int) $kelasId))
             ->orderBy('nama')
@@ -43,6 +45,7 @@ class RunningSessionController extends Controller
             'month' => $month,
             'classes' => $classes,
             'kelasId' => $kelasId,
+            'keyword' => $keyword,
             'students' => $students,
             'sessions' => $sessions,
         ]);
@@ -189,6 +192,10 @@ class RunningSessionController extends Controller
         $kelasId = (string) $request->input('kelas_id', '');
 
         if ($kelasId === '') {
+            return 'all';
+        }
+
+        if ($kelasId === 'all') {
             return 'all';
         }
 

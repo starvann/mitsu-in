@@ -148,6 +148,8 @@ Route::middleware('auth')->group(function () {
         // Capaian JFT dan job
         Route::get('/achievements', [AchievementController::class, 'index'])
             ->middleware('role:admn,sensei')->name('achievements.index');
+        Route::post('/achievements', [AchievementController::class, 'save'])
+            ->middleware('role:admn,sensei')->name('achievements.save');
         Route::post('/achievements/jft', [AchievementController::class, 'upsertJft'])
             ->middleware('role:admn,sensei')->name('achievements.jft');
         Route::post('/achievements/job', [AchievementController::class, 'upsertJob'])

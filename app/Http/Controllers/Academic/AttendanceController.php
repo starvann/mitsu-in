@@ -34,8 +34,9 @@ class AttendanceController extends Controller
         $classes = SchoolClass::orderBy('nama')->get();
         $kelasId = $this->resolveClassId($request, $classes);
         $tab = $this->resolveStatusTab($request);
+        $keyword = trim((string) $request->query('q', ''));
 
-        $students = $this->studentsQuery($kelasId, $tab)
+        $students = $this->studentsQuery($kelasId, $tab, $keyword)
             ->orderBy('nama')
             ->get();
 
@@ -50,6 +51,7 @@ class AttendanceController extends Controller
             'classes' => $classes,
             'kelasId' => $kelasId,
             'tab' => $tab,
+            'keyword' => $keyword,
             'students' => $students,
             'attendances' => $attendances,
             'statuses' => AttendanceStatus::cases(),
@@ -102,8 +104,9 @@ class AttendanceController extends Controller
         $classes = SchoolClass::orderBy('nama')->get();
         $kelasId = $this->resolveClassId($request, $classes);
         $tab = $this->resolveStatusTab($request);
+        $keyword = trim((string) $request->query('q', ''));
 
-        $students = $this->studentsQuery($kelasId, $tab)
+        $students = $this->studentsQuery($kelasId, $tab, $keyword)
             ->orderBy('nama')
             ->paginate(25)
             ->withQueryString();
@@ -119,6 +122,7 @@ class AttendanceController extends Controller
             'classes' => $classes,
             'kelasId' => $kelasId,
             'tab' => $tab,
+            'keyword' => $keyword,
             'students' => $students,
             'recaps' => $recaps,
             'violationTypes' => $this->activeViolationTypes(),
@@ -190,6 +194,10 @@ class AttendanceController extends Controller
             return 'all';
         }
 
+        if ($kelasId === 'all') {
+            return 'all';
+        }
+
         if ($kelasId !== 'none' && ! $classes->contains(fn (SchoolClass $class) => (string) $class->id === $kelasId)) {
             return 'none';
         }
@@ -205,9 +213,10 @@ class AttendanceController extends Controller
     /**
      * @return Builder<Student>
      */
-    private function studentsQuery(string $kelasId, string $tab): Builder
+    private function studentsQuery(string $kelasId, string $tab, string $keyword = ''): Builder
     {
         return Student::query()
+            ->cari($keyword)
             ->when($tab === 'aktif', fn ($query) => $query->where('status', StudentStatus::AKTIF->value))
             ->when($tab === 'nonaktif', fn ($query) => $query->where('status', '!=', StudentStatus::AKTIF->value))
             ->when($kelasId === 'none', fn ($query) => $query->whereNull('kelas_id'))

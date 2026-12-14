@@ -29,12 +29,16 @@
 
     <form class="filter-bar" method="GET" action="{{ route('academic.running.index') }}">
         <div class="field">
+            <label for="q">Cari siswa</label>
+            <input id="q" type="search" name="q" value="{{ $keyword }}" placeholder="Nama atau NIS">
+        </div>
+        <div class="field">
             <label for="bulan">Bulan penilaian</label>
             <input id="bulan" type="month" name="bulan" value="{{ $month->format('Y-m') }}">
         </div>
         <div class="field">
             <label for="kelas_id">Kelas</label>
-            <select id="kelas_id" name="kelas_id">
+            <select id="kelas_id" name="kelas_id" data-searchable>
                 <option value="all" @selected($kelasId === 'all')>Semua kelas</option>
                 <option value="none" @selected($kelasId === 'none')>Tanpa kelas</option>
                 @foreach($classes as $class)
@@ -133,14 +137,14 @@
                 <div class="ui-dialog-body">
                     @for($week = 1; $week <= 4; $week++)
                         @php($session = $byWeek[$week] ?? null)
-                        <fieldset class="running-session">
-                            <legend>
+                        <section class="running-session">
+                            <div class="running-session-head">
                                 <span class="running-week-number">{{ $week }}</span>
                                 Tes Lari Minggu ke-{{ $week }}
                                 <span class="running-session-speed">
                                     Kecepatan: <strong class="running-speed-text">{{ $session ? number_format((float) $session->kecepatan_kmh, 2, ',', '.') : '—' }}</strong> km/jam
                                 </span>
-                            </legend>
+                            </div>
                             <div class="form-grid compact-grid">
                                 <div class="field">
                                     <label>Jarak (km)</label>
@@ -166,7 +170,7 @@
                                     <input type="text" name="weeks[{{ $week }}][catatan]" maxlength="2000" value="{{ $session?->catatan }}">
                                 </div>
                             </div>
-                        </fieldset>
+                        </section>
                     @endfor
                 </div>
                 <div class="ui-dialog-foot">

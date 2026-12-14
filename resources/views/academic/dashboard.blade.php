@@ -86,10 +86,11 @@
                     @foreach($lolosJobBreakdown[$key] as $item => $value)
                         @php
                             $percent = $lolosJobBreakdown['total'] ? round($value / $lolosJobBreakdown['total'] * 100) : 0;
+                            $json = \Illuminate\Support\Js::from($item)->toHtml();
                             $filter = match ($key) {
-                                'kelamin' => "student.gender === '.$item.'",
-                                'so' => "(student.so ?? 'Tanpa SO') === '.$item.'",
-                                default => "(student.job ?? 'Belum diisi') === '.$item.'",
+                                'kelamin' => "student.gender === $json",
+                                'so' => "(student.so ?? 'Tanpa SO') === $json",
+                                default => "(student.job ?? 'Belum diisi') === $json",
                             };
                         @endphp
                         <button type="button" class="bar-row bar-row-click" @click="openDrill({title: 'Siswa Lolos Job', label: @js($label.': '.$item), value: {{ $value }}, total: {{ $lolosJobBreakdown['total'] }}, students: directory.filter(student => {{ $filter }})})">
@@ -183,20 +184,53 @@
                 </div>
                 <div class="ui-modal-body">
                     <template x-if="drill?.students">
-                        <div class="drilldown-students">
-                            <template x-for="student in drill.students" :key="student.id">
-                                <article class="drilldown-student">
-                                    <div class="drilldown-init" x-text="student.nama.split(' ').map(word => word[0]).slice(0, 2).join('')"></div>
-                                    <strong x-text="student.nama"></strong>
-                                    <span><span class="nis" x-text="student.nis"></span><span x-text="' · ' + student.kelas"></span></span>
-                                    <span x-text="student.gender + ' · ' + student.status"></span>
-                                    <span x-text="'Rata-rata ujian: ' + (student.rata2 ?? '—')"></span>
-                                    <span x-text="'JFT: ' + (student.jft ?? '0') + ' (' + student.jftLabel + ')'"></span>
-                                    <span x-text="'Job / SO: ' + (student.job ?? '—') + ' (' + (student.so ?? '—') + ')'"></span>
-                                    <span x-text="'WA: ' + (student.wa ?? '—') + ' · ' + (student.sekolah ?? '—')"></span>
-                                    <a class="ui-btn ui-btn-primary" :href="'/academic/reports/student/' + student.id">Buka Detail / Rapor</a>
-                                </article>
-                            </template>
+                        <div>
+                            <p class="ui-empty" x-show="drill.students.length === 0">Tidak ada siswa pada kategori ini.</p>
+                            <div class="drilldown-students">
+                                <template x-for="student in drill.students" :key="student.id">
+                                    <article class="drilldown-student">
+                                        <div class="drilldown-student-head">
+                                            <div class="drilldown-init" x-text="student.nama.split(' ').map(word => word[0]).slice(0, 2).join('')"></div>
+                                            <div class="drilldown-identity">
+                                                <strong x-text="student.nama"></strong>
+                                                <span class="drilldown-meta">
+                                                    <span class="nis" x-text="student.nis"></span>
+                                                    <span x-show="student.regLabel" x-text="student.regLabel"></span>
+                                                    <span x-text="student.gender"></span>
+                                                </span>
+                                            </div>
+                                            <span class="drilldown-status" :class="{ 'is-ok': student.status === 'Lolos Job' }" x-text="student.status"></span>
+                                        </div>
+                                        <div class="drilldown-details">
+                                            <div class="drilldown-col">
+                                                <span class="drilldown-row">
+                                                    <svg class="drilldown-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5v-15Z"/><path d="M4 5.5v15"/></svg>
+                                                    Rata2 Ujian: <strong x-text="student.rata2 ?? '—'"></strong>
+                                                </span>
+                                                <span class="drilldown-row">
+                                                    <svg class="drilldown-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                                                    Job / SO: <strong x-text="(student.job ?? '—') + ' (' + (student.so ?? '—') + ')'"></strong>
+                                                </span>
+                                                <span class="drilldown-row">
+                                                    <svg class="drilldown-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 4h3l2 5-2.5 1.5a12 12 0 0 0 6 6L15 14l5 2v3a2 2 0 0 1-2 2A15 15 0 0 1 3 6a2 2 0 0 1 2-2Z"/></svg>
+                                                    WA: <strong x-text="student.wa ?? '—'"></strong>
+                                                    <span class="drilldown-school" x-text="student.sekolah ?? '—'"></span>
+                                                </span>
+                                            </div>
+                                            <div class="drilldown-col">
+                                                <span class="drilldown-row">
+                                                    <svg class="drilldown-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-2.83 2.83-.06-.06a1.7 1.7 0 0 0-1.88-.34 1.7 1.7 0 0 0-1 1.55V21h-4v-.08a1.7 1.7 0 0 0-1-1.55 1.7 1.7 0 0 0-1.88.34l-.06.06-2.83-2.83.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3v-4h.08a1.7 1.7 0 0 0 1.55-1 1.7 1.7 0 0 0-.34-1.88l-.06-.06 2.83-2.83.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3h4v.08a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.88-.34l.06-.06 2.83 2.83-.06.06A1.7 1.7 0 0 0 19.4 9a1.7 1.7 0 0 0 1.55 1H21v4h-.08a1.7 1.7 0 0 0-1.55 1Z"/></svg>
+                                                    JFT: <strong class="drilldown-jft" :class="student.jftClass" x-text="(student.jft ?? 0) + ' (' + student.jftLabel + ')'"></strong>
+                                                </span>
+                                            </div>
+                                        </div>
+                                        <a class="drilldown-link" :href="'/academic/reports/student/' + student.id">
+                                            Buka Detail / Rapor
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></svg>
+                                        </a>
+                                    </article>
+                                </template>
+                            </div>
                         </div>
                     </template>
                     <template x-if="!drill?.students">

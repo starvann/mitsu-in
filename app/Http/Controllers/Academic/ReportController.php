@@ -47,17 +47,12 @@ class ReportController extends Controller
         $month = $this->monthFrom($request->input('bulan'));
         $period = $this->periodFrom($request->input('period_id'));
 
-        $students = $class
-            ? Student::query()
-                ->with(['schoolClass', 'jft', 'job'])
-                ->where('kelas_id', $class->id)
-                ->orderBy('nama')
-                ->get()
-            : collect();
+        $students = $this->classStudents($class);
 
         return view('academic.reports.class', [
             'classes' => $classes,
             'class' => $class,
+            'kelasId' => $class ? (string) $class->id : 'all',
             'students' => $students,
             'rows' => $report->classRows($students, $month, $period),
             'periods' => AssessmentPeriod::orderByDesc('urutan')->orderByDesc('created_at')->orderByDesc('id')->get(),
@@ -75,13 +70,7 @@ class ReportController extends Controller
         $month = $this->monthFrom($request->input('bulan'));
         $period = $this->periodFrom($request->input('period_id'));
 
-        $students = $class
-            ? Student::query()
-                ->with(['schoolClass', 'jft', 'job'])
-                ->where('kelas_id', $class->id)
-                ->orderBy('nama')
-                ->get()
-            : collect();
+        $students = $this->classStudents($class);
 
         $rows = $report->classRows($students, $month, $period);
         $filename = 'rekap-kelas-'.($class?->nama ?? 'semua').'-'.$month->format('Y-m').'.csv';
@@ -155,11 +144,27 @@ class ReportController extends Controller
     {
         $kelasId = (string) $request->input('kelas_id', '');
 
+        if ($kelasId === 'all') {
+            return null;
+        }
+
         if ($kelasId === '') {
             return $classes->first();
         }
 
         return $classes->firstWhere('id', (int) $kelasId);
+    }
+
+    /**
+     * @return \Illuminate\Database\Eloquent\Collection<int, Student>
+     */
+    private function classStudents(?SchoolClass $class)
+    {
+        return Student::query()
+            ->with(['schoolClass', 'jft', 'job'])
+            ->when($class, fn ($query) => $query->where('kelas_id', $class->id))
+            ->orderBy('nama')
+            ->get();
     }
 
     private function number(?float $value): string

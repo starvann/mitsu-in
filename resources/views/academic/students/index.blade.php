@@ -62,7 +62,7 @@
         </div>
         <div class="field">
             <label for="kelas_id">Kelas</label>
-            <select id="kelas_id" name="kelas_id">
+            <select id="kelas_id" name="kelas_id" data-searchable>
                 <option value="">Semua kelas</option>
                 @foreach($classes as $class)
                     <option value="{{ $class->id }}" @selected((string) request('kelas_id') === (string) $class->id)>{{ $class->nama }}</option>
@@ -72,7 +72,7 @@
         </div>
         <div class="field">
             <label for="angkatan">Angkatan</label>
-            <select id="angkatan" name="angkatan">
+            <select id="angkatan" name="angkatan" data-searchable>
                 <option value="">Semua angkatan</option>
                 @foreach($angkatans as $angkatan)
                     <option value="{{ $angkatan }}" @selected((string) request('angkatan') === (string) $angkatan)>Angkatan {{ $angkatan }}</option>
@@ -81,7 +81,7 @@
         </div>
         <div class="field">
             <label for="job">Job</label>
-            <select id="job" name="job">
+            <select id="job" name="job" data-searchable>
                 <option value="">Semua job</option>
                 @foreach($jobs as $job)
                     <option value="{{ $job }}" @selected(request('job') === $job)>{{ $job }}</option>

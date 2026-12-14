@@ -3,7 +3,7 @@
 <div class="form-grid compact-grid">
     <div class="field field-wide">
         <label>Siswa</label>
-        <select name="student_id" required>
+        <select name="student_id" required data-searchable>
             <option value="">—</option>
             @foreach($students as $student)
                 <option class="nis" value="{{ $student->id }}" @selected((string) old('student_id', $violation?->student_id) === (string) $student->id)>
@@ -34,7 +34,7 @@
         </div>
         <div class="field field-wide">
             <label for="violation-type">Jenis pelanggaran</label>
-            <select id="violation-type" name="violation_type_id" required>
+            <select id="violation-type" name="violation_type_id" required data-searchable>
                 <option value="">— pilih jenis pelanggaran —</option>
                 @foreach($activeViolationTypes as $type)
                     <option value="{{ $type->id }}" data-poin="{{ $type->poin }}" @selected((string) old('violation_type_id') === (string) $type->id)>

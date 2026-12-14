@@ -24,22 +24,81 @@ class AchievementController extends Controller
 
         $classes = SchoolClass::orderBy('nama')->get();
         $kelasId = $this->resolveClassId($request, $classes);
+        $keyword = trim((string) $request->query('q', ''));
+        $status = (string) $request->query('status', '');
 
         $students = Student::query()
             ->with(['schoolClass', 'jft', 'job'])
             ->aktif()
+            ->cari($keyword)
             ->when($kelasId === 'none', fn ($query) => $query->whereNull('kelas_id'))
             ->when($kelasId !== 'none' && $kelasId !== 'all', fn ($query) => $query->where('kelas_id', (int) $kelasId))
+            ->when($status !== '', function ($query) use ($status) {
+                $query->where(function ($inner) use ($status) {
+                    $inner->whereHas('job', fn ($job) => $job->where('status', $status));
+
+                    if ($status === JobStatus::BELUM_IKUT->value) {
+                        $inner->orWhereDoesntHave('job');
+                    }
+                });
+            })
             ->orderBy('nama')
             ->get();
 
         return view('academic.achievements.index', [
             'classes' => $classes,
             'kelasId' => $kelasId,
+            'keyword' => $keyword,
+            'status' => $status,
             'students' => $students,
             'jobStatuses' => JobStatus::cases(),
             'jftService' => $jft,
         ]);
+    }
+
+    public function save(Request $request): RedirectResponse
+    {
+        Gate::authorize('staff');
+
+        $data = $request->validate([
+            'student_id' => ['required', 'integer', 'exists:students,id'],
+            'poin' => ['required', 'integer', 'min:0', 'max:250'],
+            'tanggal_ujian' => ['nullable', 'date'],
+            'nomor_registrasi' => ['nullable', 'string', 'max:80'],
+            'status' => ['required', Rule::in(array_column(JobStatus::cases(), 'value'))],
+            'so' => ['nullable', 'string', 'max:120'],
+            'jenis_pekerjaan' => ['nullable', 'string', 'max:120'],
+            'penempatan' => ['nullable', 'string', 'max:120'],
+            'nama_perusahaan' => ['nullable', 'string', 'max:160'],
+            'tanggal_interview' => ['nullable', 'date'],
+        ]);
+
+        $jft = JftAchievement::firstOrNew(['student_id' => $data['student_id']]);
+        $jft->fill([
+            'poin' => $data['poin'],
+            'tanggal_ujian' => $data['tanggal_ujian'] ?? null,
+            'nomor_registrasi' => $data['nomor_registrasi'] ?? null,
+        ]);
+
+        if (! $jft->exists || $jft->isDirty()) {
+            $jft->save();
+        }
+
+        $job = JobAchievement::firstOrNew(['student_id' => $data['student_id']]);
+        $job->fill([
+            'status' => $data['status'],
+            'so' => $data['so'] ?? null,
+            'jenis_pekerjaan' => $data['jenis_pekerjaan'] ?? null,
+            'penempatan' => $data['penempatan'] ?? null,
+            'nama_perusahaan' => $data['nama_perusahaan'] ?? null,
+            'tanggal_interview' => $data['tanggal_interview'] ?? null,
+        ]);
+
+        if (! $job->exists || $job->isDirty()) {
+            $job->save();
+        }
+
+        return back()->with('success', 'Perubahan capaian berhasil disimpan.');
     }
 
     public function upsertJft(Request $request): RedirectResponse
@@ -102,6 +161,10 @@ class AchievementController extends Controller
         $kelasId = (string) $request->input('kelas_id', '');
 
         if ($kelasId === '') {
+            return 'all';
+        }
+
+        if ($kelasId === 'all') {
             return 'all';
         }
 

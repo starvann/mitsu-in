@@ -9,14 +9,15 @@
             <p>Satu baris per siswa. Ekspor CSV memakai data yang sama dengan tabel ini.</p>
         </div>
         <div class="actions">
-            <a class="btn" href="{{ route('academic.reports.class.export', ['kelas_id' => $class?->id, 'bulan' => $month->format('Y-m'), 'period_id' => $period?->id]) }}">Ekspor CSV</a>
+            <a class="btn" href="{{ route('academic.reports.class.export', ['kelas_id' => $kelasId, 'bulan' => $month->format('Y-m'), 'period_id' => $period?->id]) }}">Ekspor CSV</a>
         </div>
     </div>
 
     <form class="filter-bar" method="GET" action="{{ route('academic.reports.class') }}">
         <div class="field">
             <label for="kelas_id">Kelas</label>
-            <select id="kelas_id" name="kelas_id" onchange="this.form.submit()">
+            <select id="kelas_id" name="kelas_id" onchange="this.form.submit()" data-searchable>
+                <option value="all" @selected($kelasId === 'all')>Semua kelas</option>
                 @foreach($classes as $option)
                     <option value="{{ $option->id }}" @selected($class?->id === $option->id)>{{ $option->nama }} ({{ $option->students_count }})</option>
                 @endforeach
@@ -28,7 +29,7 @@
         </div>
         <div class="field">
             <label for="period_id">Periode nilai</label>
-            <select id="period_id" name="period_id">
+            <select id="period_id" name="period_id" data-searchable>
                 @foreach($periods as $option)
                     <option value="{{ $option->id }}" @selected($period?->id === $option->id)>{{ $option->label }}</option>
                 @endforeach
@@ -42,12 +43,12 @@
 
     <section class="panel">
         <div class="panel-head">
-            <h2>{{ $class?->nama ?? 'Belum ada kelas' }} · {{ $month->locale('id')->translatedFormat('F Y') }}</h2>
+            <h2>{{ $class?->nama ?? 'Semua kelas' }} · {{ $month->locale('id')->translatedFormat('F Y') }}</h2>
             <span class="muted">{{ count($rows) }} siswa</span>
         </div>
 
         @if(empty($rows))
-            <p class="empty">Belum ada siswa pada kelas ini.</p>
+            <p class="empty">Belum ada siswa pada pilihan ini.</p>
         @else
             <div class="table-scroll">
                 <table class="data-table">

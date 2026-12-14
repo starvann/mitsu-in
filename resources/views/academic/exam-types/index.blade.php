@@ -58,7 +58,7 @@
                     <div class="form-grid">
                         <div class="field field-wide">
                             <label for="shiken_kelas">Kelas</label>
-                            <select id="shiken_kelas" name="kelas_id" required>
+                            <select id="shiken_kelas" name="kelas_id" required data-searchable>
                                 <option value="">Pilih kelas</option>
                                 @foreach($classes as $class)
                                     <option value="{{ $class->id }}" @selected(old('kategori') === 'shiken' && (string) old('kelas_id') === (string) $class->id)>{{ $class->nama }}</option>
@@ -179,7 +179,7 @@
                                                         @if($examType->kategori?->value === 'shiken')
                                                             <div class="field field-wide">
                                                                 <label>Kelas</label>
-                                                                <select name="kelas_id" required>
+                                                                <select name="kelas_id" required data-searchable>
                                                                     @foreach($classes as $class)
                                                                         <option value="{{ $class->id }}" @selected((int) $examType->kelas_id === $class->id)>{{ $class->nama }}</option>
                                                                     @endforeach
