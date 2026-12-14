@@ -1,4 +1,4 @@
-<div x-data="adminNotifications()" x-init="load()" class="notif-root">
+<div x-data="adminNotifications()" x-init="init()" class="notif-root">
     <button type="button" class="notif-bell" @click="toggle()" :aria-expanded="open" aria-label="Notifikasi">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
             <path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" stroke-linecap="round" stroke-linejoin="round"/>
@@ -55,6 +55,10 @@
             get read() { return this.notifications.filter((n) => n.read_at); },
             get current() { return this.tab === 'unread' ? this.unread : this.read; },
             toggle() { this.open = ! this.open; },
+            init() {
+                this.load();
+                this.poll = setInterval(() => this.load(), 60000);
+            },
             when(iso) {
                 if (! iso) { return ''; }
                 const diff = Math.round((new Date() - new Date(iso)) / 60000);
