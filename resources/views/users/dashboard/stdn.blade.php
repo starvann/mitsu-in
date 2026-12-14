@@ -8,7 +8,7 @@
         <aside class="student-sidebar">
             <div class="sidebar-frame">
                 <div class="sidebar-avatar">
-                    <img id="studentAvatar" src="{{ url('/assets/profiles/'.$user->gambar_profil) }}" alt="Foto {{ $user->nama }}">
+                    <img id="studentAvatar" src="{{ $user->photo_url }}" alt="Foto {{ $user->nama }}">
                 </div>
 
                 <nav class="sidebar-actions" aria-label="Menu siswa">

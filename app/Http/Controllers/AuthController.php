@@ -99,7 +99,7 @@ class AuthController extends Controller
                 $data['status'] = 'accepted';
             }
             if ($req->hasFile('gambar_profil')) {
-                $data['gambar_profil'] = $req->file('gambar_profil')->store('assets/profiles');
+                $data['gambar_profil'] = $req->file('gambar_profil')->store('profiles');
             } else {
                 unset($data['gambar_profil']);
             }
@@ -217,7 +217,7 @@ class AuthController extends Controller
         Session::forget('register2_draft');
         // upload profile picture if exists
         if ($req->hasFile('gambar_profil')) {
-            $baseUserData['gambar_profil'] = $req->file('gambar_profil')->store('assets/profiles');
+            $baseUserData['gambar_profil'] = $req->file('gambar_profil')->store('profiles');
         } else {
             unset($userDetailData['gambar_profil']);
         }

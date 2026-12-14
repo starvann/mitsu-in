@@ -72,11 +72,11 @@
                     </thead>
                     <tbody>
                         @forelse($users as $user)
-                            @php($photo = str_starts_with($user->gambar_profil ?? '', 'assets/') ? $user->gambar_profil : 'assets/profiles/'.($user->gambar_profil ?: 'default.webp'))
+                            @php($photo = $user->photo_url)
                             <tr>
                                 <td>
                                     <div class="user-cell">
-                                        <img src="{{ url($photo) }}" alt="">
+                                        <img src="{{ $photo }}" alt="">
                                         <span>
                                             <strong>{{ $user->nama }}</strong>
                                             <small>{{ $user->role === 'admn' ? 'Admin' : ($user->role === 'refl' ? 'Referrer' : ($user->role === 'sensei' ? 'Sensei' : 'Siswa')) }}</small>

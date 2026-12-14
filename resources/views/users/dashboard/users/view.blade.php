@@ -5,7 +5,6 @@
 
     @php
         $userDetail = $user->userDetail;
-        $photo = str_starts_with($user->gambar_profil ?? '', 'assets/') ? $user->gambar_profil : 'assets/profiles/'.($user->gambar_profil ?: 'default.webp');
         $roleLabel = ['admn' => 'Admin', 'refl' => 'Referrer', 'sensei' => 'Sensei'][$user->role] ?? 'Siswa';
         $isStudent = $user->role === 'stdn';
     @endphp
@@ -14,7 +13,7 @@
         <aside class="profile-sidebar">
             <div class="profile-sidebar-card">
                 <div class="profile-photo">
-                    <img id="studentAvatar" src="{{ url($photo) }}" alt="Foto {{ $user->nama }}">
+                    <img id="studentAvatar" src="{{ $user->photo_url }}" alt="Foto {{ $user->nama }}">
                 </div>
                 <div class="profile-side-name">{{ $user->nama }}</div>
                 <nav class="profile-side-nav">

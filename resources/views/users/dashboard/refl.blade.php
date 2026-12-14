@@ -86,8 +86,8 @@
                             <tr>
                                 <td>
                                     <div class="ref-cell">
-                                        @php($photo = str_starts_with($ref->gambar_profil ?? '', 'assets/') ? $ref->gambar_profil : 'assets/profiles/'.($ref->gambar_profil ?: 'default.webp'))
-                                        <img src="{{ url($photo) }}" alt="">
+                                        @php($photo = $ref->photo_url)
+                                        <img src="{{ $photo }}" alt="">
                                         <strong>{{ $ref->nama }}</strong>
                                     </div>
                                 </td>

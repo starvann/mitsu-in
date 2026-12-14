@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Storage;
 
 class User extends Authenticatable
 {
@@ -55,6 +56,25 @@ class User extends Authenticatable
     public function umur(): Attribute
     {
         return Attribute::make(get: fn () => $this->tanggal_lahir?->age);
+    }
+
+    /**
+     * Path foto profil relatif ke disk "public" (public/storage).
+     * Menormalkan nilai lama yang menyimpan prefix "assets/", dan jatuh ke
+     * default.webp kalau file tidak ada.
+     */
+    public function photoPath(): string
+    {
+        $path = ltrim((string) preg_replace('#^assets/#', '', (string) $this->gambar_profil), '/');
+
+        return $path !== '' && Storage::disk('public')->exists($path)
+            ? $path
+            : 'profiles/default.webp';
+    }
+
+    public function getPhotoUrlAttribute(): string
+    {
+        return Storage::disk('public')->url($this->photoPath());
     }
 
     protected function casts(): array

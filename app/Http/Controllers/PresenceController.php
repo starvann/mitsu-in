@@ -88,7 +88,7 @@ class PresenceController extends Controller
             'doc_xtra' => 'required|file|max:4096|mimetypes:image/png,image/jpeg,image/webp',
         ]);
         $data['user_id'] = Auth::user()->id;
-        $data['doc_xtra'] = $req->file('doc_xtra')->store('assets/presence_docs');
+        $data['doc_xtra'] = $req->file('doc_xtra')->store('presence_docs');
         Presence::create($data);
 
         return redirect('/dashboard')->with('success', 'Berhasil presensi');

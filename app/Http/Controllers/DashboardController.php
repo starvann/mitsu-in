@@ -201,15 +201,16 @@ class DashboardController extends Controller
         $files = $user->presences()->pluck('doc_xtra');
         foreach ($files as $file) {
             if ($file) {
-                Storage::delete($file);
+                Storage::disk('public')->delete(preg_replace('#^assets/#', '', $file));
             }
         }
         if ($user->paymentProof) {
-            Storage::delete($user->paymentProof->file);
+            Storage::disk('public')->delete(preg_replace('#^assets/#', '', $user->paymentProof->file));
         }
+        $photo = $user->photoPath();
         $user->delete();
-        if ($user->gambar_profil != 'assets/profiles/default.webp') {
-            Storage::delete($user->gambar_profil);
+        if ($photo !== 'profiles/default.webp') {
+            Storage::disk('public')->delete($photo);
         }
 
         return redirect('/dashboard/students')->with('success', 'User telah dihapus.');
@@ -317,9 +318,10 @@ class DashboardController extends Controller
         }
         // upload profile picture if exists
         if ($req->hasFile('gambar_profil')) {
-            $baseUserData['gambar_profil'] = $req->file('gambar_profil')->store('assets/profiles');
-            if ($user->gambar_profil != 'assets/profiles/default.webp') {
-                Storage::delete($user->gambar_profil);
+            $baseUserData['gambar_profil'] = $req->file('gambar_profil')->store('profiles');
+            $oldPhoto = $user->photoPath();
+            if ($oldPhoto !== 'profiles/default.webp') {
+                Storage::disk('public')->delete($oldPhoto);
             }
         } else {
             unset($baseUserData['gambar_profil']);
@@ -396,11 +398,11 @@ class DashboardController extends Controller
         $data = $req->validate([
             'file' => 'required|file|image|max:2048',
         ]);
-        $data['file'] = $req->file('file')->store('assets/payment_proofs');
+        $data['file'] = $req->file('file')->store('payment_proofs');
         $user = User::find(Auth::id());
         $proof = PaymentProof::where('user_id', $user->id)->first();
         if ($proof) {
-            Storage::delete($proof->file);
+            Storage::disk('public')->delete(preg_replace('#^assets/#', '', $proof->file));
             $proof->update($data);
         } else {
             $proof = $user->paymentProof()->create($data);

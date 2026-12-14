@@ -42,7 +42,7 @@
                 <div class="panel-head">
                     <h2>Dokumen Tambahan</h2>
                 </div>
-                <img class="payment-proof-img" src="{{ url($presence->doc_xtra) }}" alt="Dokumen tambahan">
+                <img class="payment-proof-img" src="{{ $presence->doc_url }}" alt="Dokumen tambahan">
             </section>
         @endif
     </div>

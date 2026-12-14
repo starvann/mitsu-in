@@ -25,7 +25,7 @@
   <div class="top-section">
     <div class="cover" style="background-image: url('{{ url('assets/img/cover-japan.jpg') }}')">
       <div class="avatar-wrapper">
-        <img id="studentAvatar" src="{{ url("/assets/profiles/".$user->gambar_profil) }}" />
+        <img id="studentAvatar" src="{{ $user->photo_url }}" />
       </div>
     </div>
     <div class="header-block">
@@ -46,7 +46,7 @@
     <label>
       Bukti Pembayaran (gambar)
       <input type="file" name="file" id="inputImg" accept="image/png,image/jpeg,image/webp" required>
-      <img @if(auth()->user()->paymentProof) src="{{ url(auth()->user()->paymentProof->file) }}" @endif alt="Preview" style="width: 100%; height: 100%; display: none; object-fit: cover;" id="prevImg">
+      <img @if(auth()->user()->paymentProof) src="{{ auth()->user()->paymentProof->file_url }}" @endif alt="Preview" style="width: 100%; height: 100%; display: none; object-fit: cover;" id="prevImg">
     </label>
     <button type="submit">Update</button>
     <p class="status-info">

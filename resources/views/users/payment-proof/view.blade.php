@@ -40,7 +40,7 @@
                 <h2>Bukti Pembayaran</h2>
             </div>
             @if($user->paymentProof)
-                <img class="payment-proof-img" src="{{ url($user->paymentProof->file) }}" alt="Bukti pembayaran">
+                <img class="payment-proof-img" src="{{ $user->paymentProof->file_url }}" alt="Bukti pembayaran">
             @else
                 <p class="empty">Belum mengirimkan bukti pembayaran.</p>
             @endif

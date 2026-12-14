@@ -6,7 +6,6 @@
 
     @php
         $userDetail = $user->userDetail;
-        $photo = str_starts_with($user->gambar_profil ?? '', 'assets/') ? $user->gambar_profil : 'assets/profiles/'.($user->gambar_profil ?: 'default.webp');
         $edu = old('pendidikan', $userDetail?->pendidikan ?? []);
         $exp = old('pengalaman', $userDetail?->pengalaman ?? []);
         $fam = old('struktur_keluarga', $userDetail?->struktur_keluarga ?? []);
@@ -22,7 +21,7 @@
         <aside class="profile-sidebar">
             <div class="profile-sidebar-card">
                 <div class="profile-photo">
-                    <img src="{{ url($photo) }}" alt="Foto {{ $user->nama }}">
+                    <img src="{{ $user->photo_url }}" alt="Foto {{ $user->nama }}">
                 </div>
                 <div class="profile-side-name">{{ $user->nama }}</div>
                 <nav class="profile-side-nav">
