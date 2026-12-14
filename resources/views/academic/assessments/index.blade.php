@@ -101,7 +101,7 @@
                                     <tr>
                                         <td class="sticky-col">
                                             <a href="{{ route('academic.students.show', $student) }}">{{ $student->nama }}</a>
-                                            <br><span class="muted">{{ $student->nis }}</span>
+                                            <br><span class="muted nis">{{ $student->nis }}</span>
                                         </td>
                                         @for($bab = 1; $bab <= 50; $bab++)
                                             <td class="num-col">
@@ -185,7 +185,7 @@
                                     <tr>
                                         <td class="sticky-col">
                                             <a href="{{ route('academic.students.show', $student) }}">{{ $student->nama }}</a>
-                                            <br><span class="muted">{{ $student->nis }}</span>
+                                            <br><span class="muted nis">{{ $student->nis }}</span>
                                         </td>
                                         @foreach($examTypes as $examType)
                                             @for($attempt = 0; $attempt <= $examType->max_remedial; $attempt++)

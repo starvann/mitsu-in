@@ -188,7 +188,7 @@
                                 <article class="drilldown-student">
                                     <div class="drilldown-init" x-text="student.nama.split(' ').map(word => word[0]).slice(0, 2).join('')"></div>
                                     <strong x-text="student.nama"></strong>
-                                    <span x-text="student.nis + ' · ' + student.kelas"></span>
+                                    <span><span class="nis" x-text="student.nis"></span><span x-text="' · ' + student.kelas"></span></span>
                                     <span x-text="student.gender + ' · ' + student.status"></span>
                                     <span x-text="'Rata-rata ujian: ' + (student.rata2 ?? '—')"></span>
                                     <span x-text="'JFT: ' + (student.jft ?? '0') + ' (' + student.jftLabel + ')'"></span>

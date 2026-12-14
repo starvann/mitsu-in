@@ -68,7 +68,7 @@
                 <tbody>
                     @forelse($students as $student)
                         <tr>
-                            <td class="nowrap">{{ $student->nis }}</td>
+                            <td class="nowrap nis">{{ $student->nis }}</td>
                             <td>
                                 @if($student->trashed())
                                     {{ $student->nama }}
@@ -147,13 +147,15 @@
                         <span class="report-eyebrow">Detail siswa</span>
                         <h2 x-text="summary?.student?.nama || student?.nama"></h2>
                         <p>
-                            <span x-text="summary?.student?.nis || student?.nis"></span>
+                            <span class="nis" x-text="summary?.student?.nis || student?.nis"></span>
                             · <span x-text="summary?.student?.kelas || student?.kelas"></span>
-                            · <span x-text="summary?.student?.status || student?.status || '—'"></span>
                         </p>
                     </div>
                 </div>
-                <button class="ui-modal-close" type="button" @click="close()" aria-label="Tutup">&times;</button>
+                <div class="ui-modal-head-tail">
+                    <span class="job-status-pill" x-text="summary?.job?.status || student?.job || 'Belum Ikut'"></span>
+                    <button class="ui-modal-close" type="button" @click="close()" aria-label="Tutup">&times;</button>
+                </div>
             </div>
 
             <div class="ui-modal-body">
@@ -178,13 +180,10 @@
                                 <span>JFT</span>
                                 <strong x-text="summary.jft.poin === null ? '—' : number(summary.jft.poin)"></strong>
                             </div>
-                            <div>
-                                <span>Status job</span>
-                                <strong class="is-text" x-text="summary.job.status"></strong>
-                            </div>
                         </div>
 
                         <div class="identity-grid modal-identity">
+                            <div><dt>Status siswa</dt><dd x-text="summary.student.status || '—'"></dd></div>
                             <div><dt>Jenis kelamin</dt><dd x-text="summary.student.gender || '—'"></dd></div>
                             <div><dt>Tempat, tanggal lahir</dt><dd x-text="summary.student.ttl || '—'"></dd></div>
                             <div><dt>No HP</dt><dd x-text="summary.student.no_hp || '—'"></dd></div>

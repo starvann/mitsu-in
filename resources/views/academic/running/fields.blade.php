@@ -7,7 +7,7 @@
         <select name="student_id" required>
             <option value="">—</option>
             @foreach($students as $student)
-                <option value="{{ $student->id }}" @selected((string) old('student_id', $session?->student_id) === (string) $student->id)>
+                <option class="nis" value="{{ $student->id }}" @selected((string) old('student_id', $session?->student_id) === (string) $student->id)>
                     {{ $student->nama }} ({{ $student->nis }}) — {{ $student->namaKelas() }}
                 </option>
             @endforeach

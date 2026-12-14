@@ -13,20 +13,23 @@
                 </p>
             </div>
             <div class="report-meta">
-                <span>Dicetak {{ now()->locale('id')->translatedFormat('j F Y') }}</span>
                 @if($data['student']->status)
-                    <span class="badge badge-ok">{{ $data['student']->status->label() }}</span>
+                    <span class="badge badge-ok report-status-badge">{{ $data['student']->status->label() }}</span>
                 @endif
             </div>
         </header>
 
         <section class="report-section identity-grid">
             <div><dt>Nama</dt><dd>{{ $data['student']->nama }}</dd></div>
-            <div><dt>NIS</dt><dd>{{ $data['student']->nis }}</dd></div>
+            <div><dt>NIS</dt><dd class="nis">{{ $data['student']->nis }}</dd></div>
             <div><dt>Kelas</dt><dd>{{ $data['student']->namaKelas() }}</dd></div>
             <div><dt>Jenis kelamin</dt><dd>{{ $data['student']->jenis_kelamin?->label() ?? '—' }}</dd></div>
             <div><dt>Status siswa</dt><dd>{{ $data['student']->status?->label() ?? '—' }}</dd></div>
+            <div><dt>No HP</dt><dd class="nis">{{ $data['student']->no_hp ?: '—' }}</dd></div>
+            <div><dt>Tempat, tanggal lahir</dt><dd>{{ $data['student']->ttl ?: '—' }}</dd></div>
+            <div><dt>Sekolah asal</dt><dd>{{ $data['student']->sekolah_asal ?: '—' }}</dd></div>
             <div><dt>Tanggal masuk</dt><dd>{{ $data['student']->tanggal_masuk?->format('d/m/Y') ?? '—' }}</dd></div>
+            <div class="identity-wide"><dt>Alamat domisili</dt><dd>{{ $data['student']->alamat ?: '—' }}</dd></div>
         </section>
 
         @if(! empty($data['warnings']))
@@ -113,7 +116,6 @@
                 <h2>Job</h2>
                 <table class="report-table">
                     <tbody>
-                        <tr><th>Status</th><td><span class="badge {{ $data['job']?->status?->value === 'Lolos Job' ? 'badge-ok' : 'badge-warn' }}">{{ $data['job']?->status?->label() ?? 'Belum Ikut' }}</span></td></tr>
                         <tr><th>SO</th><td>{{ $data['job']?->so ?: '—' }}</td></tr>
                         <tr><th>Jenis pekerjaan</th><td>{{ $data['job']?->jenis_pekerjaan ?: '—' }}</td></tr>
                         <tr><th>Penempatan</th><td>{{ $data['job']?->penempatan ?: '—' }}</td></tr>
@@ -123,6 +125,8 @@
                 </table>
             </section>
         </div>
+
+        <p class="report-print-date">Banyuputih, {{ now()->locale('id')->translatedFormat('j F Y') }}</p>
 
         <footer class="report-footer">
             <div>

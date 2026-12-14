@@ -101,7 +101,7 @@
                         @forelse(array_slice($preview['rows'], 0, 25) as $row)
                             <tr>
                                 <td>{{ $row['baris'] }}</td>
-                                <td>{{ $row['nis'] }}</td>
+                                <td class="nis">{{ $row['nis'] }}</td>
                                 <td>{{ $row['nama'] }}</td>
                                 <td>{{ $row['kelas'] ?: '—' }}</td>
                                 <td>{{ $row['status'] ?: '—' }}</td>

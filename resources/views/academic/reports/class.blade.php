@@ -70,7 +70,7 @@
                     <tbody>
                         @foreach($rows as $row)
                             <tr>
-                                <td>{{ $row['nis'] }}</td>
+                                <td class="nis">{{ $row['nis'] }}</td>
                                 <td>{{ $row['nama'] }}</td>
                                 <td>{{ $row['status'] }}</td>
                                 <td class="num-col">{{ $row['ujikom'] !== null ? number_format($row['ujikom'], 2, ',', '.') : '—' }}</td>

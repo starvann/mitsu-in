@@ -92,6 +92,14 @@
     .ui-modal-foot {
         flex-direction: column;
     }
+
+    .ui-modal-head--student {
+        flex-wrap: wrap;
+    }
+
+    .ui-modal-head-tail {
+        margin-left: auto;
+    }
 }
 
 .ui-btn:focus-visible,
@@ -370,6 +378,36 @@
     display: flex;
     align-items: center;
     gap: 14px;
+    min-width: 0;
+}
+
+.ui-modal-head-tail {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex: 0 0 auto;
+}
+
+.job-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 16px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, .35);
+    background: rgba(255, 255, 255, .14);
+    color: #fff;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: .01em;
+    white-space: nowrap;
+}
+
+@media (max-width: 560px) {
+    .job-status-pill {
+        font-size: 13px;
+        padding: 5px 12px;
+    }
 }
 
 .ui-modal-avatar {
@@ -2247,6 +2285,12 @@ body.academic-app {
     font-size: 12px;
     color: var(--muted);
     margin: 6px 0 0;
+}
+
+.nis {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: .01em;
 }
 
 .identity-grid {

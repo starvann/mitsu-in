@@ -2,7 +2,7 @@
     <div class="page-head">
         <div>
             <h1>{{ $student->nama }}</h1>
-            <p>{{ $student->nis }} · {{ $student->namaKelas() }}</p>
+            <p><span class="nis">{{ $student->nis }}</span> · {{ $student->namaKelas() }}</p>
         </div>
         <div class="actions">
             <a class="btn btn-secondary" href="{{ route('academic.students.index') }}">Daftar Siswa</a>
@@ -41,7 +41,7 @@
             </div>
 
             <dl class="identity-grid">
-                <div><dt>NIS</dt><dd>{{ $student->nis }}</dd></div>
+                <div><dt>NIS</dt><dd class="nis">{{ $student->nis }}</dd></div>
                 <div><dt>Nama</dt><dd>{{ $student->nama }}</dd></div>
                 <div><dt>Jenis kelamin</dt><dd>{{ $student->jenis_kelamin?->label() ?? '—' }}</dd></div>
                 <div><dt>Kelas</dt><dd>{{ $student->namaKelas() }}</dd></div>

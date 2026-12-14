@@ -55,7 +55,7 @@
                             <tr>
                                 <td>
                                     <a href="{{ route('academic.students.show', $student) }}">{{ $student->nama }}</a>
-                                    <br><span class="muted">{{ $student->nis }}</span>
+                                    <br><span class="muted nis">{{ $student->nis }}</span>
                                 </td>
                                 <td>
                                     <select name="status" form="attendance-{{ $student->id }}" required>

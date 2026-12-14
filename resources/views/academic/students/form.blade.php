@@ -25,7 +25,7 @@
             <div class="form-grid">
                 <div class="field">
                     <label for="nis">NIS</label>
-                    <input id="nis" name="nis" type="text" value="{{ old('nis', $student->nis) }}" required>
+                    <input id="nis" class="nis" name="nis" type="text" value="{{ old('nis', $student->nis) }}" required>
                 </div>
                 <div class="field">
                     <label for="nama">Nama lengkap</label>
