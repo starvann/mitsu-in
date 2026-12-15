@@ -8,20 +8,21 @@
     </div>
 
     <section class="panel">
-        <div class="panel-head">
-            <h2>Auto-alpha</h2>
-            <span class="badge {{ $autoAlpha['enabled'] ? 'badge-ok' : 'badge-muted' }}">
-                {{ $autoAlpha['enabled'] ? 'Aktif' : 'Nonaktif' }}
-            </span>
-        </div>
-
+        
         <form method="POST" action="{{ route('academic.settings.attendance.update') }}">
             @csrf
-            <label class="switch">
-                <input type="checkbox" name="enabled" value="1" role="switch" @checked($autoAlpha['enabled'])>
-                <span class="switch-track" aria-hidden="true"></span>
-                <span>Tandai alpha otomatis siswa aktif yang belum punya catatan presensi</span>
-            </label>
+            <div class="panel-head">
+                <div class="rows">
+                    <label class="switch">
+                        <input type="checkbox" name="enabled" value="1" role="switch" @checked($autoAlpha['enabled']) onchange="this.form.submit()">
+                        <span class="switch-track" aria-hidden="true"></span>
+                    </label>
+                    <h2>Auto-alpha</h2>
+                </div>
+                <span class="badge {{ $autoAlpha['enabled'] ? 'badge-ok' : 'badge-muted' }}">
+                    {{ $autoAlpha['enabled'] ? 'Aktif' : 'Nonaktif' }}
+                </span>
+            </div>
 
             <div class="form-grid compact-grid">
                 <div class="field">

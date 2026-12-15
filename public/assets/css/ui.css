@@ -4341,6 +4341,11 @@ details.row-editor > div {
     gap: 4px;
 }
 
+.rows {
+    display: flex;
+    gap: 8px;
+}
+
 /* Sidebar siswa/profil penuh tinggi viewport di desktop. */
 @media (min-width: 901px) {
     .student-sidebar {
