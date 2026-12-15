@@ -30,16 +30,23 @@ class AttendanceSettingsController extends Controller
         return back()->with('success', 'Pengaturan auto-alpha disimpan.');
     }
 
-    public function dryRun(AutoAlphaService $autoAlpha): RedirectResponse
+    public function dryRun(AttendanceSettingsService $settings, AutoAlphaService $autoAlpha): RedirectResponse
     {
         Gate::authorize('admin');
 
-        $result = $autoAlpha->run(today()->subDay(), true);
+        $time = $settings->settings()['auto_alpha']['time'];
+        $now = now();
+        $due = $now->format('H:i') >= $time;
+
+        $target = $due ? today() : today()->subDay();
+        $label = $due ? "hari ini (jadwal {$time} sudah lewat)" : "kemarin (jadwal {$time} belum lewat)";
+
+        $result = $autoAlpha->run($target, true);
 
         if (! $result['processed']) {
-            return back()->withErrors(['auto_alpha' => 'Kemarin bukan hari kerja, tidak ada yang perlu diproses.']);
+            return back()->withErrors(['auto_alpha' => "Tidak ada yang perlu diproses: {$label} bukan hari kerja."]);
         }
 
-        return back()->with('success', "Dry-run kemarin: {$result['created']} calon baris alpha, {$result['skipped']} sudah punya catatan.");
+        return back()->with('success', "Dry-run {$label}: {$result['created']} calon baris alpha, {$result['skipped']} sudah punya catatan.");
     }
 }

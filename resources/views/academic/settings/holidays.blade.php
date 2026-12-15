@@ -17,8 +17,9 @@
 
         <form method="POST" action="{{ route('academic.settings.attendance.update') }}">
             @csrf
-            <label class="settings-check">
-                <input type="checkbox" name="enabled" value="1" @checked($autoAlpha['enabled'])>
+            <label class="switch">
+                <input type="checkbox" name="enabled" value="1" role="switch" @checked($autoAlpha['enabled'])>
+                <span class="switch-track" aria-hidden="true"></span>
                 <span>Tandai alpha otomatis siswa aktif yang belum punya catatan presensi</span>
             </label>
 
@@ -42,16 +43,13 @@
 
             <div class="form-actions">
                 <button class="btn" type="submit">Simpan Pengaturan</button>
+                <button class="btn btn-secondary" type="submit"
+                        formaction="{{ route('academic.settings.attendance.dry-run') }}">Dry-run</button>
             </div>
         </form>
 
-        <form method="POST" action="{{ route('academic.settings.attendance.dry-run') }}" class="inline-form">
-            @csrf
-            <button class="btn btn-secondary btn-small" type="submit">Dry-run kemarin</button>
-        </form>
-
         <p class="helper-text">
-            Auto-alpha hanya memproses hari kerja yang sudah lewat (maksimal kemarin), melewati hari libur, dan tidak pernah menimpa catatan manual, pengajuan siswa, atau scan QR.
+            Auto-alpha hanya memproses hari kerja yang sudah lewat, melewati hari libur, dan tidak pernah menimpa catatan manual, pengajuan siswa, atau scan QR. Dry-run menyimulasikan hari ini bila jam jadwal sudah lewat, atau kemarin bila belum.
             @if($autoAlpha['last_run'])
                 Terakhir jalan {{ \Carbon\Carbon::parse($autoAlpha['last_run'])->locale('id')->translatedFormat('d F Y') }}.
             @else
@@ -62,7 +60,7 @@
 
     <section class="panel">
         <div class="panel-head">
-            <h2>Data {{ $year }}</h2>
+            <h2>Data Libur Nasional ({{ $year }})</h2>
             <form method="POST" action="{{ route('academic.settings.holidays.sync') }}">
                 @csrf
                 <input type="hidden" name="year" value="{{ $year }}">
@@ -70,9 +68,10 @@
             </form>
         </div>
 
-        <div class="form-actions" style="justify-content:flex-start;gap:8px;padding-top:0;border-top:0;margin-top:0">
+        <div class="tab-bar">
             @foreach($years as $option)
-                <a class="btn btn-secondary btn-small" href="{{ route('academic.settings.holidays', ['year' => $option]) }}">{{ $option }}</a>
+                <a class="tab {{ (int) $option === (int) $year ? 'active' : '' }}"
+                   href="{{ route('academic.settings.holidays', ['year' => $option]) }}">{{ $option }}</a>
             @endforeach
         </div>
 

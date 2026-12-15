@@ -6,6 +6,7 @@ use App\Models\Holiday;
 use App\Models\User;
 use App\Services\Academic\AttendanceSettingsService;
 use App\Services\Academic\HolidayService;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
@@ -98,6 +99,26 @@ class HolidaySyncTest extends TestCase
         $this->actingAs($admin)
             ->post('/academic/settings/attendance/dry-run')
             ->assertRedirect();
+    }
+
+    public function test_dry_run_targets_today_or_yesterday_by_schedule_time(): void
+    {
+        $admin = User::factory()->create(['role' => 'admn', 'status' => 'accepted']);
+        app(AttendanceSettingsService::class)->updateAutoAlpha([
+            'enabled' => true,
+            'time' => '06:00',
+            'days' => [1, 2, 3, 4, 5, 6, 7],
+        ]);
+
+        $this->travelTo(Carbon::parse('2026-12-15 05:00:00'));
+        $this->actingAs($admin)->post('/academic/settings/attendance/dry-run')
+            ->assertRedirect()
+            ->assertSessionHas('success', fn (string $message): bool => str_contains($message, 'kemarin'));
+
+        $this->travelTo(Carbon::parse('2026-12-15 07:00:00'));
+        $this->actingAs($admin)->post('/academic/settings/attendance/dry-run')
+            ->assertRedirect()
+            ->assertSessionHas('success', fn (string $message): bool => str_contains($message, 'hari ini'));
     }
 
     public function test_command_reports_failure_without_crashing(): void
