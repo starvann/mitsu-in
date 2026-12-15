@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Services\Academic\AttendanceAuditService;
 use App\Services\Academic\AttendanceSettingsService;
 use App\Services\Academic\AutoAlphaService;
 use Carbon\Carbon;
@@ -18,7 +19,7 @@ class AutoAlpha extends Command
 
     protected $description = 'Tandai alpha siswa aktif yang belum punya catatan presensi pada hari kerja yang sudah lewat.';
 
-    public function handle(AutoAlphaService $autoAlpha, AttendanceSettingsService $settings): int
+    public function handle(AutoAlphaService $autoAlpha, AttendanceSettingsService $settings, AttendanceAuditService $audit): int
     {
         if (! $this->option('force') && ! $settings->autoAlphaEnabled()) {
             $this->warn('Auto-alpha sedang nonaktif. Aktifkan lewat Pengaturan Presensi atau jalankan dengan --force.');
@@ -53,6 +54,10 @@ class AutoAlpha extends Command
 
         if (! $dryRun) {
             $settings->markRun(now());
+
+            if ($totalCreated > 0) {
+                $audit->log(null, 'auto', null, null, null, null, "Auto-alpha: {$totalCreated} baris", null);
+            }
         }
 
         $this->info(($dryRun ? 'Dry-run selesai: ' : 'Selesai: ')."{$totalCreated} baris alpha.");

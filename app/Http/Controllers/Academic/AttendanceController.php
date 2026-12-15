@@ -10,6 +10,7 @@ use App\Models\SchoolClass;
 use App\Models\Student;
 use App\Models\StudentAttendance;
 use App\Models\ViolationType;
+use App\Services\Academic\AttendanceAuditService;
 use App\Services\Academic\AttendanceRecapService;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
@@ -60,7 +61,7 @@ class AttendanceController extends Controller
         ]);
     }
 
-    public function upsert(Request $request): RedirectResponse
+    public function upsert(Request $request, AttendanceAuditService $audit): RedirectResponse
     {
         Gate::authorize('staff');
 
@@ -70,6 +71,11 @@ class AttendanceController extends Controller
             'status' => ['required', Rule::in(array_column(AttendanceStatus::cases(), 'value'))],
             'catatan' => ['nullable', 'string', 'max:384'],
         ]);
+
+        $existing = StudentAttendance::query()
+            ->where('student_id', $data['student_id'])
+            ->whereDate('tanggal', $data['tanggal'])
+            ->first();
 
         StudentAttendance::updateOrCreate(
             [
@@ -84,12 +90,34 @@ class AttendanceController extends Controller
             ],
         );
 
+        $audit->log(
+            Student::find($data['student_id']),
+            'harian',
+            Carbon::parse($data['tanggal']),
+            null,
+            $existing?->status?->value,
+            $data['status'],
+            'Upsert harian oleh staf',
+            auth()->id(),
+        );
+
         return back()->with('success', 'Presensi harian berhasil disimpan.');
     }
 
-    public function destroy(StudentAttendance $attendance): RedirectResponse
+    public function destroy(StudentAttendance $attendance, AttendanceAuditService $audit): RedirectResponse
     {
         Gate::authorize('admin');
+
+        $audit->log(
+            $attendance->student,
+            'harian',
+            $attendance->tanggal,
+            null,
+            $attendance->status?->value,
+            null,
+            'Hapus presensi harian',
+            auth()->id(),
+        );
 
         $attendance->delete();
 
@@ -126,7 +154,7 @@ class AttendanceController extends Controller
         ]);
     }
 
-    public function saveMonthly(Request $request, AttendanceRecapService $recap): RedirectResponse
+    public function saveMonthly(Request $request, AttendanceRecapService $recap, AttendanceAuditService $audit): RedirectResponse
     {
         Gate::authorize('admin');
 
@@ -151,10 +179,21 @@ class AttendanceController extends Controller
 
         $recap->saveManual($student, $month, $data, auth()->id());
 
+        $audit->log(
+            $student,
+            'bulanan',
+            null,
+            $month,
+            null,
+            "hadir={$data['hadir']}, sakit={$data['sakit']}, izin={$data['izin']}, darurat={$data['darurat']}, alpha={$data['alpha']}",
+            'Ubah rekap manual',
+            auth()->id(),
+        );
+
         return back()->with('success', 'Rekap bulanan disimpan sebagai manual.');
     }
 
-    public function snapshot(Request $request, AttendanceRecapService $recap): RedirectResponse
+    public function snapshot(Request $request, AttendanceRecapService $recap, AttendanceAuditService $audit): RedirectResponse
     {
         Gate::authorize('admin');
 
@@ -164,13 +203,16 @@ class AttendanceController extends Controller
         ]);
 
         $student = Student::findOrFail($data['student_id']);
+        $month = $recap->monthFrom($data['bulan']);
 
-        $recap->snapshot($student, $recap->monthFrom($data['bulan']), auth()->id());
+        $recap->snapshot($student, $month, auth()->id());
+
+        $audit->log($student, 'mode', null, $month, 'otomatis', 'manual', 'Jadikan manual', auth()->id());
 
         return back()->with('success', 'Rekap otomatis disalin menjadi manual.');
     }
 
-    public function restore(Request $request, AttendanceRecapService $recap): RedirectResponse
+    public function restore(Request $request, AttendanceRecapService $recap, AttendanceAuditService $audit): RedirectResponse
     {
         Gate::authorize('admin');
 
@@ -180,8 +222,11 @@ class AttendanceController extends Controller
         ]);
 
         $student = Student::findOrFail($data['student_id']);
+        $month = $recap->monthFrom($data['bulan']);
 
-        $recap->restoreAuto($student, $recap->monthFrom($data['bulan']));
+        $recap->restoreAuto($student, $month);
+
+        $audit->log($student, 'mode', null, $month, 'manual', 'otomatis', 'Kembalikan otomatis', auth()->id());
 
         return back()->with('success', 'Rekap manual dihapus. Rekap otomatis dipakai kembali.');
     }
