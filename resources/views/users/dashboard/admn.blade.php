@@ -11,7 +11,7 @@
             <div>
                 <span class="eyebrow">Panel Admin</span>
                 <h1>Halo, {{ auth()->user()->nama }}</h1>
-                <p>Kelola data siswa, referral, grup, ujian, dan modul akademik dari satu tempat.</p>
+                <p>Kelola data siswa, referral, dan modul akademik dari satu tempat.</p>
             </div>
             <div class="actions">
                 @include('users.dashboard.partials.notifications')

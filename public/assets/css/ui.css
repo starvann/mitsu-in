@@ -4170,26 +4170,37 @@ details.row-editor > div {
     word-break: break-word;
 }
 
-/* Presensi siswa: grid hari per bulan. */
-.presence-month {
-    margin-bottom: 20px;
+/* Presensi siswa: kalender ringkas, 12 bulan per tahun. */
+.presence-calendars {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 14px;
+}
+
+.presence-month-card {
+    background: #fff;
+    border: 1px solid var(--cream-line);
+    border-radius: var(--radius-md);
+    padding: 12px 13px 13px;
 }
 
 .presence-month h2 {
-    margin: 0 0 10px;
-    font-size: 16px;
+    margin: 0 0 8px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--ink);
 }
 
 .presence-grid-head {
     display: grid;
     grid-template-columns: repeat(7, minmax(0, 1fr));
-    gap: 6px;
-    margin-bottom: 6px;
+    gap: 3px;
+    margin-bottom: 3px;
 }
 
 .presence-grid-head span {
     text-align: center;
-    font-size: 11px;
+    font-size: 9.5px;
     font-weight: 600;
     color: var(--muted);
     text-transform: uppercase;
@@ -4198,21 +4209,21 @@ details.row-editor > div {
 .presence-grid {
     display: grid;
     grid-template-columns: repeat(7, minmax(0, 1fr));
-    gap: 6px;
+    gap: 3px;
 }
 
 .presence-cell {
     display: grid;
     place-items: center;
     width: 100%;
-    min-height: 40px;
-    padding: 6px 0;
+    min-height: 26px;
+    padding: 0;
     border: 0;
-    border-radius: 10px;
+    border-radius: 6px;
     background: var(--cream-soft);
     color: var(--muted);
     font-family: inherit;
-    font-size: 13px;
+    font-size: 10.5px;
     font-weight: 700;
 }
 
@@ -4221,7 +4232,7 @@ details.row-editor > div {
 }
 
 .presence-cell.is-empty {
-    color: #ccc6d2;
+    color: #d3ced9;
     cursor: default;
 }
 
@@ -4328,4 +4339,25 @@ details.row-editor > div {
     flex-direction: row;
     align-items: center;
     gap: 4px;
+}
+
+/* Sidebar siswa/profil penuh tinggi viewport di desktop. */
+@media (min-width: 901px) {
+    .student-sidebar {
+        position: sticky;
+        top: 0;
+        align-self: start;
+        height: 100vh;
+        height: 100dvh;
+    }
+
+    .profile-sidebar {
+        top: 0;
+        height: 100vh;
+        height: 100dvh;
+    }
+
+    .profile-sidebar-card {
+        height: 100%;
+    }
 }

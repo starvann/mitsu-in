@@ -45,7 +45,6 @@
                 <button type="button" class="academic-icon-action" onclick="document.getElementById('branding-dialog').showModal()" aria-label="Edit branding" title="Edit branding"><img src="{{ url('assets/icons/key-round.svg') }}" alt=""></button>
                 <a class="academic-icon-action" href="{{ route('academic.settings.backup.export') }}" aria-label="Ekspor backup Mitsu-in" title="Ekspor backup Mitsu-in"><img src="{{ url('assets/icons/download.svg') }}" alt=""></a>
             @endcan
-            <span class="academic-profile">{{ auth()->user()?->nama ?? 'Pengguna' }}</span>
             <a class="academic-back" href="{{ url('dashboard') }}">Kembali</a>
         </div>
     </div>
