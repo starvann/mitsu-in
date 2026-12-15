@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Http\Controllers\PresenceController;
+use App\Models\Holiday;
 use App\Models\MonthlyAttendance;
 use App\Models\SchoolClass;
 use App\Models\Student;
@@ -123,48 +124,89 @@ class AttendanceTest extends TestCase
         ]);
     }
 
-    public function test_auto_alpha_only_fills_workdays_for_linked_active_students(): void
+    public function test_auto_alpha_marks_all_active_students_for_yesterday(): void
     {
-        $this->travelTo(Carbon::parse('2026-12-07 10:00:00'));
+        $this->travelTo(Carbon::parse('2026-12-08 10:00:00'));
 
         $user = User::factory()->create([
             'role' => 'stdn',
             'status' => 'accepted',
             'created_at' => now()->subDays(30),
         ]);
-        $student = Student::factory()->create([
+        $linked = Student::factory()->create([
             'user_id' => $user->id,
             'created_at' => now()->subDays(30),
         ]);
         $unlinked = Student::factory()->create([
             'created_at' => now()->subDays(30),
         ]);
+        Student::factory()->create([
+            'status' => 'Non Aktif',
+            'created_at' => now()->subDays(30),
+        ]);
+        $registeredToday = Student::factory()->create([
+            'created_at' => now(),
+            'tanggal_masuk' => today(),
+        ]);
+
+        $this->artisan('app:auto-alpha', ['--force' => true])->assertSuccessful();
+
+        $this->assertDatabaseCount('student_attendances', 2);
+        $this->assertDatabaseHas('student_attendances', [
+            'student_id' => $linked->id,
+            'tanggal' => '2026-12-07',
+            'status' => 'alpha',
+            'sumber' => 'auto',
+        ]);
+        $this->assertDatabaseHas('student_attendances', [
+            'student_id' => $unlinked->id,
+            'tanggal' => '2026-12-07',
+            'status' => 'alpha',
+        ]);
+        $this->assertFalse(StudentAttendance::where('student_id', $registeredToday->id)->exists());
+    }
+
+    public function test_auto_alpha_skips_holidays_and_weekends(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-08 10:00:00'));
+
+        Student::factory()->create(['created_at' => now()->subDays(30)]);
+        Holiday::factory()->create(['date' => '2026-12-07']);
+
+        $this->artisan('app:auto-alpha', ['--force' => true])->assertSuccessful();
+        $this->assertDatabaseCount('student_attendances', 0);
+
+        $this->artisan('app:auto-alpha', ['--force' => true, '--date' => '2026-12-06'])->assertSuccessful();
+        $this->assertDatabaseCount('student_attendances', 0);
+    }
+
+    public function test_auto_alpha_is_off_by_default(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-08 10:00:00'));
+
+        Student::factory()->create(['created_at' => now()->subDays(30)]);
 
         $this->artisan('app:auto-alpha')->assertSuccessful();
 
-        $rows = StudentAttendance::where('student_id', $student->id)->get();
+        $this->assertDatabaseCount('student_attendances', 0);
+    }
 
-        $this->assertCount(5, $rows);
-        $this->assertTrue($rows->every(fn (StudentAttendance $row) => $row->status->value === 'alpha'));
-        $this->assertTrue($rows->every(fn (StudentAttendance $row) => $row->sumber->value === 'auto'));
-        $this->assertDatabaseCount('student_attendances', 5);
-        $this->assertFalse(StudentAttendance::where('student_id', $unlinked->id)->exists());
-        $this->assertFalse(StudentAttendance::whereIn('tanggal', ['2026-12-05', '2026-12-06'])->exists());
+    public function test_auto_alpha_dry_run_does_not_write(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-08 10:00:00'));
+
+        Student::factory()->create(['created_at' => now()->subDays(30)]);
+
+        $this->artisan('app:auto-alpha', ['--force' => true, '--dry-run' => true])->assertSuccessful();
+
+        $this->assertDatabaseCount('student_attendances', 0);
     }
 
     public function test_auto_alpha_does_not_overwrite_manual_attendance(): void
     {
-        $this->travelTo(Carbon::parse('2026-12-07 10:00:00'));
+        $this->travelTo(Carbon::parse('2026-12-08 10:00:00'));
 
-        $user = User::factory()->create([
-            'role' => 'stdn',
-            'status' => 'accepted',
-            'created_at' => now()->subDays(30),
-        ]);
-        $student = Student::factory()->create([
-            'user_id' => $user->id,
-            'created_at' => now()->subDays(30),
-        ]);
+        $student = Student::factory()->create(['created_at' => now()->subDays(30)]);
 
         StudentAttendance::factory()->create([
             'student_id' => $student->id,
@@ -173,7 +215,7 @@ class AttendanceTest extends TestCase
             'sumber' => 'manual',
         ]);
 
-        $this->artisan('app:auto-alpha')->assertSuccessful();
+        $this->artisan('app:auto-alpha', ['--force' => true])->assertSuccessful();
 
         $this->assertDatabaseHas('student_attendances', [
             'student_id' => $student->id,
@@ -181,6 +223,7 @@ class AttendanceTest extends TestCase
             'status' => 'hadir',
             'sumber' => 'manual',
         ]);
+        $this->assertDatabaseCount('student_attendances', 1);
     }
 
     public function test_admin_can_snapshot_auto_recap_and_restore_it(): void
@@ -333,7 +376,7 @@ class AttendanceTest extends TestCase
             'created_at' => now()->subDays(30),
         ]);
 
-        $this->artisan('app:auto-alpha')->assertSuccessful();
+        $this->artisan('app:auto-alpha', ['--force' => true, '--date' => '2026-12-07'])->assertSuccessful();
 
         $this->assertDatabaseHas('student_attendances', [
             'student_id' => $student->id,

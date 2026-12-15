@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Holiday;
 use App\Models\User;
+use App\Services\Academic\AttendanceSettingsService;
 use App\Services\Academic\HolidayService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -65,6 +66,38 @@ class HolidaySyncTest extends TestCase
 
         $this->actingAs($sensei)->get('/academic/settings/holidays')->assertForbidden();
         $this->actingAs($sensei)->post('/academic/settings/holidays/sync', ['year' => 2026])->assertForbidden();
+        $this->actingAs($sensei)->post('/academic/settings/attendance', [
+            'time' => '06:00',
+            'days' => [1],
+        ])->assertForbidden();
+        $this->actingAs($sensei)->post('/academic/settings/attendance/dry-run')->assertForbidden();
+    }
+
+    public function test_settings_page_saves_auto_alpha_and_runs_dry_run(): void
+    {
+        $admin = User::factory()->create(['role' => 'admn', 'status' => 'accepted']);
+
+        $this->actingAs($admin)
+            ->get('/academic/settings/holidays')
+            ->assertOk()
+            ->assertSee('Auto-alpha');
+
+        $this->actingAs($admin)
+            ->post('/academic/settings/attendance', [
+                'enabled' => '1',
+                'time' => '21:00',
+                'days' => [1, 3, 5],
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $settings = app(AttendanceSettingsService::class);
+        $this->assertTrue($settings->autoAlphaEnabled());
+        $this->assertSame([1, 3, 5], $settings->settings()['auto_alpha']['days']);
+
+        $this->actingAs($admin)
+            ->post('/academic/settings/attendance/dry-run')
+            ->assertRedirect();
     }
 
     public function test_command_reports_failure_without_crashing(): void

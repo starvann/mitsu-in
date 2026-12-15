@@ -5,6 +5,7 @@ use App\Http\Controllers\Academic\AchievementController;
 use App\Http\Controllers\Academic\AssessmentController;
 use App\Http\Controllers\Academic\AssessmentPeriodController;
 use App\Http\Controllers\Academic\AttendanceController;
+use App\Http\Controllers\Academic\AttendanceSettingsController;
 use App\Http\Controllers\Academic\BackupController;
 use App\Http\Controllers\Academic\BrandingController;
 use App\Http\Controllers\Academic\ChapterScoreController;
@@ -91,6 +92,8 @@ Route::middleware('auth')->group(function () {
 
             Route::get('/settings/holidays', [HolidayController::class, 'index'])->name('settings.holidays');
             Route::post('/settings/holidays/sync', [HolidayController::class, 'sync'])->name('settings.holidays.sync');
+            Route::post('/settings/attendance', [AttendanceSettingsController::class, 'update'])->name('settings.attendance.update');
+            Route::post('/settings/attendance/dry-run', [AttendanceSettingsController::class, 'dryRun'])->name('settings.attendance.dry-run');
         });
         Route::get('/classes', [SchoolClassController::class, 'index'])
             ->middleware('role:admn,sensei')->name('classes.index');

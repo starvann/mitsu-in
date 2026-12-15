@@ -64,7 +64,7 @@
                     @can('admin')
                         <a href="{{ route('academic.students.import.form') }}" class="{{ request()->routeIs('academic.students.import.*') ? 'active' : '' }}">Impor</a>
                         <a href="{{ route('academic.settings.backup') }}" class="{{ request()->routeIs('academic.settings.backup*') ? 'active' : '' }}">Backup</a>
-                        <a href="{{ route('academic.settings.holidays') }}" class="{{ request()->routeIs('academic.settings.holidays*') ? 'active' : '' }}">Hari Libur</a>
+                        <a href="{{ route('academic.settings.holidays') }}" class="{{ request()->routeIs('academic.settings.holidays*') ? 'active' : '' }}">Pengaturan Presensi</a>
                     @endcan
                 </div>
             </details>

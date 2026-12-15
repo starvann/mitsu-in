@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Academic;
 
 use App\Http\Controllers\Controller;
+use App\Services\Academic\AttendanceSettingsService;
 use App\Services\Academic\HolidayService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -11,7 +12,7 @@ use Illuminate\View\View;
 
 class HolidayController extends Controller
 {
-    public function index(Request $request, HolidayService $holidays): View
+    public function index(Request $request, HolidayService $holidays, AttendanceSettingsService $settings): View
     {
         Gate::authorize('admin');
 
@@ -22,6 +23,7 @@ class HolidayController extends Controller
             'years' => range(now()->year - 1, now()->year + 1),
             'holidays' => $holidays->forYear($year),
             'lastFetchedAt' => $holidays->lastFetchedAt(),
+            'autoAlpha' => $settings->settings()['auto_alpha'],
         ]);
     }
 

@@ -2,89 +2,89 @@
 
 namespace App\Console\Commands;
 
-use App\Models\Presence;
-use App\Models\Student;
-use App\Models\StudentAttendance;
-use App\Models\User;
+use App\Services\Academic\AttendanceSettingsService;
+use App\Services\Academic\AutoAlphaService;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 
 class AutoAlpha extends Command
 {
-    /**
-     * The name and signature of the console command.
-     *
-     * @var string
-     */
-    protected $signature = 'app:auto-alpha';
+    protected $signature = 'app:auto-alpha
+        {--date= : Proses satu tanggal (Y-m-d), default kemarin}
+        {--from= : Tanggal awal rentang catch-up}
+        {--to= : Tanggal akhir rentang catch-up}
+        {--dry-run : Tampilkan jumlah calon baris tanpa menulis}
+        {--force : Jalankan walau toggle auto-alpha sedang nonaktif}';
 
-    /**
-     * The console command description.
-     *
-     * @var string
-     */
-    protected $description = 'Auto alpha bagi student yang belum presensi.';
+    protected $description = 'Tandai alpha siswa aktif yang belum punya catatan presensi pada hari kerja yang sudah lewat.';
 
-    /**
-     * Execute the console command.
-     */
-    public function handle()
+    public function handle(AutoAlphaService $autoAlpha, AttendanceSettingsService $settings): int
     {
-        $users = User::select('id', 'created_at')->where('role', 'stdn')->where('status', 'accepted')->get();
-        $prevDays = today()->startOfMonth()->diffInDays(today()) + 1;
-        $year = today()->year;
-        $month = today()->month;
-        foreach ($users as $user) {
-            // Hanya cek hari kerja bulan ini.
-            for ($day = 1; $day <= $prevDays; $day++) {
-                $date = Carbon::create($year, $month, $day);
-                if ($date->isWeekend()) {
-                    continue;
-                }
-                if ($date->lt($user->created_at)) {
-                    continue;
-                }
-                // jika sudah presensi maka skip
-                if (Presence::where('user_id', $user->id)->whereDate('created_at', $date)->exists()) {
-                    continue;
-                }
-                // alpha jika masih belum presensi
-                Presence::create([
-                    'user_id' => $user->id,
-                    'status' => 'alpha',
-                    'created_at' => $date,
-                    'updated_at' => $date,
-                ]);
-            }
+        if (! $this->option('force') && ! $settings->autoAlphaEnabled()) {
+            $this->warn('Auto-alpha sedang nonaktif. Aktifkan lewat Pengaturan Presensi atau jalankan dengan --force.');
+
+            return self::SUCCESS;
         }
 
-        // Sinkronkan auto-alpha ke presensi harian siswa.
-        $students = Student::select('id', 'created_at')
-            ->whereNotNull('user_id')
-            ->aktif()
-            ->get();
+        $dates = $this->dates();
 
-        foreach ($students as $student) {
-            for ($day = 1; $day <= $prevDays; $day++) {
-                $date = Carbon::create($year, $month, $day);
-                if ($date->isWeekend()) {
-                    continue;
-                }
-                if ($date->lt($student->created_at)) {
-                    continue;
-                }
-                StudentAttendance::firstOrCreate(
-                    [
-                        'student_id' => $student->id,
-                        'tanggal' => $date->toDateString(),
-                    ],
-                    [
-                        'status' => 'alpha',
-                        'sumber' => 'auto',
-                        'dicatat_oleh' => null,
-                    ],
-                );
-            }
+        if ($dates === []) {
+            $this->error('Rentang tanggal tidak valid.');
+
+            return self::FAILURE;
         }
+
+        $totalCreated = 0;
+        $dryRun = (bool) $this->option('dry-run');
+
+        foreach ($dates as $date) {
+            $result = $autoAlpha->run($date, $dryRun);
+
+            if (! $result['processed']) {
+                $this->line("{$date->toDateString()}: dilewati ({$result['reason']}).");
+
+                continue;
+            }
+
+            $totalCreated += $result['created'];
+            $label = $dryRun ? 'calon baris' : 'baris dibuat';
+            $this->line("{$date->toDateString()}: {$result['created']} {$label}, {$result['skipped']} dilewati (sudah ada).");
+        }
+
+        if (! $dryRun) {
+            $settings->markRun(now());
+        }
+
+        $this->info(($dryRun ? 'Dry-run selesai: ' : 'Selesai: ')."{$totalCreated} baris alpha.");
+
+        return self::SUCCESS;
+    }
+
+    /**
+     * @return array<int, Carbon>
+     */
+    private function dates(): array
+    {
+        if ($this->option('date')) {
+            return [Carbon::parse($this->option('date'))->startOfDay()];
+        }
+
+        if ($this->option('from')) {
+            $from = Carbon::parse($this->option('from'))->startOfDay();
+            $to = Carbon::parse($this->option('to') ?: $this->option('from'))->startOfDay();
+
+            if ($to->lt($from)) {
+                return [];
+            }
+
+            $dates = [];
+            for ($date = $from->copy(); $date->lte($to); $date->addDay()) {
+                $dates[] = $date->copy();
+            }
+
+            return $dates;
+        }
+
+        return [today()->subDay()->startOfDay()];
     }
 }
