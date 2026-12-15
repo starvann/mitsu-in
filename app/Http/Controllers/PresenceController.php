@@ -44,7 +44,7 @@ class PresenceController extends Controller
             ->whereIn(DB::raw($monthExpression), $visible->all())
             ->orderBy('created_at')
             ->get()
-            ->groupBy(fn ($item) => Carbon::parse($item->created_at)->translatedFormat('F Y'));
+            ->groupBy(fn ($item) => Carbon::parse($item->created_at)->locale('id')->translatedFormat('F Y'));
 
         $pagination = new LengthAwarePaginator(
             $presences,

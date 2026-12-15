@@ -23,7 +23,7 @@
                         @forelse($monthPresences as $presence)
                             <a class="presence-day {{ $presence->status === 'hadir' ? 'is-hadir' : ($presence->status === 'alpha' ? 'is-alpha' : 'is-other') }}"
                                href="{{ url('dashboard/view-presence/'.$presence->id) }}"
-                               title="{{ ucfirst($presence->status) }} · {{ $presence->created_at->translatedFormat('d F Y') }}">
+                               title="{{ ucfirst($presence->status) }} · {{ $presence->created_at->locale('id')->translatedFormat('d F Y') }}">
                                 {{ $presence->created_at->day }}
                             </a>
                         @empty
