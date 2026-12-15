@@ -38,7 +38,7 @@ class NewUserRegistered extends Notification
             'nama' => $this->newUser->nama,
             'email' => $this->newUser->email,
             'no_hp' => $this->newUser->no_hp,
-            'message' => 'User baru mendaftar: '.$this->newUser->nama,
+            'message' => 'User baru mendaftar: \''.$this->newUser->nama."'",
             'url' => route('view_user', $this->newUser->id),
         ];
     }

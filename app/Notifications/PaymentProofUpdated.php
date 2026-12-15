@@ -38,7 +38,7 @@ class PaymentProofUpdated extends Notification
             'nama' => $this->user->nama,
             'email' => $this->user->email,
             'no_hp' => $this->user->no_hp,
-            'message' => 'User memperbarui bukti pembayaran: '.$this->user->nama,
+            'message' => "'".$this->user->nama."' telah memperbarui bukti pembayaran",
             'url' => route('view_payment', $this->user->id),
         ];
     }
