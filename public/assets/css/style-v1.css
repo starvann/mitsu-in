@@ -709,15 +709,6 @@ p.empty {
   flex-direction: column;
   gap: 12px;
 }
-.student-exam-card {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 16px;
-  margin-top: 16px;
-  background-color: white;
-  border-radius: 8px;
-}
 details {
   background-color: snow;
   padding: 12px;

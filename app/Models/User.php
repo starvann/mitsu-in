@@ -34,11 +34,6 @@ class User extends Authenticatable
         return $this->hasOne(UserDetail::class);
     }
 
-    public function examResults()
-    {
-        return $this->hasMany(ExamResult::class);
-    }
-
     public function paymentProof()
     {
         return $this->hasOne(PaymentProof::class);

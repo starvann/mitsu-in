@@ -131,29 +131,6 @@
                             </section>
                         @endif
 
-                        <section class="exam-card">
-                            <div class="exam-art" aria-hidden="true">
-                                <img src="{{ url('assets/img/maneki-neko.png') }}" alt="">
-                            </div>
-                            <div class="exam-copy">
-                                <h3>Ready to Test Your Skills?</h3>
-                                <p>Saatnya buktikan kemampuanmu!</p>
-                                <div class="exam-actions">
-                                    @forelse($exams as $exam)
-                                        @php
-                                            $hasDone = $exam->examResults()->where('user_id', Auth::id())->exists();
-                                        @endphp
-                                        <a class="exam-action" href="{{ url('exam/'.$exam->id) }}"
-                                           @if(!$hasDone) onclick="return confirm('Yakin?')" @endif>
-                                            <span>{{ $exam->judul }}</span>
-                                            <span class="exam-status">{{ $hasDone ? 'Lihat Hasil' : 'Kerjakan' }}</span>
-                                        </a>
-                                    @empty
-                                        <div class="exam-empty">Belum ada ujian yang dirilis. Cek kembali nanti.</div>
-                                    @endforelse
-                                </div>
-                            </div>
-                        </section>
                     @else
                         <section class="presence-note-card">
                             <div class="presence-note-head">
@@ -161,7 +138,7 @@
                             </div>
                             <div class="presence-note-body">
                                 <span class="status-dot" style="background:#c9a24b;box-shadow:0 0 0 5px #fdf0d5" aria-hidden="true"></span>
-                                <span>Akunmu belum diverifikasi. Form izin dan ujian akan muncul setelah admin menyetujui akun.</span>
+                                <span>Akunmu belum diverifikasi. Form izin akan muncul setelah admin menyetujui akun.</span>
                             </div>
                         </section>
                     @endif

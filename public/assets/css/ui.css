@@ -1251,93 +1251,6 @@ form .izin-submit[type="submit"] {
     font-variant-numeric: tabular-nums;
 }
 
-/* Exam CTA */
-.exam-card {
-    position: relative;
-    overflow: hidden;
-    border-radius: var(--radius-lg);
-    background: var(--cream);
-    color: var(--ink);
-    padding: clamp(16px, 2vw, 22px) clamp(18px, 2.6vw, 28px);
-    display: grid;
-    grid-template-columns: clamp(140px, 17vw, 225px) minmax(0, 1fr);
-    gap: clamp(12px, 2vw, 26px);
-    align-items: center;
-    box-shadow: 0 14px 36px rgba(10, 11, 35, .14);
-    flex: 1 0 auto;
-}
-
-.exam-art {
-    align-self: end;
-    display: flex;
-    justify-content: center;
-}
-
-.exam-art img {
-    width: 100%;
-    max-width: 225px;
-    height: auto;
-    display: block;
-    filter: drop-shadow(0 10px 18px rgba(36, 38, 91, .15));
-}
-
-.exam-copy h3 {
-    margin: 0 0 4px;
-    font-family: var(--font-display);
-    font-size: clamp(22px, 2.3vw, 34px);
-    font-weight: 600;
-    line-height: 1.05;
-    color: var(--pink-dark);
-}
-
-.exam-copy > p {
-    margin: 0 0 14px;
-    font-size: clamp(12px, 1.1vw, 15px);
-    font-weight: 600;
-    color: var(--navy-700);
-}
-
-.exam-actions {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-}
-
-.exam-action {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 14px;
-    padding: 11px 18px;
-    border-radius: 6px;
-    background: var(--pink-action);
-    color: #fff;
-    text-decoration: none;
-    font-size: 14px;
-    font-weight: 600;
-    transition: background .18s ease, transform .18s var(--ease);
-}
-
-.exam-action:hover {
-    background: var(--pink-action-hover);
-    color: #fff;
-    transform: translateY(-1px);
-}
-
-.exam-action span {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.exam-action .exam-status {
-    flex: 0 0 auto;
-    padding: 3px 9px;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, .22);
-    font-size: 11px;
-    font-weight: 700;
-}
 
 .exam-empty {
     padding: 18px;
@@ -3519,34 +3432,6 @@ details.row-editor > div {
         min-height: 110px;
     }
 
-    .exam-card {
-        grid-template-columns: 1fr;
-        text-align: center;
-    }
-
-    .exam-art {
-        order: 2;
-        max-height: 180px;
-        overflow: hidden;
-    }
-
-    .exam-art img {
-        max-width: 170px;
-        margin-bottom: -18px;
-    }
-
-    .exam-copy {
-        order: 1;
-    }
-
-    .exam-actions {
-        order: 3;
-    }
-
-    .exam-action {
-        justify-content: center;
-    }
-
     .presence-card {
         grid-template-columns: 1fr;
     }
@@ -3669,7 +3554,6 @@ details.row-editor > div {
     }
 
     .ui-btn:hover,
-    .exam-action:hover,
     .sidebar-logout:hover,
     .student-qr:hover {
         transform: none;

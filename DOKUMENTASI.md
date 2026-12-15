@@ -15,10 +15,8 @@ Dokumen ini menjelaskan apa saja isi aplikasi, bagaimana setiap fitur bekerja, d
    - [3.2 Pendaftaran (Dua Tahap)](#32-pendaftaran-dua-tahap)
    - [3.3 Verifikasi Pembayaran](#33-verifikasi-pembayaran)
    - [3.4 Sistem Presensi](#34-sistem-presensi)
-   - [3.5 Sistem Ujian](#35-sistem-ujian)
-   - [3.6 Kelola Grup](#36-kelola-grup)
-   - [3.7 Sistem Referral](#37-sistem-referral)
-   - [3.8 Profil dan Keamanan Akun](#38-profil-dan-keamanan-akun)
+   - [3.5 Sistem Referral](#35-sistem-referral)
+   - [3.6 Profil dan Keamanan Akun](#36-profil-dan-keamanan-akun)
 4. [Alur Lengkap](#4-alur-lengkap)
 5. [Data yang Disimpan Aplikasi](#5-data-yang-disimpan-aplikasi)
 6. [Menjalankan Aplikasi](#6-menjalankan-aplikasi)
@@ -32,13 +30,13 @@ Dokumen ini menjelaskan apa saja isi aplikasi, bagaimana setiap fitur bekerja, d
 
 Lembaga yang mengurus pendaftaran dan pembekalan calon peserta ke Jepang membutuhkan tempat terpusat untuk tiga hal yang biasanya berantakan: **administrasi peserta**, **presensi harian**, dan **penilaian lewat ujian**. Mitsu-in menjawab ketiganya dalam satu aplikasi:
 
-- **Administrasi peserta** — pendaftaran berikut biodata lengkap, verifikasi pembayaran, pengelompokan dalam grup, dan sistem referral.
+- **Administrasi peserta** — pendaftaran berikut biodata lengkap, verifikasi pembayaran, dan sistem referral.
 - **Presensi harian** — absen lewat pemindaian QR, pengajuan izin/sakit dengan bukti, sampai penandaan alpha otomatis.
-- **Ujian** — pembuatan soal oleh admin, pengerjaan oleh peserta, dan penilaian otomatis yang hasilnya bisa dilihat seketika.
+- **Penilaian** — nilai Ujikom, Shiken, Kanji, dan Kotoba yang direkap otomatis menjadi rapor.
 
 ### Teknologi yang dipakai
 
-Aplikasi ini dibangun dengan **Laravel 13 (PHP 8.3+)** dan tampilan dirender langsung dari server (*server-side rendering*) memakai template Blade. Datanya disimpan di **MySQL/MariaDB**. Tampilan memakai CSS kustom, sementara interaksi seperti pencarian, pengerjaan ujian, dan penyimpanan nilai dibantu JavaScript biasa tanpa library berat.
+Aplikasi ini dibangun dengan **Laravel 13 (PHP 8.3+)** dan tampilan dirender langsung dari server (*server-side rendering*) memakai template Blade. Datanya disimpan di **MySQL/MariaDB**. Tampilan memakai CSS kustom, sementara interaksi seperti pencarian dan penyimpanan nilai dibantu JavaScript biasa tanpa library berat.
 
 Konsekuensinya: setiap kali pengguna berpindah halaman, server merender ulang tampilan. Hal ini membuat aplikasi sederhana dan mudah dijalankan, namun sebagian besar interaksi (misalnya menyimpan jawaban) berjalan sebagai permintaan kecil ke server.
 
@@ -48,9 +46,9 @@ Setiap akun punya satu peran, dan peran inilah yang menentukan menu serta halama
 
 | Peran | Kode | Apa yang bisa dilakukan |
 |---|---|---|
-| **Admin** | `admn` | Mengelola seluruh data pengguna, memverifikasi pembayaran, membuat/mengedit/menghapus ujian, melihat dan mereset hasil ujian, mengelola grup, melihat rekap presensi peserta, dan mengelola seluruh modul akademik |
-| **Sensei** | `sensei` | Staf pengajar: mengelola kelas, siswa, nilai, kehadiran, kedisiplinan, lari, JFT/job, dan rapor; tidak boleh membuka akun/pembayaran/referral/grup |
-| **Siswa** | `stdn` | Mengisi biodata, presensi harian, mengajukan izin/sakit, mengerjakan ujian, melihat nilai sendiri, mengedit profilnya, dan membuka rapor sendiri |
+| **Admin** | `admn` | Mengelola seluruh data pengguna, memverifikasi pembayaran, melihat rekap presensi peserta, dan mengelola seluruh modul akademik |
+| **Sensei** | `sensei` | Staf pengajar: mengelola kelas, siswa, nilai, kehadiran, kedisiplinan, lari, JFT/job, dan rapor; tidak boleh membuka akun/pembayaran/referral |
+| **Siswa** | `stdn` | Mengisi biodata, presensi harian, mengajukan izin/sakit, melihat nilai sendiri, mengedit profilnya, dan membuka rapor sendiri |
 | **Referrer** | `refl` | Mendapatkan kode referral, membagikannya, dan memantau siapa saja yang mendaftar memakai kode tersebut |
 
 ### Dua status akun
@@ -72,14 +70,11 @@ Pengecualian: akun **Referrer** langsung berstatus `accepted` begitu dibuat (tid
 | `/register`, `/register2` | Pendaftaran tahap 1 dan tahap 2 | Belum login |
 | `/dashboard` | Dashboard (isinya berbeda tiap peran) | Sudah login, sudah `accepted` |
 | `/pending` | Halaman unggah bukti pembayaran | Sudah login, status `pending` |
-| `/dashboard/students`, `/referrals`, `/admins` | Daftar siswa / referral / admin | Admin |
+| `/dashboard/users` | Kelola pengguna (tab siswa/referral/admin/sensei) | Admin |
 | `/dashboard/view-user/{id}` | Detail satu pengguna | Admin |
 | `/dashboard/edit-user/{id}` | Edit data pengguna | Admin atau pemilik akun |
 | `/dashboard/change-pass/{id}` | Ganti password | Hanya pemilik akun |
-| `/dashboard/create-exam`, `/manage-exam` | Buat dan kelola ujian | Admin |
-| `/dashboard/exam-result/{id}` | Hasil ujian sebuah ujian | Admin |
-| `/exam/{id}` | Mengerjakan ujian / melihat hasil | Sudah login |
-| `/presence` | Menerima presensi (via QR atau form izin) | Sudah login / pemegang token |
+| `/presence` | Menerima presensi (QR lewat `?token=` atau form izin/sakit) | Sudah login / pemegang token |
 | `/presence-qr/{id}` | Gambar QR presensi | Terbuka (lihat [catatan](#7-batasan-dan-catan-penting)) |
 | `/dashboard/presences/{id}` | Rekap presensi per pengguna | Admin |
 | `/academic` | Dashboard akademik (KPI dan grafik) | Admin, Sensei |
@@ -92,7 +87,6 @@ Pengecualian: akun **Referrer** langsung berstatus `accepted` begitu dibuat (tid
 | `/academic/reports/class` | Rekap kelas dan ekspor CSV | Admin, Sensei |
 | `/academic/reports/student/{id}` | Rapor siswa (dapat dicetak A4) | Admin, Sensei, siswa pemilik |
 | `/academic/reports/me` | Rapor milik sendiri | Siswa yang tertaut |
-| `/dashboard/groups` | Kelola grup | Admin |
 | `/logout` | Keluar dari aplikasi | Sudah login |
 
 ---
@@ -107,9 +101,7 @@ Lima istilah berikut muncul berulang di seluruh fitur. Memahaminya lebih dulu ak
 
 3. **Token presensi.** Kode acak sepanjang 32 karakter yang menjadi kunci QR presensi. Token ini **hanya berlaku 15 menit** dan kemudian hangus, lalu diganti token baru. Tujuannya mencegah seseorang menyalin link presensi milik orang lain dan memakainya berulang kali.
 
-4. **Sesi ujian.** Saat seseorang membuka ujian, seluruh daftar soal dan jawaban sementara disimpan di *sesi* — semacam ruang penyimpanan sementara milik browser tersebut di server. Jawaban baru benar-benar disimpan ke database ketika ujian dikumpulkan. Karena itu, menutup browser di tengah ujian membuat sesi hilang dan ujian harus dimulai ulang.
-
-5. **Kode referral.** Kode 8 karakter unik yang dimiliki setiap Referrer. Calon peserta memasukkan kode ini saat mendaftar, sehingga aplikasi tahu siapa yang mengundang siapa.
+4. **Kode referral.** Kode 8 karakter unik yang dimiliki setiap Referrer. Calon peserta memasukkan kode ini saat mendaftar, sehingga aplikasi tahu siapa yang mengundang siapa.
 
 ---
 
@@ -255,72 +247,7 @@ Persentase ditampilkan sebagai lingkaran (donat) berwarna di dashboard siswa dan
 
 ---
 
-### 3.5 Sistem Ujian
-
-**Apa isinya:** Pembuatan soal oleh admin dan pengerjaan oleh siswa, dengan penilaian otomatis.
-
-**Siapa yang terlibat:** Admin (membuat, mengelola, melihat hasil) dan Siswa (mengerjakan).
-
-#### Sisi admin — membuat dan mengelola ujian
-
-1. Admin masuk ke **Kelola Ujian** → menekan **Buat**.
-2. Diisi **judul** (harus unik) dan **deskripsi**.
-3. Ditambahkan soal satu per satu. Setiap soal terdiri dari:
-   - teks pertanyaan,
-   - beberapa pilihan jawaban (bisa ditambah sesuai kebutuhan),
-   - penandaan **kunci jawaban** lewat radio button.
-4. Dua opsi penting:
-   - **Siap Rilis** — hanya ujian yang dicentang ini yang akan muncul di dashboard siswa. Centang ini sebagai langkah terakhir setelah ujian selesai disusun.
-   - **Acak Soal** — urutan soal akan diacak berbeda-beda untuk setiap orang yang mengerjakan.
-5. Tekan simpan. Soal-soal tersimpan terhubung ke ujian tersebut.
-6. Dari halaman **Kelola Ujian**, admin bisa:
-   - **Edit** — mengubah judul, deskripsi, mengubah/menambah/menghapus soal (soal yang tidak dikirim lagi otomatis terhapus),
-   - **Lihat hasil** — daftar nilai seluruh peserta,
-   - **Hapus ujian** — beserta seluruh soal dan hasilnya.
-
-#### Sisi siswa — mengerjakan ujian
-
-1. Di dashboard, siswa melihat daftar ujian yang sudah **dirilis**. Ujian yang sudah pernah dikerjakan menampilkan tombol **"Lihat Hasil"**, yang belum menampilkan **"Kerjakan"**.
-2. Setelah konfirmasi, halaman ujian terbuka dan soal pertama dimuat.
-3. Navigasi tersedia dalam tiga cara: tombol **« (sebelumnya)**, tombol **» (berikutnya)**, dan **nomor soal** di baris bawah.
-4. Setiap kali berpindah soal, jawaban pada soal sebelumnya **otomatis dikirim** ke server dan disimpan di sesi.
-5. Pada soal terakhir, tombol berikutnya berubah menjadi **"Kirim"**.
-6. Setelah ditekan dan konfirmasi diberikan, jawaban terakhir ikut tersimpan, lalu ujian dikumpulkan.
-7. Sistem membandingkan jawaban dengan kunci: jawaban yang kosong dihitung **salah**. Nilai = `benar ÷ jumlah soal × 100`.
-8. Hasil langsung tampil: lingkaran skor berwarna (merah ≤50, kuning ≤75, hijau >75), jumlah benar, dan jumlah salah.
-9. Membuka ujian yang sama lagi hanya menampilkan hasil — **tidak bisa mengerjakan ulang**.
-
-#### Sisi admin — hasil dan reset
-
-1. Di halaman **Hasil Ujian**, tersedia daftar peserta beserta nilai, jumlah benar, dan jumlah salah, lengkap dengan **kotak pencarian** (mengetik minimal 3 huruf untuk mencari nama/email).
-2. **Hapus (untuk mengerjakan ulang)** — menghapus satu hasil. Peserta tersebut kini bisa mengerjakan ujian dari awal. Ini cara "mereset" ujian per orang.
-3. **Hapus Semua Hasil Ujian** — menghapus seluruh hasil pada ujian tersebut sekaligus, sehingga semua peserta bisa mengerjakan ulang.
-
----
-
-### 3.6 Kelola Grup
-
-**Apa isinya:** Pengelompokan peserta — misalnya per angkatan, per daerah asal, atau per kelas pembekalan.
-
-**Siapa yang bisa:** Admin saja.
-
-**Cara kerjanya:**
-
-1. Admin membuka halaman **Grup**, lalu menekan **Buat Grup**.
-2. Diisi **nama** (harus unik) dan **deskripsi**.
-3. Sambil mengetik nama, admin bisa **mencari pengguna** (nama atau email) dan menandai siapa saja yang masuk anggota awal. Boleh dilewati — grup bisa dikosongkan dulu.
-4. Grup tersimpan. Daftar grup tampil di halaman utama, lengkap dengan **kotak pencarian** untuk menyaring berdasarkan nama/deskripsi.
-5. Mengklik sebuah grup membuka halaman detail berisi daftar anggotanya.
-6. Dari halaman edit, admin bisa:
-   - **menambah atau mengeluarkan anggota** — daftar anggota disinkronkan, jadi yang tidak dipilih lagi akan dikeluarkan,
-   - **mengubah nama dan deskripsi** grup.
-7. Grup bisa dihapus; seluruh keterkaitan anggotanya ikut terhapus.
-
-> Setiap grup juga memiliki kolom peran internal (default `member`), namun saat ini belum dipakai di antarmuka.
-
----
-
-### 3.7 Sistem Referral
+### 3.5 Sistem Referral
 
 **Apa isinya:** Mekanisme mengundang orang lain dan melacak siapa yang datang melalui undangan.
 
@@ -341,7 +268,7 @@ Persentase ditampilkan sebagai lingkaran (donat) berwarna di dashboard siswa dan
 
 ---
 
-### 3.8 Profil dan Keamanan Akun
+### 3.6 Profil dan Keamanan Akun
 
 **Apa isinya:** Mengubah data diri dan password.
 
@@ -362,13 +289,13 @@ Persentase ditampilkan sebagai lingkaran (donat) berwarna di dashboard siswa dan
 
 #### Menghapus akun (admin)
 
-Ketika admin menghapus seorang pengguna, aplikasi ikut membersihkan berkas-berkas miliknya: seluruh dokumen presensi, bukti pembayaran, dan foto profil (kecuali foto bawaan). Data presensi, hasil ujian, dan keanggotaan grup pengguna tersebut ikut terhapus otomatis.
+Ketika admin menghapus seorang pengguna, aplikasi ikut membersihkan berkas-berkas miliknya: seluruh dokumen presensi, bukti pembayaran, dan foto profil (kecuali foto bawaan). Data presensi dan bukti pembayaran pengguna tersebut ikut terhapus otomatis.
 
 > Catatan: fitur **lupa password / reset lewat email belum tersedia**. Jika seseorang lupa password, perlu bantuan admin.
 
 ---
 
-### 3.9 Modul Akademik
+### 3.7 Modul Akademik
 
 **Apa isinya:** Modul native Laravel untuk data akademik peserta: kelas, siswa, penilaian, kehadiran, kedisiplinan, tes lari, JFT, job, rapor, dan dashboard. Modul ini memakai database MySQL/MariaDB yang sama dengan aplikasi utama; tidak memakai React, Supabase, atau `localStorage`.
 
@@ -391,9 +318,13 @@ Ketika admin menghapus seorang pengguna, aplikasi ikut membersihkan berkas-berka
 #### Kehadiran hybrid
 
 - Presensi harian disimpan per siswa per tanggal di `student_attendances` (unik pada kombinasi siswa dan tanggal).
-- Sumber presensi: `qr` (pemindaian), `manual` (admin/sensei), dan `auto` (job auto-alpha).
-- Pemindaian QR oleh akun siswa yang tertaut ikut menulis presensi harian.
-- Job `app:auto-alpha` mengisi status `alpha` pada hari kerja Senin–Jumat untuk siswa aktif yang memiliki akun dan belum punya presensi pada tanggal tersebut. Presensi manual tidak ditimpa.
+- Sumber presensi: `manual` (admin/sensei), `pengajuan` (izin/sakit/darurat dari akun siswa), `qr` (pemindaian), `auto` (job auto-alpha), dan `legacy` (hasil backfill data lama).
+- Presedensi sumber: **manual > pengajuan > qr > auto > legacy**. Sumber berperingkat lebih rendah tidak pernah menimpa yang lebih tinggi.
+- Pemindaian QR, pengajuan izin/sakit, dan auto-alpha hanya menulis presensi harian bila akun siswa tertaut ke data siswa.
+- Auto-alpha **default nonaktif**. Saat diaktifkan lewat **Pengaturan Presensi**, job berjalan pada jam dan hari yang dipilih, hanya memproses hari kerja yang sudah lewat, melewati Sabtu/Minggu dan hari libur, serta tidak menimpa catatan yang sudah ada.
+- Hari libur nasional dan cuti bersama disimpan di tabel `holidays` dan disinkronkan dari `tanggalmerah.upset.dev` (bulanan otomatis atau tombol **Sinkronkan**).
+- Presensi lama di tabel `presences` dapat disalin sekali ke presensi harian dengan `php artisan app:backfill-attendances`.
+- Setiap perubahan presensi harian, rekap bulanan, dan switch mode otomatis/manual dicatat di `attendance_change_logs`.
 - Rekap bulanan memakai urutan prioritas: rekap manual di `monthly_attendances` → hitungan otomatis dari presensi harian → kosong.
 - Admin dapat menekan **Jadikan Manual** untuk menyalin rekap otomatis menjadi snapshot, lalu **Kembalikan Otomatis** untuk menghapus snapshot tersebut.
 - Persentase kehadiran = `round(hadir / total_hari × 100)`; bila total hari 0, ditampilkan 100%.
@@ -443,18 +374,14 @@ Tiga cerita berikut memperlihatkan bagaimana beberapa fitur saling terhubung.
 5. Admin memverifikasi → status berubah jadi *Terdaftar*.
 6. Siswa masuk ke dashboard → memindai QR (atau mengajukan izin bila berhalangan).
 7. Melihat lingkaran persentase kehadirannya.
-8. Membuka ujian yang tersedia → mengerjakan → menekan **Kirim** → nilai langsung tampil.
-9. Untuk mengubah data, siswa memakai **Edit Profil**; untuk keamanan, memakai **Ganti Password**.
+8. Untuk mengubah data, siswa memakai **Edit Profil**; untuk keamanan, memakai **Ganti Password**.
 
 ### 4.2 Admin dalam sehari kerja
 
 1. Masuk ke dashboard admin (harus sudah berstatus *Terdaftar*).
 2. Membuka **Data Siswa** → memeriksa siapa saja yang masih *Proses Daftar Ulang* → membuka detail → melihat bukti bayar → mengubah statusnya.
-3. Membuka **Kelola Ujian** → membuat ujian baru atau mengedit yang sudah ada → menandai **Siap Rilis** saat sudah siap.
-4. Memantau **rekap presensi** tiap siswa, termasuk dokumen pendukung izin.
-5. Memeriksa **hasil ujian** → mencari peserta → menghapus hasil tertentu bila ada yang perlu mengerjakan ulang.
-6. Sesekali membuka **Kelola Grup** untuk menambah atau mengeluarkan anggota.
-7. Mengelola **Data Referral** dan **Data Admin**.
+3. Memantau **rekap presensi** tiap siswa, termasuk dokumen pendukung izin.
+4. Mengelola **Data Referral** dan **Data Admin** lewat halaman **Kelola User**.
 
 ### 4.3 Referrer mengundang peserta
 
@@ -474,11 +401,6 @@ Aplikasi menyimpan data operasional dan akademik dalam tabel-tabel berikut. Beri
 |---|---|
 | `users` | Seluruh pengguna: identitas, biodata lengkap (pendidikan, keluarga, tujuan ke Jepang), peran, status akun, kode referral, dan password |
 | `presences` | Catatan presensi harian lama: siapa, tanggal, status (`hadir`/`sakit`/`izin`/`darurat`/`alpha`), alasan, dan berkas bukti |
-| `exams` | Ujian: judul, deskripsi, penanda *siap rilis* dan *acak soal*, serta pembuatnya |
-| `questions` | Soal-soal milik sebuah ujian: teks soal, pilihan jawaban (tersimpan sebagai daftar), dan kunci jawaban |
-| `exam_results` | Hasil ujian per orang: nilai, jumlah benar, jumlah salah, dan seluruh jawaban yang diberikan |
-| `groups` | Grup: nama dan deskripsi |
-| `member_groups` | Penghubung antara grup dan anggotanya (banyak ke banyak) |
 | `payment_proofs` | Bukti pembayaran satu pengguna (satu orang punya satu berkas) |
 | `classes` | Kelas akademik: nama, tingkat, dan tanggal mulai |
 | `students` | Data siswa akademik: NIS unik, identitas, kelas, status, dokumen, dan tautan opsional ke akun `users` |
@@ -487,7 +409,10 @@ Aplikasi menyimpan data operasional dan akademik dalam tabel-tabel berikut. Beri
 | `exam_scores` | Nilai per siswa, jenis ujian, periode, dan percobaan |
 | `chapter_scores` | Nilai Kanji/Kotoba per bab |
 | `grade_change_logs` | Log perubahan nilai oleh admin pada periode terkunci |
-| `student_attendances` | Presensi harian siswa: satu baris per siswa per tanggal, sumber `qr`/`manual`/`auto` |
+| `student_attendances` | Presensi harian siswa: satu baris per siswa per tanggal, sumber `manual`/`pengajuan`/`qr`/`auto`/`legacy` |
+| `attendance_change_logs` | Jejak perubahan presensi harian, rekap bulanan, dan switch mode otomatis/manual |
+| `holidays` | Hari libur nasional dan cuti bersama yang dipakai saat menghitung hari kerja |
+| `app_settings` | Pengaturan aplikasi, termasuk toggle dan jadwal auto-alpha |
 | `monthly_attendances` | Rekap kehadiran bulanan manual/snapshot |
 | `violation_types` | Master jenis pelanggaran, poin standar, dan status aktif |
 | `violations` | Pelanggaran siswa, poin, tindakan, dan status (nama/poin adalah snapshot) |
@@ -497,7 +422,7 @@ Aplikasi menyimpan data operasional dan akademik dalam tabel-tabel berikut. Beri
 
 **Hubungan antar data dalam kalimat biasa:**
 
-- Satu pengguna bisa memiliki **banyak** catatan presensi dan **banyak** hasil ujian.
+- Satu pengguna bisa memiliki **banyak** catatan presensi.
 - Satu siswa akademik bisa memiliki **banyak** presensi harian, pelanggaran, dan sesi lari, serta **satu** data JFT dan **satu** data job.
 - Satu kelas memiliki **banyak** siswa dan **banyak** jenis Shiken.
 - Satu periode penilaian memiliki **banyak** nilai ujian dan nilai bab.
@@ -560,20 +485,17 @@ Hal-hal berikut bukan kesalahan, melainkan **kondisi aplikasi saat ini** yang pe
 ### Batasan fungsional
 
 - **Belum ada reset password otomatis.** Tidak ada alur "lupa password" lewat email. Pengguna yang lupa password perlu dibantu admin.
-- **Tidak ada notifikasi.** Baik untuk konfirmasi pembayaran maupun hasil ujian, pengguna perlu membuka halaman dan menekan **Refresh** secara manual.
-- **Deadline ujian belum berfungsi.** Kolomnya tersedia di lapisan penyimpanan, tetapi belum ada form isinya maupun penegakan waktu pengerjaan. Saat ini ujian terbuka sampai admin mencabut status rilis.
+- **Notifikasi admin berupa drawer.** Pendaftaran baru dan pembaruan bukti bayar masuk ke lonceng notifikasi dashboard admin; tidak ada email atau push.
 - **Presensi hanya sekali sehari dan tidak bisa diurungkan.** Tidak ada tombol batal presensi maupun ubah status; koreksi dilakukan lewat admin.
 - **Kode peran bersifat rahasia.** Form pendaftaran menerima `admn`, `stdn`, `refl`. Siapa pun yang mengetahui kode `admn` bisa mengajukan diri sebagai admin — meski tetap butuh verifikasi admin lain sebelum bisa masuk.
 - **Token QR presensi berlaku 15 menit.** QR yang sudah lama ditampilkan tidak bisa dipakai; harus dibuka ulang dashboard untuk mendapatkan QR baru.
 - **Riwayat akademik dimulai dari nol.** Backup produksi Sispensi hanya memuat data master siswa; nilai, kehadiran, pelanggaran, lari, JFT, dan job diisi setelah go-live.
-- **Auto-alpha membutuhkan scheduler.** Job `app:auto-alpha` dijadwalkan empat kali sehari pada hari kerja. Bila scheduler server tidak berjalan, jalankan `php artisan app:auto-alpha` secara manual atau atur cron.
+- **Auto-alpha membutuhkan scheduler.** Toggle dan jadwalnya diatur di **Pengaturan Presensi** dan default-nya nonaktif. Bila scheduler server tidak berjalan, jalankan `php artisan app:auto-alpha --force` secara manual atau atur cron.
 
 ### Catatan teknis untuk developer
 
 - **Halaman presensi terbuka tanpa login.** Route `/presence` dan `/presence-qr/{id}` berada di luar middleware autentikasi agar bisa dipindai siapa saja. Keamanannya bergantung pada kerahasiaan token 15 menit — pertimbangkan untuk menambah pembatasan (misalnya pembatasan IP atau jumlah percobaan) bila aplikasi dipakai publik.
 - **Pengecekan "sudah presensi hari ini" memakai tanggal server**, bukan zona waktu pengguna. Pastikan waktu server sudah benar.
-- **Penomoran soal ujian mengikuti urutan sesi**, bukan ID soal — aman karena kunci jawaban ikut disimpan dalam sesi yang sama.
-- **Validasi unik nama grup saat mengedit** memeriksa tabel ujian, bukan tabel grup (`Rule::unique('exams', 'judul')`). Perlu diperbaiki agar nama grup bisa divalidasi dengan benar.
 - **Route `GET /logout`** dipakai untuk keluar. Alangkah lebih aman memakai `POST` agar tidak bisa dipicu tanpa disengaja lewat pemuatan halaman.
 - **Middleware `VisitorScheduler`** diimpor di berkas konfigurasi aplikasi, tetapi filenya tidak ada dan tidak pernah dipakai — bisa dihapus.
 - **Fitur yang sudah ada meski di `README.md` masih bertanda belum selesai**: ganti password dan edit profil — keduanya sudah berjalan penuh.

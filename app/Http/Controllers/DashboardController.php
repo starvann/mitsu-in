@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Events\PaymentProofUpdated;
-use App\Models\Exam;
 use App\Models\PaymentProof;
 use App\Models\Presence;
 use App\Models\User;
@@ -44,11 +43,10 @@ class DashboardController extends Controller
             return view('users.dashboard.sensei');
         } else {
             $token = PresenceController::get_presence_token(Auth::id());
-            $exams = Exam::where('siap_rilis', true)->get();
             $status = Presence::select('status')->where('user_id', Auth::id())->whereBetween('created_at', [today()->startOfDay(), today()->endOfDay()])->first();
 
             return view('users.dashboard.stdn', [
-                'token' => $token, 'exams' => $exams,
+                'token' => $token,
                 'user' => Auth::user(), 'hasPresence' => boolval($status),
                 'status' => is_null($status) ? null : $status['status'],
             ]);

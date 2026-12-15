@@ -23,7 +23,6 @@ use App\Http\Controllers\Academic\ViolationTypeController;
 use App\Http\Controllers\AdminNotificationController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
-use App\Http\Controllers\ExamController;
 use App\Http\Controllers\PresenceController;
 use App\Services\Academic\StudentExporter;
 use Illuminate\Support\Facades\Route;
@@ -68,11 +67,6 @@ Route::middleware('auth')->group(function () {
     Route::get('/presence/percentage/{user}', [PresenceController::class, 'get_presence_data']);
     Route::get('/dashboard/presences/{user}', [PresenceController::class, 'lists_presence']);
     Route::get('/dashboard/view-presence/{presence}', [PresenceController::class, 'view_presence']);
-    // Exam (for students)
-    Route::get('/exam/{exam}', [ExamController::class, 'index']);
-    Route::get('/exam-calc-result', [ExamController::class, 'calc_result']);
-    Route::get('/exam-get-question', [ExamController::class, 'get_question']);
-    Route::get('/exam-save-answer', [ExamController::class, 'save_answer']);
     // Notifications
     Route::get('/dashboard/notifications', [AdminNotificationController::class, 'index']);
     Route::post('/dashboard/notifications/{id}/read', [AdminNotificationController::class, 'mark_as_read']);
