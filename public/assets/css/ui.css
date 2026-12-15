@@ -3816,7 +3816,7 @@ details.row-editor > div {
     gap: 36px;
     width: min(1180px, 96%);
     margin: 0 auto;
-    padding: 30px 0 72px;
+    padding: 30px 0;
     color: var(--ink);
     font-family: var(--font-body);
 }
@@ -4348,18 +4348,18 @@ details.row-editor > div {
 
 /* Sidebar siswa/profil penuh tinggi viewport di desktop. */
 @media (min-width: 901px) {
-    .student-sidebar {
+    /* .student-sidebar {
         position: sticky;
         top: 0;
         align-self: start;
         height: 100vh;
         height: 100dvh;
-    }
+    } */
 
     .profile-sidebar {
-        top: 0;
-        height: 100vh;
-        height: 100dvh;
+        top: 24px;
+        height: 92vh;
+        height: 92dvh;
     }
 
     .profile-sidebar-card {

@@ -90,7 +90,7 @@
                 </section>
             @endif
 
-            @if($isStudent)
+            @if($isStudent && $userDetail)
                 <section class="profile-section">
                     <div class="profile-section-aside">
                         <span class="profile-section-icon" aria-hidden="true">名</span>
