@@ -10,6 +10,7 @@ use App\Http\Controllers\Academic\BrandingController;
 use App\Http\Controllers\Academic\ChapterScoreController;
 use App\Http\Controllers\Academic\ExamScoreController;
 use App\Http\Controllers\Academic\ExamTypeController;
+use App\Http\Controllers\Academic\HolidayController;
 use App\Http\Controllers\Academic\LegacyMigrationController;
 use App\Http\Controllers\Academic\ReportController;
 use App\Http\Controllers\Academic\RunningSessionController;
@@ -87,6 +88,9 @@ Route::middleware('auth')->group(function () {
             Route::get('/settings/backup/export', [BackupController::class, 'exportMitsu'])->name('settings.backup.export');
             Route::get('/settings/backup/export-sispensi', [BackupController::class, 'exportSispensi'])->name('settings.backup.export-sispensi');
             Route::post('/settings/backup/import', [BackupController::class, 'import'])->name('settings.backup.import');
+
+            Route::get('/settings/holidays', [HolidayController::class, 'index'])->name('settings.holidays');
+            Route::post('/settings/holidays/sync', [HolidayController::class, 'sync'])->name('settings.holidays.sync');
         });
         Route::get('/classes', [SchoolClassController::class, 'index'])
             ->middleware('role:admn,sensei')->name('classes.index');

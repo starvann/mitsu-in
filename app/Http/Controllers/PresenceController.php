@@ -5,7 +5,9 @@ namespace App\Http\Controllers;
 use App\Models\Presence;
 use App\Models\StudentAttendance;
 use App\Models\User;
+use App\Services\Academic\HolidayService;
 use Carbon\Carbon;
+use Carbon\CarbonInterface;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
@@ -133,12 +135,11 @@ class PresenceController extends Controller
         ])->header('Cache-Control', 'no-cache, no-store');
     }
 
-    public function get_presence_percentage(User $user, $year = null, $month = null)
+    public function get_presence_percentage(User $user, ?CarbonInterface $month = null)
     {
-        $month = $month ?? now();
-        $year = $year ?? now();
-        $work_days = $this->calc_days_work($year, $month);
-        $stats = Presence::where('user_id', $user->id)->period($month, $year)
+        $month = $month ? Carbon::parse($month)->startOfMonth() : now()->startOfMonth();
+        $work_days = app(HolidayService::class)->workDays($month);
+        $stats = Presence::where('user_id', $user->id)->period($month)
             ->selectRaw("COUNT(CASE WHEN status = 'hadir' THEN 1 END) as hadir_count, COUNT(CASE WHEN status = 'izin' THEN 1 END) as izin_count, COUNT(CASE WHEN status = 'sakit' THEN 1 END) as sakit_count, COUNT(CASE WHEN status = 'darurat' THEN 1 END) as darurat_count, COUNT(CASE WHEN status = 'alpha' THEN 1 END) as alpha_count")
             ->first();
         $hadir = $stats->hadir_count ?? 0;
@@ -171,19 +172,5 @@ class PresenceController extends Controller
         Cache::put($token, intval($id), now()->addMinutes(15));
 
         return $token;
-    }
-
-    public static function calc_days_work($year, $month)
-    {
-        $total_days = Carbon::create($year, $month)->daysInMonth;
-        $work_days = 0;
-        for ($day = 1; $day <= $total_days; $day++) {
-            $date = Carbon::create($year, $month, $day);
-            if (! $date->isWeekend()) {
-                $work_days++;
-            }
-        }
-
-        return $work_days;
     }
 }

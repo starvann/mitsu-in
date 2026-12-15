@@ -22,16 +22,7 @@ class AttendanceRecapService
 
     public function workDays(CarbonInterface $month): int
     {
-        $start = Carbon::parse($month)->startOfMonth();
-        $days = 0;
-
-        for ($day = 1; $day <= $start->daysInMonth; $day++) {
-            if (! Carbon::create($start->year, $start->month, $day)->isWeekend()) {
-                $days++;
-            }
-        }
-
-        return $days;
+        return app(HolidayService::class)->workDays($month);
     }
 
     /**

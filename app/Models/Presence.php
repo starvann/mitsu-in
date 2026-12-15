@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Storage;
 
@@ -21,8 +22,10 @@ class Presence extends Model
           : null;
     }
 
-    public function scopePeriod($query, $date, $date1)
+    public function scopePeriod($query, CarbonInterface $month)
     {
-        return $query->whereYear('created_at', $date->year)->whereMonth('created_at', $date1->month);
+        return $query
+            ->whereYear('created_at', $month->year)
+            ->whereMonth('created_at', $month->month);
     }
 }

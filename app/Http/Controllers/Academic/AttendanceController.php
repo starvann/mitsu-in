@@ -111,11 +111,7 @@ class AttendanceController extends Controller
             ->paginate(25)
             ->withQueryString();
 
-        $recaps = [];
-
-        foreach ($students as $student) {
-            $recaps[$student->id] = $recap->resolve($student, $month);
-        }
+        $recaps = $recap->resolveMany($students->getCollection(), $month);
 
         return view('academic.attendances.monthly', [
             'month' => $month,
