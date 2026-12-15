@@ -4180,39 +4180,70 @@ details.row-editor > div {
     font-size: 16px;
 }
 
-.presence-days {
+.presence-grid-head {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
-    gap: 8px;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 6px;
+    margin-bottom: 6px;
 }
 
-.presence-day {
+.presence-grid-head span {
+    text-align: center;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+}
+
+.presence-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 6px;
+}
+
+.presence-cell {
     display: grid;
     place-items: center;
-    padding: 9px 0;
+    width: 100%;
+    min-height: 40px;
+    padding: 6px 0;
+    border: 0;
     border-radius: 10px;
-    color: #fff;
+    background: var(--cream-soft);
+    color: var(--muted);
+    font-family: inherit;
     font-size: 13px;
     font-weight: 700;
-    text-decoration: none;
-    transition: transform .14s ease, filter .14s ease;
 }
 
-.presence-day:hover {
-    transform: translateY(-1px);
-    filter: brightness(.92);
+.presence-cell.is-blank {
+    background: transparent;
+}
+
+.presence-cell.is-empty {
+    color: #ccc6d2;
+    cursor: default;
+}
+
+.presence-cell.is-present {
+    cursor: pointer;
     color: #fff;
+    transition: filter .14s ease;
 }
 
-.presence-day.is-hadir {
+.presence-cell.is-present:hover {
+    filter: brightness(.92);
+}
+
+.presence-cell.is-hadir {
     background: var(--ok);
 }
 
-.presence-day.is-alpha {
+.presence-cell.is-alpha {
     background: var(--danger);
 }
 
-.presence-day.is-other {
+.presence-cell.is-other {
     background: var(--warn);
 }
 

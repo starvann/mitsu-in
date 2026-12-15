@@ -11,32 +11,32 @@ class PresenceListTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_presence_log_is_paginated_by_month(): void
+    public function test_presence_log_shows_twelve_months_for_selected_year(): void
     {
         $admin = User::factory()->create(['role' => 'admn', 'status' => 'accepted']);
         $user = User::factory()->create(['role' => 'stdn', 'status' => 'accepted']);
         app()->setLocale('id');
 
-        foreach (['2026-01-05', '2026-02-05', '2026-03-05', '2026-04-05', '2026-05-05', '2026-06-05', '2026-07-05'] as $date) {
-            Presence::create([
-                'user_id' => $user->id,
-                'status' => 'hadir',
-                'created_at' => $date.' 08:00:00',
-                'updated_at' => $date.' 08:00:00',
-            ]);
-        }
+        Presence::create([
+            'user_id' => $user->id,
+            'status' => 'hadir',
+            'created_at' => '2026-07-05 08:00:00',
+            'updated_at' => '2026-07-05 08:00:00',
+        ]);
+        Presence::create([
+            'user_id' => $user->id,
+            'status' => 'alpha',
+            'created_at' => '2025-07-05 08:00:00',
+            'updated_at' => '2025-07-05 08:00:00',
+        ]);
 
         $this->actingAs($admin)
-            ->get('/dashboard/presences/'.$user->id)
-            ->assertOk()
-            ->assertSee('Juli 2026')
-            ->assertDontSee('Januari 2026');
-
-        $this->actingAs($admin)
-            ->get('/dashboard/presences/'.$user->id.'?page=2')
+            ->get('/dashboard/presences/'.$user->id.'?year=2026')
             ->assertOk()
             ->assertSee('Januari 2026')
-            ->assertDontSee('Juli 2026');
+            ->assertSee('Juli 2026')
+            ->assertSee('Desember 2026')
+            ->assertDontSee('Juli 2025');
     }
 
     public function test_non_admin_cannot_view_presence_log(): void

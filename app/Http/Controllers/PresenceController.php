@@ -11,10 +11,8 @@ use App\Services\Academic\HolidayService;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
 use Illuminate\Http\Request;
-use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -26,35 +24,50 @@ class PresenceController extends Controller
     {
         Gate::authorize('admin');
 
-        $monthExpression = DB::connection()->getDriverName() === 'sqlite'
-            ? "strftime('%Y-%m', created_at)"
-            : "DATE_FORMAT(created_at, '%Y-%m')";
+        $presenceYears = $user->presences()
+            ->orderBy('created_at')
+            ->pluck('created_at')
+            ->map(fn ($value) => (int) Carbon::parse($value)->year)
+            ->unique()
+            ->values();
 
-        $months = $user->presences()
-            ->selectRaw("{$monthExpression} as bulan")
-            ->distinct()
-            ->orderByDesc('bulan')
-            ->pluck('bulan');
+        $student = $user->studentProfile;
+        $thisYear = (int) now()->year;
 
-        $perPage = 6;
-        $page = max(1, (int) $request->query('page', 1));
-        $visible = $months->slice(($page - 1) * $perPage, $perPage)->values();
+        $startYear = (int) ($student?->tanggal_masuk?->year ?? $presenceYears->min() ?? $thisYear);
+        $endYear = (int) ($student?->tanggal_lulus_job?->year ?? max($presenceYears->max() ?? $thisYear, $thisYear));
+
+        if ($endYear < $startYear) {
+            $endYear = $startYear;
+        }
+
+        $years = range($endYear, $startYear);
+        $year = (int) $request->query('year', $years[0]);
+
+        if (! in_array($year, $years, true)) {
+            $year = $years[0];
+        }
+
+        $start = Carbon::createFromDate($year, 1, 1)->startOfDay();
+        $end = $start->copy()->endOfYear();
 
         $presences = $user->presences()
-            ->whereIn(DB::raw($monthExpression), $visible->all())
+            ->whereBetween('created_at', [$start, $end])
             ->orderBy('created_at')
-            ->get()
-            ->groupBy(fn ($item) => Carbon::parse($item->created_at)->locale('id')->translatedFormat('F Y'));
+            ->get();
 
-        $pagination = new LengthAwarePaginator(
-            $presences,
-            $months->count(),
-            $perPage,
-            $page,
-            ['path' => $request->url(), 'query' => $request->query()],
-        );
+        $byMonth = [];
 
-        return view('users.dashboard.presences.index', ['user' => $user, 'presences' => $pagination]);
+        foreach ($presences as $presence) {
+            $byMonth[(int) $presence->created_at->month][(int) $presence->created_at->day] = $presence;
+        }
+
+        return view('users.dashboard.presences.index', [
+            'user' => $user,
+            'year' => $year,
+            'years' => $years,
+            'byMonth' => $byMonth,
+        ]);
     }
 
     public function view_presence(Presence $presence)
