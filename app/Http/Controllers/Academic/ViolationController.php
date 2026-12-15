@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Academic;
 
+use App\Enums\StudentStatus;
 use App\Enums\ViolationStatus;
 use App\Http\Controllers\Controller;
 use App\Models\SchoolClass;
@@ -29,7 +30,7 @@ class ViolationController extends Controller
         $students = Student::query()
             ->with('schoolClass')
             ->when($tab === 'aktif', fn ($query) => $query->aktif())
-            ->when($tab === 'nonaktif', fn ($query) => $query->where('status', '!=', \App\Enums\StudentStatus::AKTIF->value))
+            ->when($tab === 'nonaktif', fn ($query) => $query->where('status', '!=', StudentStatus::AKTIF->value))
             ->when($kelasId === 'none', fn ($query) => $query->whereNull('kelas_id'))
             ->when($kelasId !== '' && $kelasId !== 'none', fn ($query) => $query->where('kelas_id', (int) $kelasId))
             ->orderBy('nama')

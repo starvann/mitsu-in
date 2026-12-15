@@ -89,6 +89,7 @@ class StudentExporter
         $zip->addFromString('xl/worksheets/sheet1.xml', '<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>'.$xmlRows.'</sheetData></worksheet>');
         $zip->close();
         $response = response()->download($temporary, 'template-data-siswa.xlsx', ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']);
+
         return $response->deleteFileAfterSend(true);
     }
 
@@ -100,6 +101,7 @@ class StudentExporter
             $column = chr(65 + ($number % 26)).$column;
             $number = intdiv($number, 26);
         }
+
         return $column;
     }
 }

@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class UserDetail extends Model
 {
-    protected $guarded = ["id"];
+    protected $guarded = ['id'];
 
     public function user()
     {
@@ -19,7 +19,7 @@ class UserDetail extends Model
             'pendidikan' => 'array',
             'struktur_keluarga' => 'array',
             'relasi_di_jepang' => 'array',
-            'pengalaman' => 'array'
+            'pengalaman' => 'array',
         ];
     }
 }

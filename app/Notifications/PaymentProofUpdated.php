@@ -4,8 +4,6 @@ namespace App\Notifications;
 
 use App\Models\User;
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
 class PaymentProofUpdated extends Notification
@@ -27,7 +25,6 @@ class PaymentProofUpdated extends Notification
         return ['database'];
     }
 
-
     /**
      * Get the array representation of the notification.
      *
@@ -41,8 +38,8 @@ class PaymentProofUpdated extends Notification
             'nama' => $this->user->nama,
             'email' => $this->user->email,
             'no_hp' => $this->user->no_hp,
-            'message' => "User memperbarui bukti pembayaran: " . $this->user->nama,
-            'url' => route('view_payment', $this->user->id)
+            'message' => 'User memperbarui bukti pembayaran: '.$this->user->nama,
+            'url' => route('view_payment', $this->user->id),
         ];
     }
 }

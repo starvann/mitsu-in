@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Academic;
 
+use App\Enums\StudentStatus;
 use App\Http\Controllers\Controller;
 use App\Models\RunningSession;
 use App\Models\SchoolClass;
@@ -28,7 +29,7 @@ class RunningSessionController extends Controller
 
         $students = Student::query()
             ->when($tab === 'aktif', fn ($query) => $query->aktif())
-            ->when($tab === 'nonaktif', fn ($query) => $query->where('status', '!=', \App\Enums\StudentStatus::AKTIF->value))
+            ->when($tab === 'nonaktif', fn ($query) => $query->where('status', '!=', StudentStatus::AKTIF->value))
             ->cari($keyword)
             ->when($kelasId === 'none', fn ($query) => $query->whereNull('kelas_id'))
             ->when($kelasId !== 'none' && $kelasId !== 'all', fn ($query) => $query->where('kelas_id', (int) $kelasId))

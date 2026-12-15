@@ -17,6 +17,6 @@ return [
     'sent' => 'Kami telah mengirim link reset di emailmu',
     'throttled' => 'Mohon tunggu sebentar sebelum mencoba lagi',
     'token' => 'Password reset token ini tidak valid',
-    'user' => "Kami tidak dapat menemukan pengguna dengan email tersebut",
+    'user' => 'Kami tidak dapat menemukan pengguna dengan email tersebut',
 
 ];

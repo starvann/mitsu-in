@@ -5,8 +5,6 @@ namespace App\Listeners;
 use App\Events\PaymentProofUpdated;
 use App\Models\User;
 use App\Notifications\PaymentProofUpdated as NotificationsPaymentProofUpdated;
-use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Support\Facades\Notification;
 
 class NotifyAdminOfUpdatedPaymentProof

@@ -24,16 +24,16 @@ return new class extends Migration
             $table->enum('tangan_utama', ['kanan', 'kiri', 'keduanya']);
             $table->string('alamat', 512);
             /* struktur pendidikan: [{
-            'tahun': 2000, 
-            'nama_sekolah': 'SMK Negeri 0 Batang', 
+            'tahun': 2000,
+            'nama_sekolah': 'SMK Negeri 0 Batang',
             'jurusan': 'Rekayasa Perangkat Lunak'
             }, ...]*/
             $table->json('pendidikan');
             // struktur pengalaman: ['Bekerja di Bengkel Yamaha selama 2 tahun', ...]
             $table->json('pengalaman');
             /* struktur keluarga: [{
-            'relasi': 'Ayah', 
-            'nama': 'Lloyd', 
+            'relasi': 'Ayah',
+            'nama': 'Lloyd',
             'umur': 40,
             'pekerjaan': 'Artist',
             'gaji': 'Rp10.000.000 per bulan'
@@ -48,8 +48,8 @@ return new class extends Migration
             $table->boolean('punya_sim_a');
             $table->string('sertif_lain', 256)->nullable();
             /* struktur relasi di jepang: {
-            'nama': 'Izumi Fujimiya', 
-            'relasi': 'Friend', 
+            'nama': 'Izumi Fujimiya',
+            'relasi': 'Friend',
             'pekerjaan': 'Artist',
             'umur': 40,
             'alamat': 'idk bruv'
