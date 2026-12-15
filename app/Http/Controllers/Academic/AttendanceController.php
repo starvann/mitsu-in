@@ -141,8 +141,15 @@ class AttendanceController extends Controller
         }
 
         $student = Student::findOrFail($data['student_id']);
+        $month = $recap->monthFrom($data['bulan']);
 
-        $recap->saveManual($student, $recap->monthFrom($data['bulan']), $data, auth()->id());
+        if (! $recap->manual($student, $month)) {
+            throw ValidationException::withMessages([
+                'mode' => 'Rekap ini masih otomatis. Klik "Jadikan Manual" sebelum mengubah angkanya.',
+            ]);
+        }
+
+        $recap->saveManual($student, $month, $data, auth()->id());
 
         return back()->with('success', 'Rekap bulanan disimpan sebagai manual.');
     }

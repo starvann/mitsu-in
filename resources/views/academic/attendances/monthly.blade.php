@@ -115,16 +115,19 @@
                                                 </form>
                                             @endif
 
-                                            <button type="button" class="btn btn-secondary btn-small"
-                                                    onclick="document.getElementById('recap-{{ $student->id }}').showModal()">
-                                                Ubah Rekap
-                                            </button>
+                                            @if($recap['sumber'] === 'manual')
+                                                <button type="button" class="btn btn-secondary btn-small"
+                                                        onclick="document.getElementById('recap-{{ $student->id }}').showModal()">
+                                                    Ubah Rekap
+                                                </button>
+                                            @endif
                                         @else
                                             <span class="muted">Hanya baca</span>
                                         @endcan
                                     </div>
 
                                     @can('admin')
+                                        @if($recap['sumber'] === 'manual')
                                         <dialog id="recap-{{ $student->id }}" class="ui-dialog">
                                             <form method="POST" action="{{ route('academic.attendances.monthly.save') }}">
                                                 @csrf
@@ -176,6 +179,7 @@
                                                 </div>
                                             </form>
                                         </dialog>
+                                        @endif
                                     @endcan
                                 </td>
                             </tr>

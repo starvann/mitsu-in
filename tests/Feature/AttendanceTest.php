@@ -246,6 +246,60 @@ class AttendanceTest extends TestCase
         $this->assertDatabaseMissing('monthly_attendances', ['student_id' => $student->id]);
     }
 
+    public function test_manual_save_is_rejected_while_recap_is_automatic(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-15 10:00:00'));
+
+        $admin = $this->admin();
+        $student = Student::factory()->create();
+
+        $this->actingAs($admin)->post('/academic/attendances/monthly', [
+            'student_id' => $student->id,
+            'bulan' => '2026-12',
+            'total_hari' => 23,
+            'hadir' => 10,
+            'sakit' => 0,
+            'izin' => 0,
+            'darurat' => 0,
+            'alpha' => 0,
+        ])->assertSessionHasErrors('mode');
+
+        $this->assertDatabaseMissing('monthly_attendances', ['student_id' => $student->id]);
+
+        $this->actingAs($admin)->post('/academic/attendances/monthly/snapshot', [
+            'student_id' => $student->id,
+            'bulan' => '2026-12',
+        ])->assertRedirect();
+
+        $this->actingAs($admin)->post('/academic/attendances/monthly', [
+            'student_id' => $student->id,
+            'bulan' => '2026-12',
+            'total_hari' => 23,
+            'hadir' => 10,
+            'sakit' => 0,
+            'izin' => 0,
+            'darurat' => 0,
+            'alpha' => 0,
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('monthly_attendances', [
+            'student_id' => $student->id,
+            'hadir' => 10,
+        ]);
+    }
+
+    public function test_monthly_page_hides_edit_dialog_for_automatic_recaps(): void
+    {
+        $admin = $this->admin();
+        $student = Student::factory()->create(['nama' => 'Siswa Otomatis']);
+
+        $this->actingAs($admin)
+            ->get('/academic/attendances/monthly')
+            ->assertOk()
+            ->assertSee('Siswa Otomatis')
+            ->assertDontSee('Ubah Rekap');
+    }
+
     public function test_student_leave_request_mirrors_pengajuan_row_with_note(): void
     {
         $user = User::factory()->create(['role' => 'stdn', 'status' => 'accepted']);
