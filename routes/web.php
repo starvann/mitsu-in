@@ -54,9 +54,10 @@ Route::middleware('auth')->group(function () {
     Route::put('/dashboard/change-pass/{user}', [DashboardController::class, 'update_password']);
     Route::get('/logout', [AuthController::class, 'logout']);
     // CRUD Users
-    Route::get('/dashboard/students', [DashboardController::class, 'list_stdns']);
-    Route::get('/dashboard/referrals', [DashboardController::class, 'list_refls']);
-    Route::get('/dashboard/admins', [DashboardController::class, 'list_admns']);
+    Route::redirect('/dashboard/students', '/dashboard/users');
+    Route::redirect('/dashboard/referrals', '/dashboard/users');
+    Route::redirect('/dashboard/admins', '/dashboard/users');
+    Route::redirect('/dashboard/senseis', '/dashboard/users');
     Route::get('/dashboard/users', [DashboardController::class, 'users_index'])->name('dashboard.users');
     Route::get('/dashboard/view-user/{user}', [DashboardController::class, 'view_user'])->name('view_user');
     Route::delete('/dashboard/del-user/{user}', [DashboardController::class, 'delete_user']);
@@ -218,5 +219,5 @@ Route::middleware('auth')->group(function () {
         Route::get('/reports/student/{student}', [ReportController::class, 'student'])->name('reports.student');
     });
 });
-Route::get('/presence', [PresenceController::class, 'store_presence']);
+Route::get('/presence', [PresenceController::class, 'scan'])->name('presence.scan');
 Route::get('/presence-qr/{id}', [PresenceController::class, 'generate_presence_qr']);

@@ -73,26 +73,6 @@ class DashboardController extends Controller
         return $this->render_users($req, $tab);
     }
 
-    public function list_stdns(Request $req)
-    {
-        return $this->render_users($req, 'stdn');
-    }
-
-    public function list_refls(Request $req)
-    {
-        return $this->render_users($req, 'refl');
-    }
-
-    public function list_admns(Request $req)
-    {
-        return $this->render_users($req, 'admn');
-    }
-
-    public function list_senseis(Request $req)
-    {
-        return $this->render_users($req, 'sensei');
-    }
-
     private function render_users(Request $req, string $tab)
     {
         Gate::authorize('admin');
@@ -186,7 +166,7 @@ class DashboardController extends Controller
             Storage::disk('public')->delete($photo);
         }
 
-        return redirect('/dashboard/students')->with('success', 'User telah dihapus.');
+        return redirect('/dashboard/users')->with('success', 'User telah dihapus.');
     }
 
     public function update_user(Request $req, User $user)

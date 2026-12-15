@@ -64,40 +64,42 @@ class PresenceController extends Controller
         return view('users.dashboard.presences.view', ['presence' => $presence->load('user')]);
     }
 
+    public function scan(Request $req)
+    {
+        $id = Cache::get((string) $req->query('token'));
+
+        if (is_null($id)) {
+            return abort(404);
+        }
+
+        if (Presence::where('user_id', $id)->whereDate('created_at', today())->where('status', 'hadir')->exists()) {
+            return abort(403);
+        }
+
+        $student = User::find($id)?->studentProfile;
+        if ($student && ! $student->trashed()) {
+            app(AttendanceRecapService::class)->recordFromPresence(
+                $student,
+                today(),
+                AttendanceStatus::HADIR,
+                AttendanceSource::QR,
+            );
+        }
+
+        Presence::create([
+            'user_id' => $id,
+            'status' => 'hadir',
+        ]);
+
+        if (Auth::check()) {
+            return redirect('/dashboard')->with('success', 'Berhasil presensi');
+        }
+
+        return response('Berhasil presensi');
+    }
+
     public function store_presence(Request $req)
     {
-        // presensi lewat token (qr/link)
-        if ($req->query('token')) {
-            $id = Cache::get($req->query('token'));
-            // pengecekan user id
-            if (is_null($id)) {
-                return abort(404);
-            }
-            // sudah presensi hadir hari ini -> tolak scan ulang
-            if (Presence::where('user_id', $id)->whereDate('created_at', today())->where('status', 'hadir')->exists()) {
-                return abort(403);
-            }
-            // sinkronkan ke presensi harian siswa bila akun tertaut
-            $student = User::find($id)?->studentProfile;
-            if ($student && ! $student->trashed()) {
-                app(AttendanceRecapService::class)->recordFromPresence(
-                    $student,
-                    today(),
-                    AttendanceStatus::HADIR,
-                    AttendanceSource::QR,
-                );
-            }
-            // catat presensi
-            Presence::create([
-                'user_id' => $id,
-                'status' => 'hadir',
-            ]);
-            if (Auth::check()) {
-                return redirect('/dashboard')->with('success', 'Berhasil presensi');
-            }
-
-            return response('Berhasil presensi');
-        }
         if (! Auth::check()) {
             return abort(403);
         }

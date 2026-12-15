@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 
 class User extends Authenticatable
@@ -62,9 +63,18 @@ class User extends Authenticatable
     {
         $path = ltrim((string) preg_replace('#^assets/#', '', (string) $this->gambar_profil), '/');
 
-        return $path !== '' && Storage::disk('public')->exists($path)
-            ? $path
-            : 'profiles/default.webp';
+        if ($path !== '' && Storage::disk('public')->exists($path)) {
+            return $path;
+        }
+
+        if ($path !== '') {
+            Log::warning('Foto profil hilang, memakai gambar default.', [
+                'user_id' => $this->id,
+                'path' => $path,
+            ]);
+        }
+
+        return 'profiles/default.webp';
     }
 
     public function getPhotoUrlAttribute(): string

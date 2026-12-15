@@ -47,4 +47,15 @@ class PresenceListTest extends TestCase
             ->get('/dashboard/presences/'.$student->id)
             ->assertForbidden();
     }
+
+    public function test_legacy_user_list_routes_redirect_to_kelola_user(): void
+    {
+        $admin = User::factory()->create(['role' => 'admn', 'status' => 'accepted']);
+
+        foreach (['students', 'referrals', 'admins', 'senseis'] as $path) {
+            $this->actingAs($admin)
+                ->get('/dashboard/'.$path)
+                ->assertRedirect('/dashboard/users');
+        }
+    }
 }
