@@ -45,7 +45,7 @@ class DashboardController extends Controller
         } else {
             $token = PresenceController::get_presence_token(Auth::id());
             $exams = Exam::where('siap_rilis', true)->get();
-            $status = Presence::select('status')->where('user_id', Auth::id())->whereDay('created_at', today())->first();
+            $status = Presence::select('status')->where('user_id', Auth::id())->whereBetween('created_at', [today()->startOfDay(), today()->endOfDay()])->first();
 
             return view('users.dashboard.stdn', [
                 'token' => $token, 'exams' => $exams,

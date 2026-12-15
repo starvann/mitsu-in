@@ -51,6 +51,7 @@
             tab: 'unread',
             notifications: [],
             unreadCount: 0,
+            etag: null,
             get unread() { return this.notifications.filter((n) => ! n.read_at); },
             get read() { return this.notifications.filter((n) => n.read_at); },
             get current() { return this.tab === 'unread' ? this.unread : this.read; },
@@ -69,10 +70,14 @@
             },
             async load() {
                 try {
-                    const res = await fetch('{{ url('dashboard/notifications') }}', { headers: { 'Accept': 'application/json' } });
+                    const res = await fetch('{{ url('dashboard/notifications') }}', {
+                        headers: { 'Accept': 'application/json', 'If-None-Match': this.etag || '' },
+                    });
+                    if (res.status === 304) { return; }
                     const data = await res.json();
                     this.notifications = data.notifications || [];
                     this.unreadCount = data.unreadCount || 0;
+                    this.etag = res.headers.get('ETag');
                 } catch (e) {
                     console.error('Gagal memuat notifikasi', e);
                 }

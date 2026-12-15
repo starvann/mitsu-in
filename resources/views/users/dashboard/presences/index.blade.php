@@ -37,6 +37,8 @@
                 <p class="empty">Belum ada data presensi.</p>
             </section>
         @endforelse
+
+        {{ $presences->links('academic.partials.pagination') }}
     </div>
 </x-base>
 </content>

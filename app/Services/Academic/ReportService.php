@@ -4,6 +4,8 @@ namespace App\Services\Academic;
 
 use App\Enums\AssessmentCategory;
 use App\Models\AssessmentPeriod;
+use App\Models\ChapterScore;
+use App\Models\ExamScore;
 use App\Models\ExamType;
 use App\Models\RunningSession;
 use App\Models\Student;
@@ -131,25 +133,54 @@ class ReportService
             ->orderBy('urutan')
             ->get();
 
+        $shikenByClass = $period
+            ? ExamType::query()
+                ->where('kategori', AssessmentCategory::SHIKEN->value)
+                ->where('aktif', true)
+                ->orderBy('urutan')
+                ->get()
+                ->groupBy('kelas_id')
+            : collect();
+
+        $examScores = $period
+            ? ExamScore::query()
+                ->whereIn('student_id', $students->pluck('id'))
+                ->where('period_id', $period->id)
+                ->get(['student_id', 'exam_type_id', 'percobaan', 'nilai'])
+                ->groupBy('student_id')
+            : collect();
+
+        $chapterScores = $period
+            ? ChapterScore::query()
+                ->whereIn('student_id', $students->pluck('id'))
+                ->where('period_id', $period->id)
+                ->whereNotNull('nilai')
+                ->get(['student_id', 'kategori', 'nilai'])
+                ->groupBy('student_id')
+            : collect();
+
         foreach ($students as $student) {
+            $scores = $examScores->get($student->id, collect());
+            $chapters = $chapterScores->get($student->id, collect());
             $ujikom = [];
             $shiken = [];
 
             if ($period) {
                 foreach ($ujikomTypes as $type) {
-                    $ujikom[] = $this->grade->examAverage($student, $type, $period);
+                    $values = $scores
+                        ->where('exam_type_id', $type->id)
+                        ->whereNotNull('nilai')
+                        ->pluck('nilai')
+                        ->all();
+                    $ujikom[] = $this->grade->average($values);
                 }
 
-                if ($student->kelas_id) {
-                    $shikenTypes = ExamType::query()
-                        ->where('kategori', AssessmentCategory::SHIKEN->value)
-                        ->where('kelas_id', $student->kelas_id)
-                        ->where('aktif', true)
-                        ->get();
-
-                    foreach ($shikenTypes as $type) {
-                        $shiken[] = $this->grade->shikenScore($student, $type, $period);
-                    }
+                foreach ($shikenByClass->get($student->kelas_id, collect()) as $type) {
+                    $score = $scores
+                        ->where('exam_type_id', $type->id)
+                        ->where('percobaan', 0)
+                        ->first();
+                    $shiken[] = $score?->nilai !== null ? (float) $score->nilai : null;
                 }
             }
 
@@ -162,8 +193,8 @@ class ReportService
                 'status' => $student->status?->label(),
                 'ujikom' => $this->grade->average($ujikom),
                 'shiken' => $this->grade->average($shiken),
-                'kanji' => $period ? $this->grade->chapterAverage($student, AssessmentCategory::KANJI, $period) : null,
-                'kotoba' => $period ? $this->grade->chapterAverage($student, AssessmentCategory::KOTOBA, $period) : null,
+                'kanji' => $period ? $this->grade->average($chapters->where('kategori', AssessmentCategory::KANJI->value)->pluck('nilai')->all()) : null,
+                'kotoba' => $period ? $this->grade->average($chapters->where('kategori', AssessmentCategory::KOTOBA->value)->pluck('nilai')->all()) : null,
                 'kehadiran' => $attendance[$student->id]['persen'] ?? null,
                 'poin' => $points,
                 'disiplin' => $this->discipline->level($points)['label'],

@@ -11,8 +11,10 @@ use App\Services\Academic\HolidayService;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -20,18 +22,39 @@ use SimpleSoftwareIO\QrCode\Facades\QrCode;
 
 class PresenceController extends Controller
 {
-    public function lists_presence(User $user)
+    public function lists_presence(Request $request, User $user)
     {
         Gate::authorize('admin');
-        $presences = $user->presences()->orderBy('created_at', 'desc')->get();
-        $presences = $presences->groupBy(function ($item) {
-            return Carbon::parse($item->created_at)->translatedFormat('F Y');
-        });
-        $presences = $presences->map(function ($group) {
-            return $group->sortBy('created_at');
-        });
 
-        return view('users.dashboard.presences.index', ['user' => $user, 'presences' => $presences]);
+        $monthExpression = DB::connection()->getDriverName() === 'sqlite'
+            ? "strftime('%Y-%m', created_at)"
+            : "DATE_FORMAT(created_at, '%Y-%m')";
+
+        $months = $user->presences()
+            ->selectRaw("{$monthExpression} as bulan")
+            ->distinct()
+            ->orderByDesc('bulan')
+            ->pluck('bulan');
+
+        $perPage = 6;
+        $page = max(1, (int) $request->query('page', 1));
+        $visible = $months->slice(($page - 1) * $perPage, $perPage)->values();
+
+        $presences = $user->presences()
+            ->whereIn(DB::raw($monthExpression), $visible->all())
+            ->orderBy('created_at')
+            ->get()
+            ->groupBy(fn ($item) => Carbon::parse($item->created_at)->translatedFormat('F Y'));
+
+        $pagination = new LengthAwarePaginator(
+            $presences,
+            $months->count(),
+            $perPage,
+            $page,
+            ['path' => $request->url(), 'query' => $request->query()],
+        );
+
+        return view('users.dashboard.presences.index', ['user' => $user, 'presences' => $pagination]);
     }
 
     public function view_presence(Presence $presence)
