@@ -289,30 +289,12 @@ class AttendanceTest extends TestCase
         $this->assertDatabaseMissing('monthly_attendances', ['student_id' => $student->id]);
     }
 
-    public function test_manual_save_is_rejected_while_recap_is_automatic(): void
+    public function test_manual_save_creates_recap_while_recap_is_automatic(): void
     {
         $this->travelTo(Carbon::parse('2026-12-15 10:00:00'));
 
         $admin = $this->admin();
         $student = Student::factory()->create();
-
-        $this->actingAs($admin)->post('/academic/attendances/monthly', [
-            'student_id' => $student->id,
-            'bulan' => '2026-12',
-            'total_hari' => 23,
-            'hadir' => 10,
-            'sakit' => 0,
-            'izin' => 0,
-            'darurat' => 0,
-            'alpha' => 0,
-        ])->assertSessionHasErrors('mode');
-
-        $this->assertDatabaseMissing('monthly_attendances', ['student_id' => $student->id]);
-
-        $this->actingAs($admin)->post('/academic/attendances/monthly/snapshot', [
-            'student_id' => $student->id,
-            'bulan' => '2026-12',
-        ])->assertRedirect();
 
         $this->actingAs($admin)->post('/academic/attendances/monthly', [
             'student_id' => $student->id,
@@ -331,7 +313,7 @@ class AttendanceTest extends TestCase
         ]);
     }
 
-    public function test_monthly_page_hides_edit_dialog_for_automatic_recaps(): void
+    public function test_monthly_page_shows_edit_dialog_for_automatic_recaps(): void
     {
         $admin = $this->admin();
         $student = Student::factory()->create(['nama' => 'Siswa Otomatis']);
@@ -340,7 +322,39 @@ class AttendanceTest extends TestCase
             ->get('/academic/attendances/monthly')
             ->assertOk()
             ->assertSee('Siswa Otomatis')
-            ->assertDontSee('Ubah Rekap');
+            ->assertSee('Ubah Rekap');
+    }
+
+    public function test_bulk_manual_and_auto_apply_to_filtered_students(): void
+    {
+        $admin = $this->admin();
+        $class = SchoolClass::factory()->create();
+        $student = Student::factory()->create(['kelas_id' => $class->id]);
+
+        StudentAttendance::factory()->create([
+            'student_id' => $student->id,
+            'tanggal' => '2026-12-01',
+            'status' => 'hadir',
+        ]);
+
+        $this->actingAs($admin)->post('/academic/attendances/monthly/bulk-manual', [
+            'bulan' => '2026-12',
+            'kelas_id' => (string) $class->id,
+            'tab' => 'aktif',
+            'q' => '',
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('monthly_attendances', [
+            'student_id' => $student->id,
+            'hadir' => 1,
+        ]);
+
+        $this->actingAs($admin)->post('/academic/attendances/monthly/bulk-auto', [
+            'bulan' => '2026-12',
+            'kelas_id' => (string) $class->id,
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $this->assertDatabaseMissing('monthly_attendances', ['student_id' => $student->id]);
     }
 
     public function test_student_leave_request_mirrors_pengajuan_row_with_note(): void

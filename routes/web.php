@@ -114,6 +114,10 @@ Route::middleware('auth')->group(function () {
             ->middleware('role:admn')->name('attendances.monthly.snapshot');
         Route::post('/attendances/monthly/restore', [AttendanceController::class, 'restore'])
             ->middleware('role:admn')->name('attendances.monthly.restore');
+        Route::post('/attendances/monthly/bulk-manual', [AttendanceController::class, 'bulkManual'])
+            ->middleware('role:admn')->name('attendances.monthly.bulk-manual');
+        Route::post('/attendances/monthly/bulk-auto', [AttendanceController::class, 'bulkAuto'])
+            ->middleware('role:admn')->name('attendances.monthly.bulk-auto');
         Route::post('/attendances/monthly', [AttendanceController::class, 'saveMonthly'])
             ->middleware('role:admn')->name('attendances.monthly.save');
         Route::delete('/attendances/{attendance}', [AttendanceController::class, 'destroy'])

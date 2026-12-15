@@ -2,7 +2,7 @@
     <div class="page-head">
         <div>
             <h1>Rekap Kehadiran Bulanan</h1>
-            <p>Rekap otomatis dihitung dari presensi harian. Rekap manual menimpa otomatis sampai dikembalikan.</p>
+            <p>Rekap bulanan default manual. Nilai awal diambil dari hari kerja dan presensi harian, lalu bisa disunting staf. Kembalikan ke otomatis kapan saja.</p>
         </div>
         <div class="actions">
             <a href="{{ route('academic.violations.index') }}#master-pelanggaran">Kelola jenis pelanggaran</a>
@@ -41,7 +41,15 @@
     <section class="panel">
         <div class="panel-head">
             <h2>{{ $month->locale('id')->translatedFormat('F Y') }}</h2>
-            <span class="muted">{{ $students->total() }} siswa</span>
+            <div class="row-actions">
+                @can('admin')
+                    <button type="button" class="btn btn-secondary btn-small"
+                            onclick="document.getElementById('bulk-manual').showModal()">Jadikan semua manual</button>
+                    <button type="button" class="btn btn-secondary btn-small"
+                            onclick="document.getElementById('bulk-auto').showModal()">Jadikan semua otomatis</button>
+                @endcan
+                <span class="muted">{{ $students->total() }} siswa</span>
+            </div>
         </div>
 
         @if($students->isEmpty())
@@ -99,35 +107,32 @@
                                                 @disabled($violationTypes->isEmpty())>Pelanggaran</button>
 
                                         @can('admin')
-                                            @if($recap['sumber'] !== 'manual')
-                                                <form class="inline-form" method="POST" action="{{ route('academic.attendances.monthly.snapshot') }}">
-                                                    @csrf
-                                                    <input type="hidden" name="student_id" value="{{ $student->id }}">
-                                                    <input type="hidden" name="bulan" value="{{ $month->format('Y-m') }}">
-                                                    <button class="btn btn-secondary btn-small" type="submit">Jadikan Manual</button>
-                                                </form>
-                                            @else
+                                            @if($recap['sumber'] === 'manual')
                                                 <form class="inline-form" method="POST" action="{{ route('academic.attendances.monthly.restore') }}">
                                                     @csrf
                                                     <input type="hidden" name="student_id" value="{{ $student->id }}">
                                                     <input type="hidden" name="bulan" value="{{ $month->format('Y-m') }}">
                                                     <button class="btn btn-secondary btn-small" type="submit">Kembalikan Otomatis</button>
                                                 </form>
+                                            @else
+                                                <form class="inline-form" method="POST" action="{{ route('academic.attendances.monthly.snapshot') }}">
+                                                    @csrf
+                                                    <input type="hidden" name="student_id" value="{{ $student->id }}">
+                                                    <input type="hidden" name="bulan" value="{{ $month->format('Y-m') }}">
+                                                    <button class="btn btn-secondary btn-small" type="submit">Jadikan Manual</button>
+                                                </form>
                                             @endif
 
-                                            @if($recap['sumber'] === 'manual')
-                                                <button type="button" class="btn btn-secondary btn-small"
-                                                        onclick="document.getElementById('recap-{{ $student->id }}').showModal()">
-                                                    Ubah Rekap
-                                                </button>
-                                            @endif
+                                            <button type="button" class="btn btn-secondary btn-small"
+                                                    onclick="document.getElementById('recap-{{ $student->id }}').showModal()">
+                                                Ubah Rekap
+                                            </button>
                                         @else
                                             <span class="muted">Hanya baca</span>
                                         @endcan
                                     </div>
 
                                     @can('admin')
-                                        @if($recap['sumber'] === 'manual')
                                         <dialog id="recap-{{ $student->id }}" class="ui-dialog">
                                             <form method="POST" action="{{ route('academic.attendances.monthly.save') }}">
                                                 @csrf
@@ -142,6 +147,9 @@
                                                             onclick="this.closest('dialog').close()">&times;</button>
                                                 </div>
                                                 <div class="ui-dialog-body">
+                                                    <p class="helper-text">
+                                                        {{ $recap['hari_kerja'] }} hari kerja · {{ $recap['hari_libur'] }} hari libur · {{ $recap['baris_harian'] }} baris presensi harian.
+                                                    </p>
                                                     <div class="form-grid compact-grid">
                                                         <div class="field">
                                                             <label>Total hari</label>
@@ -179,7 +187,6 @@
                                                 </div>
                                             </form>
                                         </dialog>
-                                        @endif
                                     @endcan
                                 </td>
                             </tr>
@@ -193,4 +200,36 @@
     </section>
 
     @include('academic.partials.violation-dialog')
+
+    @can('admin')
+        @php($bulkFilters = ['bulan' => $month->format('Y-m'), 'kelas_id' => $kelasId, 'tab' => $tab, 'q' => $keyword])
+        @foreach([
+            ['id' => 'bulk-manual', 'route' => 'academic.attendances.monthly.bulk-manual', 'label' => 'Jadikan semua manual', 'note' => 'Rekap otomatis pada filter ini akan dibekukan sebagai nilai manual yang bisa disunting.'],
+            ['id' => 'bulk-auto', 'route' => 'academic.attendances.monthly.bulk-auto', 'label' => 'Jadikan semua otomatis', 'note' => 'Baris manual pada filter ini akan dihapus, sehingga rekap kembali dihitung dari presensi harian.'],
+        ] as $bulk)
+            <dialog id="{{ $bulk['id'] }}" class="ui-dialog">
+                <form method="POST" action="{{ route($bulk['route']) }}">
+                    @csrf
+                    @foreach($bulkFilters as $name => $value)
+                        <input type="hidden" name="{{ $name }}" value="{{ $value }}">
+                    @endforeach
+                    <div class="ui-dialog-head">
+                        <div>
+                            <h2>{{ $bulk['label'] }}</h2>
+                            <p>{{ $students->total() }} siswa · {{ $month->locale('id')->translatedFormat('F Y') }}</p>
+                        </div>
+                        <button type="button" class="ui-modal-close" aria-label="Tutup"
+                                onclick="this.closest('dialog').close()">&times;</button>
+                    </div>
+                    <div class="ui-dialog-body">
+                        <p class="helper-text">{{ $bulk['note'] }}</p>
+                    </div>
+                    <div class="ui-dialog-foot">
+                        <button type="button" class="btn btn-secondary" onclick="this.closest('dialog').close()">Batal</button>
+                        <button class="btn" type="submit">{{ $bulk['label'] }}</button>
+                    </div>
+                </form>
+            </dialog>
+        @endforeach
+    @endcan
 </x-academic>

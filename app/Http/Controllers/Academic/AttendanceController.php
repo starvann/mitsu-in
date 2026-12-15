@@ -171,12 +171,6 @@ class AttendanceController extends Controller
         $student = Student::findOrFail($data['student_id']);
         $month = $recap->monthFrom($data['bulan']);
 
-        if (! $recap->manual($student, $month)) {
-            throw ValidationException::withMessages([
-                'mode' => 'Rekap ini masih otomatis. Klik "Jadikan Manual" sebelum mengubah angkanya.',
-            ]);
-        }
-
         $recap->saveManual($student, $month, $data, auth()->id());
 
         $audit->log(
@@ -229,6 +223,60 @@ class AttendanceController extends Controller
         $audit->log($student, 'mode', null, $month, 'manual', 'otomatis', 'Kembalikan otomatis', auth()->id());
 
         return back()->with('success', 'Rekap manual dihapus. Rekap otomatis dipakai kembali.');
+    }
+
+    public function bulkManual(Request $request, AttendanceRecapService $recap, AttendanceAuditService $audit): RedirectResponse
+    {
+        Gate::authorize('admin');
+
+        return $this->bulkMode($request, $recap, $audit, 'manual');
+    }
+
+    public function bulkAuto(Request $request, AttendanceRecapService $recap, AttendanceAuditService $audit): RedirectResponse
+    {
+        Gate::authorize('admin');
+
+        return $this->bulkMode($request, $recap, $audit, 'otomatis');
+    }
+
+    /**
+     * Terapkan mode rekap (manual/otomatis) ke seluruh siswa pada filter aktif.
+     */
+    private function bulkMode(Request $request, AttendanceRecapService $recap, AttendanceAuditService $audit, string $mode): RedirectResponse
+    {
+        $data = $request->validate([
+            'bulan' => ['required', 'regex:/^\d{4}-\d{2}$/'],
+            'kelas_id' => ['nullable', 'string'],
+            'tab' => ['nullable', 'string'],
+            'q' => ['nullable', 'string', 'max:120'],
+        ]);
+
+        $month = $recap->monthFrom($data['bulan']);
+        $classes = SchoolClass::orderBy('nama')->get();
+        $kelasId = $this->resolveClassId($request, $classes);
+        $tab = $this->resolveStatusTab($request);
+        $keyword = trim((string) ($data['q'] ?? ''));
+
+        $count = 0;
+
+        $this->studentsQuery($kelasId, $tab, $keyword)
+            ->chunkById(200, function (Collection $students) use ($recap, $audit, $month, $mode, &$count): void {
+                foreach ($students as $student) {
+                    if ($mode === 'manual') {
+                        $recap->snapshot($student, $month, auth()->id());
+                        $audit->log($student, 'mode', null, $month, null, 'manual', 'Bulk jadikan manual', auth()->id());
+                    } else {
+                        $recap->restoreAuto($student, $month);
+                        $audit->log($student, 'mode', null, $month, 'manual', 'otomatis', 'Bulk kembalikan otomatis', auth()->id());
+                    }
+
+                    $count++;
+                }
+            });
+
+        $label = $mode === 'manual' ? 'manual' : 'otomatis';
+
+        return back()->with('success', "Rekap {$count} siswa dijadikan {$label}.");
     }
 
     /**

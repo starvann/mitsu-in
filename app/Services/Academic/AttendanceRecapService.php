@@ -108,12 +108,13 @@ class AttendanceRecapService
     }
 
     /**
-     * @return array{total_hari:int,hadir:int,sakit:int,izin:int,darurat:int,alpha:int,sumber:string,persen:int}
+     * @return array{total_hari:int,hadir:int,sakit:int,izin:int,darurat:int,alpha:int,sumber:string,persen:int,catatan:?string,hari_kerja:int,hari_libur:int,baris_harian:int}
      */
     public function resolve(Student $student, CarbonInterface $month): array
     {
         $auto = $this->auto($student, $month);
         $manual = $this->manual($student, $month);
+        $start = Carbon::parse($month)->startOfMonth();
 
         if ($manual) {
             $data = [
@@ -132,15 +133,35 @@ class AttendanceRecapService
 
         $data['persen'] = $this->percentage($data);
         $data['catatan'] = $manual?->catatan;
+        $data += $this->diagnostics($student->id, $start);
 
         return $data;
+    }
+
+    /**
+     * Angka pendukung yang menjelaskan asal rekap (hari kerja, hari libur, jumlah baris harian).
+     *
+     * @return array{hari_kerja:int,hari_libur:int,baris_harian:int}
+     */
+    private function diagnostics(int $studentId, CarbonInterface $start): array
+    {
+        $end = $start->copy()->endOfMonth();
+
+        return [
+            'hari_kerja' => $this->workDays($start),
+            'hari_libur' => count(app(HolidayService::class)->holidayDates($start, $end)),
+            'baris_harian' => (int) StudentAttendance::query()
+                ->where('student_id', $studentId)
+                ->whereBetween('tanggal', [$start->toDateString(), $end->toDateString()])
+                ->count(),
+        ];
     }
 
     /**
      * Rekap banyak siswa sekaligus tanpa query per siswa.
      *
      * @param  Collection<int, Student>  $students
-     * @return array<int, array{total_hari:int,hadir:int,sakit:int,izin:int,darurat:int,alpha:int,sumber:string,persen:int}>
+     * @return array<int, array{total_hari:int,hadir:int,sakit:int,izin:int,darurat:int,alpha:int,sumber:string,persen:int,catatan:?string,hari_kerja:int,hari_libur:int,baris_harian:int}>
      */
     public function resolveMany(Collection $students, CarbonInterface $month): array
     {
@@ -148,6 +169,7 @@ class AttendanceRecapService
         $end = $start->copy()->endOfMonth();
         $ids = $students->pluck('id')->all();
         $workDays = $this->workDays($start);
+        $holidayCount = count(app(HolidayService::class)->holidayDates($start, $end));
 
         $daily = StudentAttendance::query()
             ->whereIn('student_id', $ids)
@@ -194,6 +216,9 @@ class AttendanceRecapService
 
             $recap['persen'] = $this->percentage($recap);
             $recap['catatan'] = $manualRow?->catatan;
+            $recap['hari_kerja'] = $workDays;
+            $recap['hari_libur'] = $holidayCount;
+            $recap['baris_harian'] = (int) $rows->sum('total');
             $result[$student->id] = $recap;
         }
 
