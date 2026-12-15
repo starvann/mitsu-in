@@ -2,8 +2,8 @@
 
 namespace App\Models;
 
+use App\Services\PublicFileService;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Storage;
 
 class PaymentProof extends Model
 {
@@ -16,8 +16,6 @@ class PaymentProof extends Model
 
     public function getFileUrlAttribute(): ?string
     {
-        return $this->file
-          ? Storage::disk('public')->url(preg_replace('#^assets/#', '', $this->file))
-          : null;
+        return app(PublicFileService::class)->url($this->file);
     }
 }

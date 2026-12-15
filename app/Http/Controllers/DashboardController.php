@@ -6,6 +6,7 @@ use App\Events\PaymentProofUpdated;
 use App\Models\PaymentProof;
 use App\Models\Presence;
 use App\Models\User;
+use App\Services\PublicFileService;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -13,7 +14,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 
@@ -149,19 +149,17 @@ class DashboardController extends Controller
     public function delete_user(User $user)
     {
         Gate::authorize('admin');
-        $files = $user->presences()->pluck('doc_xtra');
-        foreach ($files as $file) {
-            if ($file) {
-                Storage::disk('public')->delete(preg_replace('#^assets/#', '', $file));
-            }
+        $files = app(PublicFileService::class);
+        foreach ($user->presences()->pluck('doc_xtra') as $file) {
+            $files->delete($file);
         }
         if ($user->paymentProof) {
-            Storage::disk('public')->delete(preg_replace('#^assets/#', '', $user->paymentProof->file));
+            $files->delete($user->paymentProof->file);
         }
         $photo = $user->photoPath();
         $user->delete();
         if ($photo !== 'profiles/default.webp') {
-            Storage::disk('public')->delete($photo);
+            $files->delete($photo);
         }
 
         return redirect('/dashboard/users')->with('success', 'User telah dihapus.');
@@ -272,7 +270,7 @@ class DashboardController extends Controller
             $baseUserData['gambar_profil'] = $req->file('gambar_profil')->store('profiles');
             $oldPhoto = $user->photoPath();
             if ($oldPhoto !== 'profiles/default.webp') {
-                Storage::disk('public')->delete($oldPhoto);
+                app(PublicFileService::class)->delete($oldPhoto);
             }
         } else {
             unset($baseUserData['gambar_profil']);
@@ -353,7 +351,7 @@ class DashboardController extends Controller
         $user = User::find(Auth::id());
         $proof = PaymentProof::where('user_id', $user->id)->first();
         if ($proof) {
-            Storage::disk('public')->delete(preg_replace('#^assets/#', '', $proof->file));
+            app(PublicFileService::class)->delete($proof->file);
             $proof->update($data);
         } else {
             $proof = $user->paymentProof()->create($data);

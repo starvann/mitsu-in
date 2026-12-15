@@ -2,9 +2,9 @@
 
 namespace App\Models;
 
+use App\Services\PublicFileService;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Storage;
 
 class Presence extends Model
 {
@@ -17,9 +17,7 @@ class Presence extends Model
 
     public function getDocUrlAttribute(): ?string
     {
-        return $this->doc_xtra
-          ? Storage::disk('public')->url(preg_replace('#^assets/#', '', $this->doc_xtra))
-          : null;
+        return app(PublicFileService::class)->url($this->doc_xtra);
     }
 
     public function scopePeriod($query, CarbonInterface $month)

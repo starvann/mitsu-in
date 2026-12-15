@@ -5,13 +5,14 @@ namespace App\Services;
 use App\Models\AppSetting;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schema;
-use Illuminate\Support\Facades\Storage;
 
 class BrandingService
 {
     public const CACHE_KEY = 'app.branding';
 
     public const SETTING_KEY = 'branding';
+
+    public function __construct(private PublicFileService $files) {}
 
     /**
      * @var array<string, string|null>
@@ -44,9 +45,7 @@ class BrandingService
     public function shared(): array
     {
         $settings = $this->settings();
-        $settings['logo_url'] = $settings['logo_path']
-            ? Storage::disk('public')->url($settings['logo_path'])
-            : null;
+        $settings['logo_url'] = $this->files->url($settings['logo_path']);
 
         return $settings;
     }
@@ -84,7 +83,7 @@ class BrandingService
     public function deleteLogo(?string $path): void
     {
         if ($path && str_starts_with($path, 'branding/')) {
-            Storage::disk('public')->delete($path);
+            $this->files->delete($path);
         }
     }
 }

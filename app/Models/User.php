@@ -4,6 +4,7 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 
+use App\Services\PublicFileService;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -56,25 +57,27 @@ class User extends Authenticatable
      */
     public function photoPath(): string
     {
-        $path = ltrim((string) preg_replace('#^assets/#', '', (string) $this->gambar_profil), '/');
+        return app(PublicFileService::class)->locate($this->gambar_profil) ?? 'profiles/default.webp';
+    }
 
-        if ($path !== '' && Storage::disk('public')->exists($path)) {
-            return $path;
+    public function getPhotoUrlAttribute(): string
+    {
+        $files = app(PublicFileService::class);
+
+        if ($url = $files->url($this->gambar_profil)) {
+            return $url;
         }
 
-        if ($path !== '') {
+        $path = $files->normalize($this->gambar_profil);
+
+        if ($path !== null && ! str_starts_with($path, 'profiles/default.')) {
             Log::warning('Foto profil hilang, memakai gambar default.', [
                 'user_id' => $this->id,
                 'path' => $path,
             ]);
         }
 
-        return 'profiles/default.webp';
-    }
-
-    public function getPhotoUrlAttribute(): string
-    {
-        return Storage::disk('public')->url($this->photoPath());
+        return Storage::disk('public')->url('profiles/default.webp');
     }
 
     protected function casts(): array
