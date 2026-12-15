@@ -2,6 +2,8 @@
 
 namespace App\Services\Academic;
 
+use App\Enums\AttendanceSource;
+use App\Enums\AttendanceStatus;
 use App\Models\MonthlyAttendance;
 use App\Models\Student;
 use App\Models\StudentAttendance;
@@ -68,6 +70,41 @@ class AttendanceRecapService
             ->where('student_id', $student->id)
             ->whereBetween('tanggal', [$start->toDateString(), $start->copy()->endOfMonth()->toDateString()])
             ->exists();
+    }
+
+    /**
+     * Tulis satu baris presensi harian dari log presensi siswa (QR atau pengajuan),
+     * hanya bila sumber baru berperingkat lebih tinggi dari baris yang sudah ada.
+     */
+    public function recordFromPresence(
+        Student $student,
+        CarbonInterface $date,
+        AttendanceStatus $status,
+        AttendanceSource $source,
+        ?string $catatan = null,
+        ?int $userId = null,
+    ): void {
+        $existing = StudentAttendance::query()
+            ->where('student_id', $student->id)
+            ->whereDate('tanggal', $date->toDateString())
+            ->first();
+
+        if ($existing && $existing->sumber->rank() >= $source->rank()) {
+            return;
+        }
+
+        StudentAttendance::updateOrCreate(
+            [
+                'student_id' => $student->id,
+                'tanggal' => $date->toDateString(),
+            ],
+            [
+                'status' => $status,
+                'sumber' => $source,
+                'catatan' => $catatan ?? $existing?->catatan,
+                'dicatat_oleh' => $userId,
+            ],
+        );
     }
 
     /**

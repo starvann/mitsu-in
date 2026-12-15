@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\AttendanceSource;
+use App\Enums\AttendanceStatus;
 use App\Models\Presence;
-use App\Models\StudentAttendance;
 use App\Models\User;
+use App\Services\Academic\AttendanceRecapService;
 use App\Services\Academic\HolidayService;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
@@ -48,23 +50,19 @@ class PresenceController extends Controller
             if (is_null($id)) {
                 return abort(404);
             }
+            // sudah presensi hadir hari ini -> tolak scan ulang
+            if (Presence::where('user_id', $id)->whereDate('created_at', today())->where('status', 'hadir')->exists()) {
+                return abort(403);
+            }
             // sinkronkan ke presensi harian siswa bila akun tertaut
             $student = User::find($id)?->studentProfile;
             if ($student && ! $student->trashed()) {
-                StudentAttendance::updateOrCreate(
-                    [
-                        'student_id' => $student->id,
-                        'tanggal' => today()->toDateString(),
-                    ],
-                    [
-                        'status' => 'hadir',
-                        'sumber' => 'qr',
-                        'dicatat_oleh' => null,
-                    ],
+                app(AttendanceRecapService::class)->recordFromPresence(
+                    $student,
+                    today(),
+                    AttendanceStatus::HADIR,
+                    AttendanceSource::QR,
                 );
-            }
-            if (Presence::where('user_id', $id)->whereDate('created_at', today())->exists()) {
-                return abort(403);
             }
             // catat presensi
             Presence::create([
@@ -80,7 +78,7 @@ class PresenceController extends Controller
         if (! Auth::check()) {
             return abort(403);
         }
-        if (Presence::where('user_id', Auth::user()->id)->whereDate('created_at', today())->exists()) {
+        if (Presence::where('user_id', Auth::user()->id)->whereDate('created_at', today())->where('status', 'hadir')->exists()) {
             return abort(403);
         }
         // validasi dan catat izin/sakit
@@ -92,6 +90,17 @@ class PresenceController extends Controller
         $data['user_id'] = Auth::user()->id;
         $data['doc_xtra'] = $req->file('doc_xtra')->store('presence_docs');
         Presence::create($data);
+
+        $student = Auth::user()->studentProfile;
+        if ($student && ! $student->trashed()) {
+            app(AttendanceRecapService::class)->recordFromPresence(
+                $student,
+                today(),
+                AttendanceStatus::from($data['status']),
+                AttendanceSource::PENGAJUAN,
+                $data['alasan'],
+            );
+        }
 
         return redirect('/dashboard')->with('success', 'Berhasil presensi');
     }

@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Models\ViolationType;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Tests\TestCase;
 
 class AttendanceTest extends TestCase
@@ -243,5 +244,95 @@ class AttendanceTest extends TestCase
         ])->assertSessionHasErrors('total_hari');
 
         $this->assertDatabaseMissing('monthly_attendances', ['student_id' => $student->id]);
+    }
+
+    public function test_student_leave_request_mirrors_pengajuan_row_with_note(): void
+    {
+        $user = User::factory()->create(['role' => 'stdn', 'status' => 'accepted']);
+        $student = Student::factory()->create(['user_id' => $user->id]);
+
+        $this->actingAs($user)->post('/presence', [
+            'status' => 'izin',
+            'alasan' => 'Mengantar keluarga ke rumah sakit hari ini.',
+            'doc_xtra' => UploadedFile::fake()->image('surat.jpg'),
+        ])->assertRedirect('/dashboard');
+
+        $this->assertDatabaseHas('student_attendances', [
+            'student_id' => $student->id,
+            'status' => 'izin',
+            'sumber' => 'pengajuan',
+            'catatan' => 'Mengantar keluarga ke rumah sakit hari ini.',
+        ]);
+    }
+
+    public function test_leave_request_is_allowed_after_auto_alpha(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-07 10:00:00'));
+
+        $user = User::factory()->create([
+            'role' => 'stdn',
+            'status' => 'accepted',
+            'created_at' => now()->subDays(30),
+        ]);
+        $student = Student::factory()->create([
+            'user_id' => $user->id,
+            'created_at' => now()->subDays(30),
+        ]);
+
+        $this->artisan('app:auto-alpha')->assertSuccessful();
+
+        $this->assertDatabaseHas('student_attendances', [
+            'student_id' => $student->id,
+            'tanggal' => '2026-12-07',
+            'status' => 'alpha',
+            'sumber' => 'auto',
+        ]);
+
+        $this->actingAs($user)->post('/presence', [
+            'status' => 'izin',
+            'alasan' => 'Ada urusan keluarga mendesak yang harus dihadiri.',
+            'doc_xtra' => UploadedFile::fake()->image('surat.jpg'),
+        ])->assertRedirect('/dashboard');
+
+        $this->assertDatabaseHas('student_attendances', [
+            'student_id' => $student->id,
+            'tanggal' => '2026-12-07',
+            'status' => 'izin',
+            'sumber' => 'pengajuan',
+        ]);
+    }
+
+    public function test_qr_scan_does_not_overwrite_manual_record(): void
+    {
+        $user = User::factory()->create(['role' => 'stdn', 'status' => 'accepted']);
+        $student = Student::factory()->create(['user_id' => $user->id]);
+
+        StudentAttendance::factory()->create([
+            'student_id' => $student->id,
+            'tanggal' => today()->toDateString(),
+            'status' => 'izin',
+            'sumber' => 'manual',
+        ]);
+
+        $token = PresenceController::get_presence_token((string) $user->id);
+
+        $this->get('/presence/?token='.$token)->assertOk();
+
+        $this->assertDatabaseHas('student_attendances', [
+            'student_id' => $student->id,
+            'status' => 'izin',
+            'sumber' => 'manual',
+        ]);
+    }
+
+    public function test_duplicate_hadir_scan_is_rejected(): void
+    {
+        $user = User::factory()->create(['role' => 'stdn', 'status' => 'accepted']);
+        Student::factory()->create(['user_id' => $user->id]);
+
+        $token = PresenceController::get_presence_token((string) $user->id);
+        $this->get('/presence/?token='.$token)->assertOk();
+
+        $this->get('/presence/?token='.$token)->assertForbidden();
     }
 }

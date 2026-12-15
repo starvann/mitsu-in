@@ -80,7 +80,7 @@
                                 </td>
                                 <td>
                                     @if($record)
-                                        <span class="badge {{ $record->sumber?->value === 'qr' ? 'badge-ok' : ($record->sumber?->value === 'auto' ? 'badge-muted' : 'badge-warn') }}">
+                                        <span class="badge {{ match($record->sumber?->value) { 'qr' => 'badge-ok', 'pengajuan' => 'badge-warn', 'manual' => 'badge-danger', default => 'badge-muted' } }}">
                                             {{ $record->sumber?->label() }}
                                         </span>
                                     @else
