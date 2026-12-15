@@ -613,7 +613,8 @@ body.student-app {
     min-height: 100vh;
 }
 
-.student-sidebar {
+.student-sidebar,
+.profile-sidebar-card {
     --sb-notch-x: 22px;
     --sb-notch-y: 26px;
     position: relative;
@@ -3946,11 +3947,10 @@ details.row-editor > div {
     display: flex;
     flex-direction: column;
     gap: 14px;
-    padding: 28px 20px 22px;
-    border-radius: 24px;
-    background: var(--navy-900);
+    padding: 34px 20px 30px;
+    border-width: 32px;
+    border-image-width: 32px;
     color: #fff;
-    box-shadow: var(--shadow-soft);
 }
 
 .profile-photo {
