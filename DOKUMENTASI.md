@@ -1,6 +1,6 @@
 # Dokumentasi Aplikasi Mitsu-in
 
-**Mitsu-in** adalah aplikasi web pengelolaan pembinaan calon peserta program ke Jepang — mulai dari pendaftaran dan biodata calon peserta, verifikasi pembayaran, presensi harian, sampai ujian dan penilaian. Semua berjalan dari satu tempat, bisa diakses lewat browser HP maupun laptop.
+**Mitsu-in** adalah aplikasi web pengelolaan pembinaan calon peserta program ke Jepang — mulai dari pendaftaran dan biodata calon peserta, verifikasi pembayaran, presensi harian, sampai penilaian akademik dan rapor. Semua berjalan dari satu tempat, bisa diakses lewat browser HP maupun laptop.
 
 Dokumen ini menjelaskan apa saja isi aplikasi, bagaimana setiap fitur bekerja, dan alur lengkapnya dari sudut pandang pengguna. Ditulis dengan bahasa yang mudah dibaca, sehingga bisa dipakai sebagai pegangan bersama untuk tim, pengguna baru, maupun developer yang baru bergabung.
 
@@ -17,6 +17,7 @@ Dokumen ini menjelaskan apa saja isi aplikasi, bagaimana setiap fitur bekerja, d
    - [3.4 Sistem Presensi](#34-sistem-presensi)
    - [3.5 Sistem Referral](#35-sistem-referral)
    - [3.6 Profil dan Keamanan Akun](#36-profil-dan-keamanan-akun)
+   - [3.7 Modul Akademik](#37-modul-akademik)
 4. [Alur Lengkap](#4-alur-lengkap)
 5. [Data yang Disimpan Aplikasi](#5-data-yang-disimpan-aplikasi)
 6. [Menjalankan Aplikasi](#6-menjalankan-aplikasi)
@@ -28,7 +29,7 @@ Dokumen ini menjelaskan apa saja isi aplikasi, bagaimana setiap fitur bekerja, d
 
 ### Untuk apa aplikasi ini
 
-Lembaga yang mengurus pendaftaran dan pembekalan calon peserta ke Jepang membutuhkan tempat terpusat untuk tiga hal yang biasanya berantakan: **administrasi peserta**, **presensi harian**, dan **penilaian lewat ujian**. Mitsu-in menjawab ketiganya dalam satu aplikasi:
+Lembaga yang mengurus pendaftaran dan pembekalan calon peserta ke Jepang membutuhkan tempat terpusat untuk tiga hal yang biasanya berantakan: **administrasi peserta**, **presensi harian**, dan **penilaian akademik**. Mitsu-in menjawab ketiganya dalam satu aplikasi:
 
 - **Administrasi peserta** — pendaftaran berikut biodata lengkap, verifikasi pembayaran, dan sistem referral.
 - **Presensi harian** — absen lewat pemindaian QR, pengajuan izin/sakit dengan bukti, sampai penandaan alpha otomatis.
@@ -40,7 +41,7 @@ Aplikasi ini dibangun dengan **Laravel 13 (PHP 8.3+)** dan tampilan dirender lan
 
 Konsekuensinya: setiap kali pengguna berpindah halaman, server merender ulang tampilan. Hal ini membuat aplikasi sederhana dan mudah dijalankan, namun sebagian besar interaksi (misalnya menyimpan jawaban) berjalan sebagai permintaan kecil ke server.
 
-### Tiga peran pengguna
+### Empat peran pengguna
 
 Setiap akun punya satu peran, dan peran inilah yang menentukan menu serta halaman mana yang boleh dibuka.
 
@@ -70,17 +71,22 @@ Pengecualian: akun **Referrer** langsung berstatus `accepted` begitu dibuat (tid
 | `/register`, `/register2` | Pendaftaran tahap 1 dan tahap 2 | Belum login |
 | `/dashboard` | Dashboard (isinya berbeda tiap peran) | Sudah login, sudah `accepted` |
 | `/pending` | Halaman unggah bukti pembayaran | Sudah login, status `pending` |
-| `/dashboard/users` | Kelola pengguna (tab siswa/referral/admin/sensei) | Admin |
+| `/dashboard/users` | Kelola pengguna: tab admin/siswa/referrer/sensei, cari + filter status, paginasi | Admin |
 | `/dashboard/view-user/{id}` | Detail satu pengguna | Admin |
 | `/dashboard/edit-user/{id}` | Edit data pengguna | Admin atau pemilik akun |
 | `/dashboard/change-pass/{id}` | Ganti password | Hanya pemilik akun |
 | `/presence` | Menerima presensi (QR lewat `?token=` atau form izin/sakit) | Sudah login / pemegang token |
 | `/presence-qr/{id}` | Gambar QR presensi | Terbuka (lihat [catatan](#7-batasan-dan-catan-penting)) |
-| `/dashboard/presences/{id}` | Rekap presensi per pengguna | Admin |
+| `/dashboard/presences/{id}` | Rekap presensi per pengguna: kalender 12 bulan + dialog detail per tanggal | Admin |
 | `/academic` | Dashboard akademik (KPI dan grafik) | Admin, Sensei |
 | `/academic/assessments` | Grid nilai Ujikom, Shiken, Kanji, Kotoba | Admin, Sensei |
+| `/academic/periods` | Periode penilaian (kunci/buka) | Admin, Sensei |
+| `/academic/exam-types` | Kelola jenis ujian (Ujikom/Shiken) | Admin, Sensei |
 | `/academic/attendances` | Presensi harian | Admin, Sensei |
-| `/academic/attendances/monthly` | Rekap kehadiran bulanan (otomatis/manual) | Admin, Sensei |
+| `/academic/attendances/monthly` | Rekap kehadiran bulanan (default manual, bisa otomatis; ada aksi bulk) | Admin, Sensei |
+| `/academic/settings/holidays` | Pengaturan Presensi: auto-alpha, hari libur, dry-run | Admin |
+| `/academic/settings/branding` | Pengaturan branding (logo) | Admin |
+| `/academic/settings/backup` | Ekspor/impor cadangan data akademik | Admin |
 | `/academic/violations` | Catatan pelanggaran dan poin kedisiplinan | Admin, Sensei |
 | `/academic/running` | Tes fisik lari | Admin, Sensei |
 | `/academic/achievements` | Capaian JFT dan job | Admin, Sensei |
@@ -93,7 +99,7 @@ Pengecualian: akun **Referrer** langsung berstatus `accepted` begitu dibuat (tid
 
 ## 2. Konsep Inti yang Perlu Diketahui Dulu
 
-Lima istilah berikut muncul berulang di seluruh fitur. Memahaminya lebih dulu akan membuat penjelasan berikutnya jauh lebih ringkas.
+Empat istilah berikut muncul berulang di seluruh fitur. Memahaminya lebih dulu akan membuat penjelasan berikutnya jauh lebih ringkas.
 
 1. **Kode peran saat mendaftar.** Formulir pendaftaran tahap 1 meminta sebuah kolom "Kode" berisi `admn`, `stdn`, atau `refl`. Kode inilah yang menentukan jenis akun yang terbentuk. Kolomnya sengaja tidak dibuka lebar — hanya tiga nilai tersebut yang diterima, dan umumnya kode diberikan oleh petugas.
 
@@ -216,21 +222,22 @@ Digunakan ketika siswa berhalangan dan perlu melampirkan bukti.
 
 #### Jalur 3 — Alpha otomatis
 
-Ini yang bekerja tanpa campur tangan manusia.
+Ini yang bekerja tanpa campur tangan manusia, dan **default-nya nonaktif**. Admin mengaktifkannya di **Pengaturan Presensi** (`/academic/settings/holidays`), lengkap dengan jam jalan dan hari-hari yang dipilih.
 
-1. Aplikasi menjalankan tugas terjadwal secara otomatis **4 kali sehari: pukul 09.00, 13.00, 17.00, dan 21.00**.
+1. Saat diaktifkan, scheduler memeriksa jadwal. Bila jam saat ini sudah melewati jam yang disetel dan hari ini termasuk hari pilihan, tugas dijalankan. Bila scheduler tidak berjalan, admin bisa memicu manual lewat `php artisan app:auto-alpha --force`.
 2. Sistem memeriksa seluruh siswa yang berstatus `accepted`.
-3. Untuk setiap siswa, sistem menelusuri setiap hari **kerja** (Senin–Jumat) di bulan berjalan, mulai dari tanggal siswa tersebut bergabung.
-4. Jika pada tanggal itu siswa **tidak punya catatan presensi sama sekali**, sistem membuat catatan berstatus **`alpha`** dengan tanggal yang bersangkutan.
-5. Jika siswa sudah presensi (lewat QR maupun izin), tanggal tersebut dilewati.
+3. Sistem menelusuri **hari kerja** yang sudah lewat (maksimal kemarin), lalu melewati Sabtu/Minggu dan hari libur nasional.
+4. Jika pada tanggal itu siswa **tidak punya catatan presensi sama sekali**, sistem membuat catatan berstatus **`alpha`**.
+5. Catatan yang sudah ada (manual, pengajuan siswa, scan QR) **tidak pernah ditimpa**.
+6. Tombol **Dry-run** di halaman pengaturan menyimulasikan proses ini tanpa menyimpan apa pun — menyasar hari ini bila jam jadwal sudah lewat, atau kemarin bila belum.
 
-Karena dijalankan berkali-kali sehari, siswa yang lupa presensi akan tetap tercatat alpha meski aplikasinya tidak pernah dibuka.
+Karena dijalankan berkali-kali dalam rentang yang tersedia, siswa yang lupa presensi akan tetap tercatat alpha meski aplikasinya tidak pernah dibuka.
 
 #### Persentase kehadiran
 
 Persentase ditampilkan sebagai lingkaran (donat) berwarna di dashboard siswa dan bisa juga dilihat admin.
 
-1. Sistem menghitung **jumlah hari kerja** pada bulan berjalan (Sabtu dan Minggu tidak dihitung).
+1. Sistem menghitung **jumlah hari kerja** pada bulan berjalan (Sabtu, Minggu, dan hari libur nasional tidak dihitung).
 2. Sistem menghitung berapa kali siswa berstatus `hadir` pada bulan tersebut.
 3. Persentase = `jumlah hari hadir ÷ jumlah hari kerja × 100`.
 4. Warna lingkaran menyesuaikan hasilnya:
@@ -242,8 +249,9 @@ Persentase ditampilkan sebagai lingkaran (donat) berwarna di dashboard siswa dan
 #### Rekap untuk admin
 
 1. Admin membuka daftar pengguna, memilih satu siswa, lalu masuk ke halaman rekap presensi.
-2. Catatan presensi dikelompokkan per bulan, ditampilkan sebagai kotak-kotak tanggal berwarna: **hijau** untuk hadir, **merah** untuk alpha, **kuning** untuk sakit/izin/darurat.
-3. Mengklik satu tanggal membuka detail: waktu presensi lengkap, status, alasan, dan gambar dokumen pendukung (jika ada).
+2. Halaman menampilkan **12 bulan dalam satu tahun** sebagai kalender ringkas. Dropdown **Tahun** berisi rentang dari `tanggal_masuk` sampai `tanggal_lulus_job` siswa (bila datanya kosong, dipakai tahun presensi paling awal sampai tahun berjalan).
+3. Tiap tanggal yang punya presensi diwarnai: **hijau** untuk hadir, **merah** untuk alpha, **kuning** untuk sakit/izin/darurat. Tanggal tanpa presensi tampil **abu-abu samar** dan tidak bisa diklik.
+4. Mengklik satu tanggal membuka **dialog** berisi detail: status, waktu presensi lengkap, alasan, dan gambar dokumen pendukung (jika ada) — tanpa berpindah halaman.
 
 ---
 
@@ -326,7 +334,10 @@ Ketika admin menghapus seorang pengguna, aplikasi ikut membersihkan berkas-berka
 - Presensi lama di tabel `presences` dapat disalin sekali ke presensi harian dengan `php artisan app:backfill-attendances`.
 - Setiap perubahan presensi harian, rekap bulanan, dan switch mode otomatis/manual dicatat di `attendance_change_logs`.
 - Rekap bulanan memakai urutan prioritas: rekap manual di `monthly_attendances` → hitungan otomatis dari presensi harian → kosong.
-- Admin dapat menekan **Jadikan Manual** untuk menyalin rekap otomatis menjadi snapshot, lalu **Kembalikan Otomatis** untuk menghapus snapshot tersebut.
+- Default-nya **manual**: nilai terisi otomatis dari hari kerja dan presensi harian, tetapi tersimpan sebagai rekap manual bila admin menyimpannya. Keberadaan satu baris di `monthly_attendances` menandai bulan itu manual.
+- Admin dapat menekan **Jadikan Manual** untuk membekukan rekap otomatis menjadi snapshot, lalu **Kembalikan Otomatis** untuk menghapus snapshot tersebut. Tombol **Ubah Rekap** selalu tersedia.
+- Dua aksi **bulk** — **Jadikan semua manual** dan **Jadikan semua otomatis** — berlaku untuk seluruh siswa yang sedang terlihat sesuai filter aktif (bulan, kelas, tab, dan pencarian).
+- Halaman **Pengaturan Presensi** punya dua bagian: sakelar auto-alpha (jam + hari + Dry-run) dan **Data Libur Nasional**, dengan tab per tahun dan tombol sinkron.
 - Persentase kehadiran = `round(hadir / total_hari × 100)`; bila total hari 0, ditampilkan 100%.
 
 #### Kedisiplinan
@@ -434,29 +445,33 @@ Aplikasi menyimpan data operasional dan akademik dalam tabel-tabel berikut. Beri
 
 ### Prasyarat
 
-- PHP 8.3 atau lebih baru, dengan seluruh ekstensi yang diminta Laravel aktif.
+- PHP ^8.3 dengan ekstensi Laravel yang diminta (`mbstring`, `pdo`, `gd`, `zip`, `intl`, `fileinfo`).
 - Composer.
-- MySQL 8 atau MariaDB 10.6+.
+- Node.js + npm (hanya bila mengubah aset front-end).
+- MySQL 8 / MariaDB 10.6+ bila tidak memakai SQLite.
 
 ### Langkah
 
 ```bash
-cp .env.example .env
-# sesuaikan DB_CONNECTION=mysql, DB_HOST, DB_PORT, DB_DATABASE, DB_USERNAME, DB_PASSWORD
-composer install
-php artisan key:generate
-php artisan migrate:fresh --seed
-php artisan serve      # menjalankan aplikasi di http://127.0.0.1:8000
+composer setup-dev   # install, salin .env, key:generate, migrate:fresh --seed
+php artisan serve    # http://127.0.0.1:8000
 ```
 
-Database harus sudah dibuat sebelum migrasi. Untuk pengujian otomatis, siapkan database terpisah (misalnya `mitsuin_test`) sesuai `phpunit.xml`, lalu jalankan `php artisan test`.
+`composer setup-dev` memakai **SQLite** secara default. Untuk MySQL/MariaDB, isi `DB_*` di `.env` lalu jalankan `php artisan migrate:fresh --seed` (database harus sudah dibuat lebih dulu).
 
-Untuk pengembangan, tersedia `composer dev` yang menjalankan server, pelacakan log, dan pembuatan aset secara bersamaan.
+Perintah lain:
+
+```bash
+composer dev    # serve + queue + log (pail) + vite sekaligus
+composer test   # jalankan test suite
+```
+
+Untuk pengujian otomatis, siapkan database terpisah (misalnya `mitsuin_test`) sesuai `phpunit.xml`.
 
 ### Dua pengaturan `.env` yang wajib diperhatikan
 
 1. **`APP_LOCALE=id`** — agar tanggal, nama bulan, dan format lokal tampil dalam Bahasa Indonesia.
-2. **`FILESYSTEM_DISK=public`** — agar berkas yang diunggah (foto profil, bukti pembayaran, dokumen presensi) tersimpan di lokasi yang bisa diakses browser. Tanpa ini, unggahan tidak akan tampil.
+2. **`FILESYSTEM_DISK=public`** — agar berkas yang diunggah (foto profil, bukti pembayaran, dokumen presensi, logo branding) tersimpan di `public/storage` dan dilayani dari `/storage`. Disk `public` berakar langsung di `public/storage`, jadi **tidak perlu** `php artisan storage:link`.
 
 ### Akun admin bawaan
 
@@ -497,8 +512,7 @@ Hal-hal berikut bukan kesalahan, melainkan **kondisi aplikasi saat ini** yang pe
 - **Halaman presensi terbuka tanpa login.** Route `/presence` dan `/presence-qr/{id}` berada di luar middleware autentikasi agar bisa dipindai siapa saja. Keamanannya bergantung pada kerahasiaan token 15 menit — pertimbangkan untuk menambah pembatasan (misalnya pembatasan IP atau jumlah percobaan) bila aplikasi dipakai publik.
 - **Pengecekan "sudah presensi hari ini" memakai tanggal server**, bukan zona waktu pengguna. Pastikan waktu server sudah benar.
 - **Route `GET /logout`** dipakai untuk keluar. Alangkah lebih aman memakai `POST` agar tidak bisa dipicu tanpa disengaja lewat pemuatan halaman.
-- **Middleware `VisitorScheduler`** diimpor di berkas konfigurasi aplikasi, tetapi filenya tidak ada dan tidak pernah dipakai — bisa dihapus.
-- **Fitur yang sudah ada meski di `README.md` masih bertanda belum selesai**: ganti password dan edit profil — keduanya sudah berjalan penuh.
+- **Berkas unggahan lama dirujuk lewat resolver `PublicFileService`.** Bila ada berkas yang path-nya berprefiks `assets/` (mis. `assets/profiles/…`), rapikan sekali dengan `php artisan app:migrate-legacy-uploads` (tambah `--dry-run` untuk melihat rencana; `--only=` untuk membatasi jenis).
 
 ---
 
