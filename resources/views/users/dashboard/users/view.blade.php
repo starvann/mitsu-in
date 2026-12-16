@@ -264,7 +264,7 @@
                             <p>${data.darurat} Hari darurat</p>
                             <p>${data.izin} Hari izin</p>
                             <p>${data.sakit} Hari sakit</p>
-                            <p style="margin-top: 16px;">${data.tanggal}</p>
+                            <p class="mt-4">${data.tanggal}</p>
                         </div>`;
                 })
                 .catch(() => {});

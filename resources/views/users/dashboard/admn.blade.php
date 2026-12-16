@@ -42,7 +42,7 @@
             </a>
         </div>
 
-        <section class="panel" style="margin-top:22px">
+        <section class="panel mt-[22px]">
             <div class="panel-head"><h2>Akses cepat</h2></div>
             <div class="actions">
                 <a class="btn btn-secondary" href="{{ url('academic/students') }}">Data Siswa Akademik</a>

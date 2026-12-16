@@ -1,27 +1,4 @@
 <x-base title="Menunggu Pembayaran" main-class="page col">
-  <x-slot:head>
-    <style>
-      .payment-card {
-        padding: 20px;
-        background: #fff;
-        border-radius: 14px;
-        box-shadow: 0 0 10px rgba(0,0,0,0.1);
-        margin-top: 20px;
-      }
-      .price {
-        font-size: 22px;
-        font-weight: 700;
-        color: #8B0000;
-        margin-bottom: 10px;
-        margin-top: 5px;
-      }
-      .status-info {
-        margin-top: 10px;
-        font-size: 14px;
-        color: #777;
-      }
-    </style>
-  </x-slot:head>
   <div class="top-section">
     <div class="cover" style="background-image: url('{{ url('assets/img/cover-japan.jpg') }}')">
       <div class="avatar-wrapper">

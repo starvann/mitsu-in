@@ -1,29 +1,6 @@
 <x-base title="Dashboard Referral" body-class="academic-app" no-main>
     <x-slot:head>
         @vite(['resources/css/academic-ui.css'])
-        <style>
-            .ref-code {
-                font-family: var(--font-display);
-                font-size: 26px;
-                font-weight: 700;
-                letter-spacing: .08em;
-                color: var(--navy-900);
-                word-break: break-all;
-            }
-            .ref-cell {
-                display: flex;
-                align-items: center;
-                gap: 10px;
-                min-width: 0;
-            }
-            .ref-cell img {
-                width: 34px;
-                height: 34px;
-                border-radius: 10px;
-                object-fit: cover;
-                flex: 0 0 auto;
-            }
-        </style>
     </x-slot:head>
 
     <nav class="academic-nav" aria-label="Navigasi panel">

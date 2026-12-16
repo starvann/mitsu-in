@@ -51,7 +51,7 @@
             </div>
 
             @if(session('success'))
-                <div class="flash success" style="margin-top:18px">{{ session('success') }}</div>
+                <div class="flash success mt-[18px]">{{ session('success') }}</div>
             @endif
 
             <div class="student-grid">
@@ -137,7 +137,7 @@
                                 <h2>Akun Menunggu Verifikasi</h2>
                             </div>
                             <div class="presence-note-body">
-                                <span class="status-dot" style="background:#c9a24b;box-shadow:0 0 0 5px #fdf0d5" aria-hidden="true"></span>
+                                <span class="status-dot status-dot--warn" aria-hidden="true"></span>
                                 <span>Akunmu belum diverifikasi. Form izin akan muncul setelah admin menyetujui akun.</span>
                             </div>
                         </section>

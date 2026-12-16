@@ -1,12 +1,6 @@
 <x-base title="Kelola User" body-class="academic-app" no-main>
     <x-slot:head>
         @vite(['resources/css/academic-ui.css'])
-        <style>
-            .user-cell { display: flex; align-items: center; gap: 10px; min-width: 0; }
-            .user-cell img { width: 34px; height: 34px; border-radius: 10px; object-fit: cover; flex: 0 0 auto; }
-            .user-cell span { display: flex; flex-direction: column; min-width: 0; }
-            .user-cell small { color: var(--muted); font-size: 11px; }
-        </style>
     </x-slot:head>
 
     @include('users.dashboard.partials.panel-nav')

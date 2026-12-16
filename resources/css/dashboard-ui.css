@@ -788,6 +788,13 @@ form .izin-submit[type="submit"] {
     box-shadow: 0 0 0 5px var(--ok-soft);
 }
 
+/* Phase 4: pending-verification variant, was inline style on the stdn
+   dashboard dot. Equal specificity, later rule wins over the base dot. */
+.presence-note-body .status-dot--warn {
+    background: #c9a24b;
+    box-shadow: 0 0 0 5px #fdf0d5;
+}
+
 /* ---------------------------------------------------------
    Change password
    --------------------------------------------------------- */

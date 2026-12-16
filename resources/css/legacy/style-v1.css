@@ -898,3 +898,20 @@ hr {
 .hbox div p {
   font-size: 12px;
 }
+
+/* Phase 4: pending payment-proof page styles, extracted from the inline
+   <style> in users/payment-proof/pending.blade.php (.payment-card was
+   unused there and dropped). The page loads only this sheet (via app.css),
+   and no other view uses these classes. */
+.price {
+  font-size: 22px;
+  font-weight: 700;
+  color: #8B0000;
+  margin-bottom: 10px;
+  margin-top: 5px;
+}
+.status-info {
+  margin-top: 10px;
+  font-size: 14px;
+  color: #777;
+}
