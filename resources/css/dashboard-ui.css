@@ -12,6 +12,8 @@
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" source(none);
 @import './legacy/ui.css';
+@import './legacy/academic-shell.css';
+@import './legacy/ui-tail.css';
 
 @source "../views/users/dashboard/**/*.blade.php";
 @source "../views/users/payment-proof/view.blade.php";

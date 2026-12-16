@@ -1,0 +1,168 @@
+/* =========================================================
+   Mitsu-in — print rules + shared tail utilities
+   (student modal, data-table utility cols, switch/day-checks/rows).
+   Extracted verbatim from legacy/ui.css (Phase 3 split, no rule
+   changes). Must be imported after academic-shell.css.
+   ========================================================= */
+
+/* ---------------------------------------------------------
+   Print
+   --------------------------------------------------------- */
+
+@media print {
+    body.student-app,
+    body.academic-app {
+        background: #fff !important;
+    }
+
+    .academic-nav,
+    .tab-bar,
+    .filter-bar,
+    .actions,
+    .row-actions,
+    .row-editor,
+    .no-print {
+        display: none !important;
+    }
+
+    .student-shell {
+        display: block;
+        padding: 0;
+    }
+
+    .student-sidebar,
+    .student-timebar,
+    .student-qr-wrap {
+        display: none !important;
+    }
+
+    .student-main {
+        background: #fff !important;
+        color: #000 !important;
+        box-shadow: none;
+        padding: 0;
+    }
+
+    .student-main::before {
+        display: none;
+    }
+
+    .student-name,
+    .jp-greeting {
+        color: #000 !important;
+    }
+
+    .panel,
+    .stat-card {
+        box-shadow: none;
+        break-inside: avoid;
+    }
+}
+
+/* Detail siswa: header dan footer tetap, isi dapat digulir. */
+.ui-modal-panel:has(.ui-modal-head--student) {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.ui-modal-panel:has(.ui-modal-head--student) .ui-modal-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+}
+
+.ui-modal-panel:has(.ui-modal-head--student) .ui-modal-foot {
+    flex: 0 0 auto;
+    padding-top: 0;
+}
+
+/* Kolom utilitas pada tabel data generik. */
+.data-table .center-col {
+    text-align: center;
+}
+
+.data-table .actions-col {
+    text-align: right;
+}
+
+.settings-check {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 14px;
+    font-weight: 500;
+}
+
+/* Sakelar on/off (auto-alpha). */
+.switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.switch input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.switch-track {
+    position: relative;
+    flex: none;
+    width: 44px;
+    height: 24px;
+    border-radius: 999px;
+    background: var(--cream-line);
+    transition: background .18s ease;
+}
+
+.switch-track::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 3px rgba(36, 38, 91, .3);
+    transition: transform .18s ease;
+}
+
+.switch input:checked + .switch-track {
+    background: var(--pink-action);
+}
+
+.switch input:checked + .switch-track::after {
+    transform: translateX(20px);
+}
+
+.switch input:focus-visible + .switch-track {
+    outline: 2px solid var(--pink-action);
+    outline-offset: 2px;
+}
+
+.day-checks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.day-checks label {
+    display: inline-flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 4px;
+}
+
+.rows {
+    display: flex;
+    gap: 8px;
+}

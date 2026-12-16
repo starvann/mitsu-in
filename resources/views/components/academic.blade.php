@@ -3,7 +3,7 @@
 <x-base :title="$title" body-class="academic-app">
     <x-slot:head>
         <meta name="csrf-token" content="{{ csrf_token() }}">
-        @vite(['resources/css/academic.css'])
+        @vite(['resources/css/academic-ui.css'])
         <script defer src="{{ url('assets/js/ui.js') }}"></script>
         <script defer src="{{ url('assets/js/alpine.min.js') }}"></script>
         {!! $head ?? '' !!}

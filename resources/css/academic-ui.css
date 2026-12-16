@@ -1,0 +1,16 @@
+@import url('https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@300..700&family=Noto+Sans+JP:wght@500;700;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Shippori+Mincho:wght@400;500;600;700&display=swap');
+
+/* Phase 3: academic entry. Same load order as the former academic.css
+   wrapper (legacy/academic.css first, then the ui layer), but the ui
+   layer is now three files so dashboard-ui.css can share it without
+   reordering anything:
+     legacy/ui.css            shared primitives
+     legacy/academic-shell.css  academic shell + shared components
+     legacy/ui-tail.css       print + shared tail utilities
+   ponytail: rules stay verbatim (no @apply yet) so the split is a
+   zero visual change; tailwind layers land here in Phase 4 when the
+   sections are actually converted. */
+@import './legacy/academic.css';
+@import './legacy/ui.css';
+@import './legacy/academic-shell.css';
+@import './legacy/ui-tail.css';

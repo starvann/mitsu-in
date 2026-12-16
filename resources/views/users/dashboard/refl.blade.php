@@ -1,6 +1,6 @@
 <x-base title="Dashboard Referral" body-class="academic-app" no-main>
     <x-slot:head>
-        @vite(['resources/css/academic.css'])
+        @vite(['resources/css/academic-ui.css'])
         <style>
             .ref-code {
                 font-family: var(--font-display);

@@ -2,7 +2,7 @@
 
 <x-base :title="$title" body-class="academic-app report-app">
     <x-slot:head>
-        @vite(['resources/css/academic.css'])
+        @vite(['resources/css/academic-ui.css'])
         <link rel="stylesheet" href="{{ url('assets/css/print.css') }}">
     </x-slot:head>
 
