@@ -11,9 +11,9 @@
   @endphp
 
   <div class="wrap">
-    <button class="lk back r" id="back" type="button">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>Kembali
-    </button>
+    <a class="lk out r" id="logout" href="{{ url('logout') }}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>Keluar
+    </a>
 
     <main class="sheet r">
       <div class="rail"><span class="vt">お支払い</span><span class="sun"></span></div>
@@ -105,14 +105,6 @@
       if (flash) {
         toast(flash);
       }
-
-      $('#back').addEventListener('click', () => {
-        if (history.length > 1) {
-          history.back();
-        } else {
-          toast('Tidak ada halaman sebelumnya');
-        }
-      });
 
       const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       if (!reducedMotion) {

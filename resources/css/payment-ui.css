@@ -103,8 +103,8 @@ body {
   transition: transform .5s var(--ease);
 }
 
-.back:hover svg {
-  transform: translateX(-4px);
+.out:hover svg {
+  transform: translateX(4px);
 }
 
 .rf:hover svg {
