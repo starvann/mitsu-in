@@ -11,6 +11,7 @@ export default defineConfig({
                 'resources/css/auth-ui.css',
                 'resources/css/academic-ui.css',
                 'resources/css/dashboard-ui.css',
+                'resources/css/payment-ui.css',
                 'resources/js/app.js',
             ],
             refresh: true,
