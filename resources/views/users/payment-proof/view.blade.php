@@ -1,6 +1,6 @@
 <x-base title="Bukti Pembayaran" body-class="academic-app" no-main>
     <x-slot:head>
-        @vite(['resources/css/ui.css'])
+        @vite(['resources/css/dashboard-ui.css'])
     </x-slot:head>
 
     <div class="academic-wrap">

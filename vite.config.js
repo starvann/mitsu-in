@@ -10,7 +10,7 @@ export default defineConfig({
                 'resources/css/auth.css',
                 'resources/css/auth-ui.css',
                 'resources/css/academic.css',
-                'resources/css/ui.css',
+                'resources/css/dashboard-ui.css',
                 'resources/js/app.js',
             ],
             refresh: true,

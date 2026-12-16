@@ -1,6 +1,6 @@
 <x-base title="Profil Pengguna" body-class="academic-app profile-edit" no-main>
     <x-slot:head>
-        @vite(['resources/css/ui.css'])
+        @vite(['resources/css/dashboard-ui.css'])
     </x-slot:head>
 
     @php

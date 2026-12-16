@@ -1,6 +1,6 @@
 <x-base title="Ganti Password" body-class="student-app chpasswd" no-main>
     <x-slot:head>
-        @vite(['resources/css/ui.css'])
+        @vite(['resources/css/dashboard-ui.css'])
     </x-slot:head>
 
     <div class="chpasswd-shell">

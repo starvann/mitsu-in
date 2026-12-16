@@ -1,6 +1,6 @@
 <x-base title="Dashboard Sensei" body-class="academic-app" no-main>
     <x-slot:head>
-        @vite(['resources/css/ui.css'])
+        @vite(['resources/css/dashboard-ui.css'])
     </x-slot:head>
 
     @include('users.dashboard.partials.panel-nav')

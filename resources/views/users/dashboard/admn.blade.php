@@ -1,6 +1,6 @@
 <x-base title="Dashboard" body-class="academic-app" no-main>
     <x-slot:head>
-        @vite(['resources/css/ui.css'])
+        @vite(['resources/css/dashboard-ui.css'])
         <script defer src="{{ url('assets/js/alpine.min.js') }}"></script>
     </x-slot:head>
 
