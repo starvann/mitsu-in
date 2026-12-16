@@ -1,6 +1,6 @@
 <x-base title="Profil Pengguna" body-class="academic-app profile-edit" no-main>
     <x-slot:head>
-        <link rel="stylesheet" href="{{ url('assets/css/ui.css') }}">
+        @vite(['resources/css/ui.css'])
     </x-slot:head>
 
     @php

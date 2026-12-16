@@ -363,7 +363,7 @@
   border-radius: 28px;
   background-image:
     linear-gradient(180deg, rgba(255, 255, 255, .5) 0%, rgba(255, 255, 255, 0) 28%),
-    url("../img/login-castle.png");
+    url("/assets/img/login-castle.png");
   background-position: center, center;
   background-size: cover, cover;
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .22);
@@ -414,7 +414,7 @@
 }
 
 .auth-visual--register {
-  background-image: url("../img/register-pagoda.png");
+  background-image: url("/assets/img/register-pagoda.png");
   background-position: center;
   background-size: cover;
 }

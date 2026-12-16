@@ -1,7 +1,6 @@
 <x-base title="Kelola User" body-class="academic-app" no-main>
     <x-slot:head>
-        <link rel="stylesheet" href="{{ url('assets/css/academic.css') }}">
-        <link rel="stylesheet" href="{{ url('assets/css/ui.css') }}">
+        @vite(['resources/css/academic.css'])
         <style>
             .user-cell { display: flex; align-items: center; gap: 10px; min-width: 0; }
             .user-cell img { width: 34px; height: 34px; border-radius: 10px; object-fit: cover; flex: 0 0 auto; }

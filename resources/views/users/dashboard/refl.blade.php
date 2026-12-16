@@ -1,7 +1,6 @@
 <x-base title="Dashboard Referral" body-class="academic-app" no-main>
     <x-slot:head>
-        <link rel="stylesheet" href="{{ url('assets/css/academic.css') }}">
-        <link rel="stylesheet" href="{{ url('assets/css/ui.css') }}">
+        @vite(['resources/css/academic.css'])
         <style>
             .ref-code {
                 font-family: var(--font-display);

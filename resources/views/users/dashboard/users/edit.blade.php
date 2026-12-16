@@ -1,6 +1,6 @@
 <x-base title="Edit Profil" body-class="academic-app profile-edit" no-main>
     <x-slot:head>
-        <link rel="stylesheet" href="{{ url('assets/css/ui.css') }}">
+        @vite(['resources/css/ui.css'])
         <script defer src="{{ url('assets/js/alpine.min.js') }}"></script>
     </x-slot:head>
 

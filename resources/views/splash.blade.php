@@ -317,7 +317,7 @@
             }
         }
     </style>
-    <link rel="stylesheet" href="{{ url('assets/css/auth-v1.css') }}">
+    @vite(['resources/css/auth.css'])
 </head>
 
 <body>

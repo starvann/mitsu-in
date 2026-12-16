@@ -1,11 +1,44 @@
-@import 'tailwindcss';
-
-@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
-@source '../../storage/framework/views/*.php';
-@source '../**/*.blade.php';
-@source '../**/*.js';
+/* ponytail: token bridge only. theme.css emits no utilities and no preflight;
+   @theme mirrors the :root tokens already in legacy/ui.css so Phase 3 can use
+   utilities (bg-navy-900, font-display, shadow-card...) without a palette change.
+   Utilities layer joins per-area in Phase 3 — project-wide auto-detection would
+   emit colliding utilities (e.g. .container) into un-migrated pages. */
+@import 'tailwindcss/theme.css';
 
 @theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
+    --color-navy-900: #24265b;
+    --color-navy-800: #303468;
+    --color-navy-700: #3f4574;
+    --color-navy-600: #4a4f83;
+    --color-cream: #f6f0df;
+    --color-cream-deep: #f1e6d6;
+    --color-cream-soft: #f6f2ee;
+    --color-cream-line: #e4d9c6;
+    --color-pink: #dc3e54;
+    --color-pink-dark: #c22f45;
+    --color-pink-action: #c22f45;
+    --color-pink-action-hover: #a62639;
+    --color-pink-soft: #fbe4e6;
+    --color-ink: #2c2a45;
+    --color-muted: #6f6c86;
+    --color-ok: #2f7d4f;
+    --color-ok-soft: #e4f4e8;
+    --color-warn: #9a6408;
+    --color-warn-soft: #fdf0d5;
+    --color-danger: #a62639;
+    --color-danger-soft: #fbe3e5;
+
+    --font-display: 'Host Grotesk', 'Plus Jakarta Sans', system-ui, sans-serif;
+    --font-body: 'Plus Jakarta Sans', 'Host Grotesk', system-ui, sans-serif;
+    --font-jp: 'Shippori Mincho', 'Noto Sans JP', serif;
+
+    --radius-lg: 20px;
+    --radius-md: 12px;
+    --radius-sm: 8px;
+    --shadow-soft: 0 16px 40px rgba(36, 38, 91, .10);
+    --shadow-card: 0 8px 24px rgba(36, 38, 91, .07);
 }
+
+/* ponytail: legacy cascade preserved — style-v1 base only.
+   Academic/dashboard/auth entries add their layers on top via @vite in head slots. */
+@import './legacy/style-v1.css';

@@ -1,6 +1,6 @@
 <x-base title="Dashboard" body-class="student-app" no-main>
     <x-slot:head>
-        <link rel="stylesheet" href="{{ url('assets/css/ui.css') }}">
+        @vite(['resources/css/ui.css'])
         <script defer src="{{ url('assets/js/ui.js') }}"></script>
     </x-slot:head>
 

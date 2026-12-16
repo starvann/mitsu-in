@@ -1,0 +1,2 @@
+/* ponytail: ui layer only, for dashboard pages that never loaded academic.css. */
+@import './legacy/ui.css';

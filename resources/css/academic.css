@@ -1,0 +1,3 @@
+/* ponytail: academic layer after app.css; ui.css last — order is load-bearing (ui overrides style-v1/academic). */
+@import './legacy/academic.css';
+@import './legacy/ui.css';

@@ -1,0 +1,2 @@
+/* ponytail: auth layer, loaded after app.css (style-v1) on auth pages only. */
+@import './legacy/auth-v1.css';

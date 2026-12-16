@@ -622,7 +622,7 @@ body.student-app {
     background-origin: border-box;
     background-clip: border-box;
     border: 40px solid transparent;
-    border-image-source: url('../img/sidebar-frame.svg');
+    border-image-source: url('/assets/img/sidebar-frame.svg');
     border-image-slice: 48;
     border-image-width: 40px;
     border-image-repeat: stretch;
@@ -741,7 +741,7 @@ body.student-app {
     position: relative;
     overflow: hidden;
     border-radius: var(--radius-lg);
-    background: var(--navy-700) url('../img/dashboard-right-bg.webp') center / cover no-repeat;
+    background: var(--navy-700) url('/assets/img/dashboard-right-bg.webp') center / cover no-repeat;
     color: #fff;
     padding: clamp(18px, 2.7vw, 36px);
     box-shadow: var(--shadow-soft);
