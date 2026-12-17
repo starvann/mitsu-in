@@ -2,26 +2,25 @@
     <div class="page-head">
         <div>
             <h1>Migrasi Sispensi</h1>
-            <p>Import backup Sispensi satu kali. Data tidak dihapus dan proses dikunci setelah berhasil.</p>
+            <p>Impor backup Sispensi. Data tidak dihapus; siswa dengan NIS yang sama akan diperbarui.</p>
         </div>
         <a class="btn btn-secondary" href="{{ route('academic.students.index') }}">Kembali</a>
     </div>
 
     <section class="panel">
-        @if($migration)
-            <div class="flash success">
-                Migrasi sudah selesai pada {{ $migration->completed_at->format('d/m/Y H:i') }}.
-                Sistem menolak migrasi kedua untuk mencegah duplikasi.
-            </div>
-            <dl class="detail-grid">
-                <div><dt>Jumlah data</dt><dd>{{ number_format($migration->student_count, 0, ',', '.') }}</dd></div>
-                <div><dt>Siswa baru</dt><dd>{{ number_format($migration->created_count, 0, ',', '.') }}</dd></div>
-                <div><dt>Diperbarui</dt><dd>{{ number_format($migration->updated_count, 0, ',', '.') }}</dd></div>
-            </dl>
-        @else
+        @if(! $allowReimport && $hasMigration)
             <div class="flash warning">
-                Backup wajib disimpan sebelum proses. Migration hanya memindahkan identitas siswa dari JSON Sispensi.
-                Data pelanggaran, nilai legacy, presensi, lari, JFT, dan JOB belum diimpor otomatis.
+                Migrasi Sispensi dikunci setelah impor pertama. Aktifkan "Izinkan impor ulang Sispensi" di
+                <a href="{{ route('academic.settings.index') }}">Pengaturan</a> untuk menjalankan migrasi lagi.
+            </div>
+        @else
+            <div class="flash {{ $hasMigration ? 'success' : 'warning' }}">
+                @if($hasMigration)
+                    Impor ulang diizinkan. Siswa dengan NIS yang sama akan diperbarui, bukan diduplikasi.
+                @else
+                    Backup wajib disimpan sebelum proses. Migration hanya memindahkan identitas siswa dari JSON Sispensi.
+                    Data pelanggaran, nilai legacy, presensi, lari, JFT, dan JOB belum diimpor otomatis.
+                @endif
             </div>
             <form method="POST" action="{{ route('academic.students.migration.store') }}" enctype="multipart/form-data">
                 @csrf
@@ -30,9 +29,49 @@
                     <input id="file" name="file" type="file" accept=".json,application/json" required>
                 </div>
                 <div class="form-actions">
-                    <button class="btn" type="submit" onclick="return confirm('Migrasi hanya dapat dijalankan sekali. Lanjutkan?')">Jalankan migrasi satu kali</button>
+                    @php
+                        $confirmMessage = $hasMigration
+                            ? 'Impor ulang akan memperbarui siswa dengan NIS yang sama. Lanjutkan?'
+                            : 'Jalankan migrasi Sispensi sekarang?';
+                    @endphp
+                    <button class="btn" type="submit" onclick="return confirm('{{ $confirmMessage }}')">
+                        {{ $hasMigration ? 'Jalankan migrasi ulang' : 'Jalankan migrasi' }}
+                    </button>
                 </div>
             </form>
         @endif
     </section>
+
+    @if($migrations->isNotEmpty())
+        <section class="panel">
+            <div class="panel-head">
+                <h2>Riwayat Migrasi</h2>
+            </div>
+
+            <div class="table-scroll">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Waktu</th>
+                            <th>Admin</th>
+                            <th>Jumlah data</th>
+                            <th>Siswa baru</th>
+                            <th>Diperbarui</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach($migrations as $run)
+                            <tr>
+                                <td>{{ $run->completed_at->format('d/m/Y H:i') }}</td>
+                                <td>{{ $run->user?->name ?? '—' }}</td>
+                                <td>{{ number_format($run->student_count, 0, ',', '.') }}</td>
+                                <td>{{ number_format($run->created_count, 0, ',', '.') }}</td>
+                                <td>{{ number_format($run->updated_count, 0, ',', '.') }}</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    @endif
 </x-academic>

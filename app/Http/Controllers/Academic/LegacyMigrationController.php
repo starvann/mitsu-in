@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\LegacyMigrationRequest;
 use App\LegacyMigrationService;
 use App\Models\LegacyMigration;
+use App\Services\Academic\LegacyMigrationSettingsService;
 use App\Services\Academic\StudentImportService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Gate;
@@ -13,12 +14,20 @@ use RuntimeException;
 
 class LegacyMigrationController extends Controller
 {
-    public function form(): mixed
+    public function form(LegacyMigrationSettingsService $settings): mixed
     {
         Gate::authorize('admin');
 
+        $migrations = LegacyMigration::query()
+            ->with('user')
+            ->latest('completed_at')
+            ->limit(10)
+            ->get();
+
         return view('academic.students.migration', [
-            'migration' => LegacyMigration::query()->latest('completed_at')->first(),
+            'migrations' => $migrations,
+            'allowReimport' => $settings->allowsReimport(),
+            'hasMigration' => $migrations->isNotEmpty(),
         ]);
     }
 
@@ -32,6 +41,6 @@ class LegacyMigrationController extends Controller
             return back()->withErrors(['file' => $exception->getMessage()]);
         }
 
-        return redirect()->route('academic.students.index')->with('success', 'Migrasi Sispensi selesai dan dikunci.');
+        return redirect()->route('academic.students.index')->with('success', 'Migrasi Sispensi selesai.');
     }
 }

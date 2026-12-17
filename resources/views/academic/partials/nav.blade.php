@@ -44,6 +44,7 @@
                 <a class="academic-cta" href="{{ route('academic.students.create') }}">Tambah Siswa</a>
                 <button type="button" class="academic-icon-action" onclick="document.getElementById('branding-dialog').showModal()" aria-label="Edit branding" title="Edit branding"><img src="{{ url('assets/icons/key-round.svg') }}" alt=""></button>
                 <a class="academic-icon-action" href="{{ route('academic.settings.backup.export') }}" aria-label="Ekspor backup Mitsu-in" title="Ekspor backup Mitsu-in"><img src="{{ url('assets/icons/download.svg') }}" alt=""></a>
+                <a class="academic-icon-action" href="{{ route('academic.settings.index') }}" aria-label="Pengaturan" title="Pengaturan"><img src="{{ url('assets/icons/settings.svg') }}" alt=""></a>
             @endcan
             <a class="academic-back" href="{{ url('dashboard') }}">Kembali</a>
         </div>
@@ -63,7 +64,7 @@
                     @can('admin')
                         <a href="{{ route('academic.students.import.form') }}" class="{{ request()->routeIs('academic.students.import.*') ? 'active' : '' }}">Impor</a>
                         <a href="{{ route('academic.settings.backup') }}" class="{{ request()->routeIs('academic.settings.backup*') ? 'active' : '' }}">Backup</a>
-                        <a href="{{ route('academic.settings.holidays') }}" class="{{ request()->routeIs('academic.settings.holidays*') ? 'active' : '' }}">Pengaturan Presensi</a>
+                        <a href="{{ route('academic.settings.index') }}" class="{{ request()->routeIs('academic.settings.index') ? 'active' : '' }}">Pengaturan</a>
                     @endcan
                 </div>
             </details>

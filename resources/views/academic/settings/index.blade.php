@@ -1,14 +1,13 @@
-<x-academic title="Pengaturan Presensi">
+<x-academic title="Pengaturan">
     <div class="page-head">
         <div>
-            <h1>Pengaturan Presensi</h1>
-            <p>Atur auto-alpha dan hari libur. Keduanya dipakai saat menghitung hari kerja, persen kehadiran, dan rekap bulanan.</p>
+            <h1>Pengaturan</h1>
+            <p>Atur presensi dan impor data Sispensi. Pengaturan presensi dipakai saat menghitung hari kerja, persen kehadiran, dan rekap bulanan.</p>
         </div>
         <a class="btn btn-secondary" href="{{ route('academic.dashboard') }}">Kembali ke Dashboard</a>
     </div>
 
     <section class="panel">
-        
         <form method="POST" action="{{ route('academic.settings.attendance.update') }}">
             @csrf
             <div class="panel-head">
@@ -72,7 +71,7 @@
         <div class="tab-bar">
             @foreach($years as $option)
                 <a class="tab {{ (int) $option === (int) $year ? 'active' : '' }}"
-                   href="{{ route('academic.settings.holidays', ['year' => $option]) }}">{{ $option }}</a>
+                   href="{{ route('academic.settings.index', ['year' => $option]) }}">{{ $option }}</a>
             @endforeach
         </div>
 
@@ -112,6 +111,32 @@
             @else
                 Belum pernah disinkronkan.
             @endif
+        </p>
+    </section>
+
+    <section class="panel">
+        <form method="POST" action="{{ route('academic.settings.import.update') }}">
+            @csrf
+            <div class="panel-head">
+                <div class="rows">
+                    <label class="switch">
+                        <input type="checkbox" name="allow_reimport" value="1" role="switch" @checked($importSettings['allow_reimport']) onchange="this.form.submit()">
+                        <span class="switch-track" aria-hidden="true"></span>
+                    </label>
+                    <h2>Izinkan impor ulang Sispensi</h2>
+                </div>
+                <span class="badge {{ $importSettings['allow_reimport'] ? 'badge-ok' : 'badge-muted' }}">
+                    {{ $importSettings['allow_reimport'] ? 'Aktif' : 'Nonaktif' }}
+                </span>
+            </div>
+
+            <div class="form-actions">
+                <button class="btn" type="submit">Simpan Pengaturan</button>
+            </div>
+        </form>
+
+        <p class="helper-text">
+            Bila aktif, backup Sispensi dapat diimpor berkali-kali lewat menu <a href="{{ route('academic.students.migration.form') }}">Migrasi Sispensi</a>. Siswa dengan NIS yang sama akan diperbarui, bukan diduplikasi. Bila nonaktif, migrasi dikunci setelah impor pertama berhasil.
         </p>
     </section>
 </x-academic>

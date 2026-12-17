@@ -84,7 +84,7 @@ Pengecualian: akun **Referrer** langsung berstatus `accepted` begitu dibuat (tid
 | `/academic/exam-types` | Kelola jenis ujian (Ujikom/Shiken) | Admin, Sensei |
 | `/academic/attendances` | Presensi harian | Admin, Sensei |
 | `/academic/attendances/monthly` | Rekap kehadiran bulanan (default manual, bisa otomatis; ada aksi bulk) | Admin, Sensei |
-| `/academic/settings/holidays` | Pengaturan Presensi: auto-alpha, hari libur, dry-run | Admin |
+| `/academic/settings` | Pengaturan: auto-alpha, hari libur, dry-run, dan impor ulang Sispensi | Admin |
 | `/academic/settings/branding` | Pengaturan branding (logo) | Admin |
 | `/academic/settings/backup` | Ekspor/impor cadangan data akademik | Admin |
 | `/academic/violations` | Catatan pelanggaran dan poin kedisiplinan | Admin, Sensei |
@@ -222,7 +222,7 @@ Digunakan ketika siswa berhalangan dan perlu melampirkan bukti.
 
 #### Jalur 3 — Alpha otomatis
 
-Ini yang bekerja tanpa campur tangan manusia, dan **default-nya nonaktif**. Admin mengaktifkannya di **Pengaturan Presensi** (`/academic/settings/holidays`), lengkap dengan jam jalan dan hari-hari yang dipilih.
+Ini yang bekerja tanpa campur tangan manusia, dan **default-nya nonaktif**. Admin mengaktifkannya di **Pengaturan** (`/academic/settings`), lengkap dengan jam jalan dan hari-hari yang dipilih.
 
 1. Saat diaktifkan, scheduler memeriksa jadwal. Bila jam saat ini sudah melewati jam yang disetel dan hari ini termasuk hari pilihan, tugas dijalankan. Bila scheduler tidak berjalan, admin bisa memicu manual lewat `php artisan app:auto-alpha --force`.
 2. Sistem memeriksa seluruh siswa yang berstatus `accepted`.
@@ -314,6 +314,7 @@ Ketika admin menghapus seorang pengguna, aplikasi ikut membersihkan berkas-berka
 - Admin dapat membuat, mengubah, dan menghapus kelas. Kelas yang masih berisi siswa tidak dapat dihapus.
 - Siswa disimpan terpisah dari akun `users`. Satu siswa dapat ditautkan ke satu akun `stdn` dan dilepas kembali.
 - NIS adalah kunci unik. Impor XLSX/CSV memakai NIS sebagai pencocokan, sehingga mengimpor file yang sama dua kali tidak membuat data ganda.
+- Migrasi backup Sispensi dapat dijalankan berkali-kali selama sakelar **Izinkan impor ulang Sispensi** di **Pengaturan** aktif (default aktif). Setiap proses tercatat di riwayat migrasi; jika sakelar dinonaktifkan, migrasi dikunci setelah impor pertama berhasil.
 - Siswa dihapus secara *soft delete* agar riwayat akademiknya tidak hilang.
 
 #### Periode dan penilaian
@@ -329,7 +330,7 @@ Ketika admin menghapus seorang pengguna, aplikasi ikut membersihkan berkas-berka
 - Sumber presensi: `manual` (admin/sensei), `pengajuan` (izin/sakit/darurat dari akun siswa), `qr` (pemindaian), `auto` (job auto-alpha), dan `legacy` (hasil backfill data lama).
 - Presedensi sumber: **manual > pengajuan > qr > auto > legacy**. Sumber berperingkat lebih rendah tidak pernah menimpa yang lebih tinggi.
 - Pemindaian QR, pengajuan izin/sakit, dan auto-alpha hanya menulis presensi harian bila akun siswa tertaut ke data siswa.
-- Auto-alpha **default nonaktif**. Saat diaktifkan lewat **Pengaturan Presensi**, job berjalan pada jam dan hari yang dipilih, hanya memproses hari kerja yang sudah lewat, melewati Sabtu/Minggu dan hari libur, serta tidak menimpa catatan yang sudah ada.
+- Auto-alpha **default nonaktif**. Saat diaktifkan lewat **Pengaturan**, job berjalan pada jam dan hari yang dipilih, hanya memproses hari kerja yang sudah lewat, melewati Sabtu/Minggu dan hari libur, serta tidak menimpa catatan yang sudah ada.
 - Hari libur nasional dan cuti bersama disimpan di tabel `holidays` dan disinkronkan dari `tanggalmerah.upset.dev` (bulanan otomatis atau tombol **Sinkronkan**).
 - Presensi lama di tabel `presences` dapat disalin sekali ke presensi harian dengan `php artisan app:backfill-attendances`.
 - Setiap perubahan presensi harian, rekap bulanan, dan switch mode otomatis/manual dicatat di `attendance_change_logs`.
@@ -337,7 +338,7 @@ Ketika admin menghapus seorang pengguna, aplikasi ikut membersihkan berkas-berka
 - Default-nya **manual**: nilai terisi otomatis dari hari kerja dan presensi harian, tetapi tersimpan sebagai rekap manual bila admin menyimpannya. Keberadaan satu baris di `monthly_attendances` menandai bulan itu manual.
 - Admin dapat menekan **Jadikan Manual** untuk membekukan rekap otomatis menjadi snapshot, lalu **Kembalikan Otomatis** untuk menghapus snapshot tersebut. Tombol **Ubah Rekap** selalu tersedia.
 - Dua aksi **bulk** — **Jadikan semua manual** dan **Jadikan semua otomatis** — berlaku untuk seluruh siswa yang sedang terlihat sesuai filter aktif (bulan, kelas, tab, dan pencarian).
-- Halaman **Pengaturan Presensi** punya dua bagian: sakelar auto-alpha (jam + hari + Dry-run) dan **Data Libur Nasional**, dengan tab per tahun dan tombol sinkron.
+- Halaman **Pengaturan** punya bagian presensi (sakelar auto-alpha dengan jam + hari + Dry-run, serta **Data Libur Nasional** dengan tab per tahun dan tombol sinkron) dan bagian **Impor Sispensi** (sakelar izin impor ulang).
 - Persentase kehadiran = `round(hadir / total_hari × 100)`; bila total hari 0, ditampilkan 100%.
 
 #### Kedisiplinan
@@ -505,7 +506,7 @@ Hal-hal berikut bukan kesalahan, melainkan **kondisi aplikasi saat ini** yang pe
 - **Kode peran bersifat rahasia.** Form pendaftaran menerima `admn`, `stdn`, `refl`. Siapa pun yang mengetahui kode `admn` bisa mengajukan diri sebagai admin — meski tetap butuh verifikasi admin lain sebelum bisa masuk.
 - **Token QR presensi berlaku 15 menit.** QR yang sudah lama ditampilkan tidak bisa dipakai; harus dibuka ulang dashboard untuk mendapatkan QR baru.
 - **Riwayat akademik dimulai dari nol.** Backup produksi Sispensi hanya memuat data master siswa; nilai, kehadiran, pelanggaran, lari, JFT, dan job diisi setelah go-live.
-- **Auto-alpha membutuhkan scheduler.** Toggle dan jadwalnya diatur di **Pengaturan Presensi** dan default-nya nonaktif. Bila scheduler server tidak berjalan, jalankan `php artisan app:auto-alpha --force` secara manual atau atur cron.
+- **Auto-alpha membutuhkan scheduler.** Toggle dan jadwalnya diatur di **Pengaturan** dan default-nya nonaktif. Bila scheduler server tidak berjalan, jalankan `php artisan app:auto-alpha --force` secara manual atau atur cron.
 
 ### Catatan teknis untuk developer
 

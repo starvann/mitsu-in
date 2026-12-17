@@ -22,7 +22,7 @@ class AutoAlpha extends Command
     public function handle(AutoAlphaService $autoAlpha, AttendanceSettingsService $settings, AttendanceAuditService $audit): int
     {
         if (! $this->option('force') && ! $settings->autoAlphaEnabled()) {
-            $this->warn('Auto-alpha sedang nonaktif. Aktifkan lewat Pengaturan Presensi atau jalankan dengan --force.');
+            $this->warn('Auto-alpha sedang nonaktif. Aktifkan lewat Pengaturan atau jalankan dengan --force.');
 
             return self::SUCCESS;
         }

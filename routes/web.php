@@ -16,6 +16,7 @@ use App\Http\Controllers\Academic\LegacyMigrationController;
 use App\Http\Controllers\Academic\ReportController;
 use App\Http\Controllers\Academic\RunningSessionController;
 use App\Http\Controllers\Academic\SchoolClassController;
+use App\Http\Controllers\Academic\SettingsController;
 use App\Http\Controllers\Academic\StudentController;
 use App\Http\Controllers\Academic\StudentImportController;
 use App\Http\Controllers\Academic\ViolationController;
@@ -85,7 +86,10 @@ Route::middleware('auth')->group(function () {
             Route::get('/settings/backup/export-sispensi', [BackupController::class, 'exportSispensi'])->name('settings.backup.export-sispensi');
             Route::post('/settings/backup/import', [BackupController::class, 'import'])->name('settings.backup.import');
 
-            Route::get('/settings/holidays', [HolidayController::class, 'index'])->name('settings.holidays');
+            Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
+            Route::post('/settings/import', [SettingsController::class, 'updateImport'])->name('settings.import.update');
+            Route::get('/settings/holidays', fn () => redirect()->route('academic.settings.index', request()->only('year')))
+                ->name('settings.holidays');
             Route::post('/settings/holidays/sync', [HolidayController::class, 'sync'])->name('settings.holidays.sync');
             Route::post('/settings/attendance', [AttendanceSettingsController::class, 'update'])->name('settings.attendance.update');
             Route::post('/settings/attendance/dry-run', [AttendanceSettingsController::class, 'dryRun'])->name('settings.attendance.dry-run');

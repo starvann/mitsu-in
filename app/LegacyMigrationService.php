@@ -3,6 +3,7 @@
 namespace App;
 
 use App\Models\LegacyMigration;
+use App\Services\Academic\LegacyMigrationSettingsService;
 use App\Services\Academic\StudentImportService;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
@@ -11,10 +12,12 @@ use RuntimeException;
 
 class LegacyMigrationService
 {
+    public function __construct(private LegacyMigrationSettingsService $settings) {}
+
     public function migrate(UploadedFile $file, string $sourceHash, StudentImportService $importer): LegacyMigration
     {
-        if (LegacyMigration::query()->where('migration_key', 'sispensi-v1')->exists()) {
-            throw new RuntimeException('Migrasi Sispensi sudah pernah dijalankan.');
+        if (! $this->settings->allowsReimport() && LegacyMigration::query()->where('migration_key', 'sispensi-v1')->exists()) {
+            throw new RuntimeException('Migrasi Sispensi sudah pernah dijalankan. Aktifkan "Izinkan impor ulang" di Pengaturan untuk mengimpor lagi.');
         }
 
         $payload = json_decode($file->get(), true);

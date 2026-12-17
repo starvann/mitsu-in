@@ -13,7 +13,7 @@
             <div class="actions">
                 <a href="{{ route('academic.students.template.xlsx') }}">Unduh template Excel</a>
                 <a href="{{ route('academic.students.template') }}">Unduh template CSV</a>
-                <a href="{{ route('academic.students.migration.form') }}">Migrasi backup Sispensi satu kali</a>
+                <a href="{{ route('academic.students.migration.form') }}">Migrasi backup Sispensi</a>
             </div>
         </div>
 
