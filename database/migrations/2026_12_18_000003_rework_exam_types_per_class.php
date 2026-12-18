@@ -9,9 +9,19 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('exam_types', function (Blueprint $table) {
-            $table->unsignedTinyInteger('slot')->nullable()->after('kelas_id');
-        });
+        if (! Schema::hasColumn('exam_types', 'slot')) {
+            Schema::table('exam_types', function (Blueprint $table) {
+                $table->unsignedTinyInteger('slot')->nullable()->after('kelas_id');
+            });
+        }
+
+        // The legacy unique index is global (kategori, kode), so it blocks the
+        // same generated Ujikom code from existing in more than one class.
+        if (Schema::hasIndex('exam_types', 'exam_types_kategori_kode_unique')) {
+            Schema::table('exam_types', function (Blueprint $table) {
+                $table->dropUnique('exam_types_kategori_kode_unique');
+            });
+        }
 
         $now = now();
 
@@ -52,11 +62,21 @@ return new class extends Migration
                 }
 
                 $source = $globalUjikom->get($slot - 1);
+                $kode = 'ujikom-'.$slot;
+                $suffix = 1;
+                while (DB::table('exam_types')
+                    ->where('kelas_id', $classId)
+                    ->where('kategori', 'ujikom')
+                    ->where('kode', $kode)
+                    ->exists()) {
+                    $kode = 'ujikom-'.$slot.'-'.(++$suffix);
+                }
+
                 $typeId = DB::table('exam_types')->insertGetId([
                     'kategori' => 'ujikom',
                     'kelas_id' => $classId,
                     'slot' => $slot,
-                    'kode' => 'ujikom-'.$slot,
+                    'kode' => $kode,
                     'label' => 'Ujikom '.$slot,
                     'urutan' => $slot,
                     'bab_awal' => $source?->bab_awal,
@@ -215,35 +235,81 @@ return new class extends Migration
                 ->update(['max_remedial' => 2]);
         }
 
-        Schema::table('exam_types', function (Blueprint $table) {
-            $table->dropUnique('exam_types_kategori_kode_unique');
-            $table->dropForeign(['kelas_id']);
-        });
+        if (Schema::hasForeignKey('exam_types', 'exam_types_kelas_id_foreign')) {
+            Schema::table('exam_types', function (Blueprint $table) {
+                $table->dropForeign(['kelas_id']);
+            });
+        }
 
         Schema::table('exam_types', function (Blueprint $table) {
             $table->unsignedBigInteger('kelas_id')->nullable(false)->change();
         });
 
-        Schema::table('exam_types', function (Blueprint $table) {
-            $table->foreign('kelas_id')->references('id')->on('classes')->restrictOnDelete();
-            $table->unique(['kelas_id', 'kategori', 'kode'], 'exam_types_class_kategori_kode_unique');
-            $table->unique(['kelas_id', 'kategori', 'slot'], 'exam_types_class_kategori_slot_unique');
+        $hasForeign = Schema::hasForeignKey('exam_types', 'exam_types_kelas_id_foreign');
+        $hasKodeUnique = Schema::hasIndex('exam_types', 'exam_types_class_kategori_kode_unique');
+        $hasSlotUnique = Schema::hasIndex('exam_types', 'exam_types_class_kategori_slot_unique');
+
+        Schema::table('exam_types', function (Blueprint $table) use ($hasForeign, $hasKodeUnique, $hasSlotUnique) {
+            if (! $hasForeign) {
+                $table->foreign('kelas_id')->references('id')->on('classes')->restrictOnDelete();
+            }
+
+            if (! $hasKodeUnique) {
+                $table->unique(['kelas_id', 'kategori', 'kode'], 'exam_types_class_kategori_kode_unique');
+            }
+
+            if (! $hasSlotUnique) {
+                $table->unique(['kelas_id', 'kategori', 'slot'], 'exam_types_class_kategori_slot_unique');
+            }
         });
     }
 
     public function down(): void
     {
         Schema::table('exam_types', function (Blueprint $table) {
-            $table->dropUnique('exam_types_class_kategori_kode_unique');
-            $table->dropUnique('exam_types_class_kategori_slot_unique');
-            $table->dropForeign(['kelas_id']);
-            $table->dropColumn('slot');
+            if (Schema::hasIndex('exam_types', 'exam_types_class_kategori_kode_unique')) {
+                $table->dropUnique('exam_types_class_kategori_kode_unique');
+            }
+
+            if (Schema::hasIndex('exam_types', 'exam_types_class_kategori_slot_unique')) {
+                $table->dropUnique('exam_types_class_kategori_slot_unique');
+            }
         });
+
+        if (Schema::hasForeignKey('exam_types', 'exam_types_kelas_id_foreign')) {
+            Schema::table('exam_types', function (Blueprint $table) {
+                $table->dropForeign(['kelas_id']);
+            });
+        }
+
+        if (Schema::hasColumn('exam_types', 'slot')) {
+            Schema::table('exam_types', function (Blueprint $table) {
+                $table->dropColumn('slot');
+            });
+        }
 
         Schema::table('exam_types', function (Blueprint $table) {
             $table->unsignedBigInteger('kelas_id')->nullable()->change();
-            $table->foreign('kelas_id')->references('id')->on('classes')->cascadeOnDelete();
-            $table->unique(['kategori', 'kode']);
         });
+
+        if (! Schema::hasForeignKey('exam_types', 'exam_types_kelas_id_foreign')) {
+            Schema::table('exam_types', function (Blueprint $table) {
+                $table->foreign('kelas_id')->references('id')->on('classes')->cascadeOnDelete();
+            });
+        }
+
+        if (! Schema::hasIndex('exam_types', 'exam_types_kategori_kode_unique')) {
+            $hasDuplicates = DB::table('exam_types')
+                ->select('kategori', 'kode')
+                ->groupBy('kategori', 'kode')
+                ->havingRaw('COUNT(*) > 1')
+                ->exists();
+
+            if (! $hasDuplicates) {
+                Schema::table('exam_types', function (Blueprint $table) {
+                    $table->unique(['kategori', 'kode']);
+                });
+            }
+        }
     }
 };
