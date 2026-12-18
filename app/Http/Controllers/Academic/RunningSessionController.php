@@ -22,7 +22,7 @@ class RunningSessionController extends Controller
         Gate::authorize('staff');
 
         $month = $this->monthFrom($request->input('bulan'));
-        $classes = SchoolClass::orderBy('nama')->get();
+        $classes = SchoolClass::chronological()->get();
         $kelasId = $this->resolveClassId($request, $classes);
         $tab = $request->input('tab') === 'nonaktif' ? 'nonaktif' : 'aktif';
         $keyword = trim((string) $request->query('q', ''));

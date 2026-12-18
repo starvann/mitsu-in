@@ -22,7 +22,7 @@ class AchievementController extends Controller
     {
         Gate::authorize('staff');
 
-        $classes = SchoolClass::orderBy('nama')->get();
+        $classes = SchoolClass::chronological()->get();
         $kelasId = $this->resolveClassId($request, $classes);
         $keyword = trim((string) $request->query('q', ''));
         $status = (string) $request->query('status', '');

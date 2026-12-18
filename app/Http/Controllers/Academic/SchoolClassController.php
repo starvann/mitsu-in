@@ -24,7 +24,7 @@ class SchoolClassController extends Controller
 
         $classes = SchoolClass::withCount('students')
             ->with(['ujikomTypes', 'shikenTypes', 'statusLogs.changedBy'])
-            ->orderBy('nama')
+            ->chronological()
             ->get();
 
         return view('academic.classes.index', [

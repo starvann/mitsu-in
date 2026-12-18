@@ -319,10 +319,47 @@ function studentDirectory(config = {}) {
             });
     }
 
+    function startActionPopovers() {
+        if (!('popover' in HTMLElement.prototype)) {
+            return;
+        }
+
+        document.querySelectorAll('[popovertarget]').forEach(function (trigger) {
+            var id = trigger.getAttribute('popovertarget');
+            var popover = id ? document.getElementById(id) : null;
+
+            if (!popover || !popover.hasAttribute('popover')) {
+                return;
+            }
+
+            popover.addEventListener('toggle', function (event) {
+                if (event.newState !== 'open') {
+                    return;
+                }
+
+                var rect = trigger.getBoundingClientRect();
+                var gap = 6;
+                var margin = 8;
+                var width = popover.offsetWidth;
+                var height = popover.offsetHeight;
+                var left = Math.max(margin, Math.min(rect.right - width, window.innerWidth - width - margin));
+                var top = rect.bottom + gap;
+
+                if (top + height > window.innerHeight - margin) {
+                    top = Math.max(margin, rect.top - height - gap);
+                }
+
+                popover.style.left = left + 'px';
+                popover.style.top = top + 'px';
+            });
+        });
+    }
+
     function init() {
         startClock(document);
         startUploads(document);
         startSearchableSelects(document);
+        startActionPopovers();
         loadPresence();
 
         document.addEventListener('click', function (event) {

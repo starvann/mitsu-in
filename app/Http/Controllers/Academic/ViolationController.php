@@ -79,7 +79,7 @@ class ViolationController extends Controller
 
         return view('academic.violations.index', [
             'evidenceUrls' => $evidenceUrls,
-            'classes' => SchoolClass::orderBy('nama')->get(),
+            'classes' => SchoolClass::chronological()->get(),
             'kelasId' => $kelasId,
             'tab' => $tab,
             'keyword' => $keyword,

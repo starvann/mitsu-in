@@ -995,6 +995,7 @@ body.academic-app {
     font: inherit;
     text-align: left;
     cursor: pointer;
+    justify-content: start;
 }
 
 .ui-search-select-option:hover,
@@ -1172,6 +1173,67 @@ details.row-editor > div {
     border: 1px solid var(--cream-line);
     border-radius: var(--radius-sm);
     padding: 12px;
+}
+
+.action-popover-trigger {
+    width: 32px;
+    height: 32px;
+    flex: 0 0 auto;
+    padding: 0;
+    border-radius: 999px;
+}
+
+.action-popover-trigger img {
+    width: 16px;
+    height: 16px;
+    pointer-events: none;
+}
+
+.action-popover-menu[popover] {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    padding: 6px;
+    min-width: 200px;
+    border: 1px solid var(--cream-line);
+    border-radius: 10px;
+    background: #fffdf8;
+    color: var(--navy-900);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, .18);
+}
+
+.action-popover-menu[popover]:popover-open {
+    display: grid;
+    gap: 2px;
+}
+
+.action-popover-item {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    padding: 8px 10px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: #4b0a0a;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    text-align: left;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.action-popover-item:hover,
+.action-popover-item:focus-visible {
+    background: var(--cream);
+    color: var(--navy-900);
+    outline: none;
+}
+
+.action-popover-menu .inline-form {
+    display: block;
+    margin: 0;
 }
 
 .pagination {

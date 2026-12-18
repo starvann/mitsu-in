@@ -446,4 +446,32 @@ class AttendanceTest extends TestCase
 
         $this->get('/presence/?token='.$token)->assertForbidden();
     }
+
+    public function test_class_lists_are_ordered_chronologically(): void
+    {
+        $admin = $this->admin();
+        SchoolClass::factory()->create(['nama' => 'Agustus 2026', 'tanggal_mulai' => '2026-08-01']);
+        SchoolClass::factory()->create(['nama' => 'September 2020', 'tanggal_mulai' => '2020-09-01']);
+        SchoolClass::factory()->create(['nama' => 'Agustus 2020', 'tanggal_mulai' => '2020-08-01']);
+
+        $this->actingAs($admin)
+            ->get('/academic/attendances/monthly')
+            ->assertOk()
+            ->assertSeeInOrder(['Agustus 2020', 'September 2020', 'Agustus 2026']);
+    }
+
+    public function test_monthly_recap_actions_use_icon_popovers(): void
+    {
+        $admin = $this->admin();
+        $class = SchoolClass::factory()->create();
+        $student = Student::factory()->create(['kelas_id' => $class->id]);
+
+        $this->actingAs($admin)
+            ->get('/academic/attendances/monthly')
+            ->assertOk()
+            ->assertSee('assets/icons/ellipsis-vertical.svg', false)
+            ->assertSee('popovertarget="bulk-monthly-actions"', false)
+            ->assertSee('id="monthly-row-actions-'.$student->id.'" popover', false)
+            ->assertSee('popovertarget="monthly-row-actions-'.$student->id.'"', false);
+    }
 }

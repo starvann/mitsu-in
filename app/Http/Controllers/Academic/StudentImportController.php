@@ -55,7 +55,7 @@ class StudentImportController extends Controller
             'summary' => $summary,
             'token' => $token,
             'classSuggestions' => $service->suggestedClasses($result['rows']),
-            'classes' => \App\Models\SchoolClass::query()->orderBy('nama')->get(),
+            'classes' => \App\Models\SchoolClass::query()->chronological()->get(),
         ]);
     }
 

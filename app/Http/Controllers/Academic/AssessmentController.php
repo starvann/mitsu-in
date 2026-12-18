@@ -31,7 +31,7 @@ class AssessmentController extends Controller
             ->withCount([
                 'students' => fn ($query) => $query->where('status', StudentStatus::AKTIF->value),
             ])
-            ->orderBy('nama')
+            ->chronological()
             ->get();
 
         $class = $this->resolveClass($request, $classes);

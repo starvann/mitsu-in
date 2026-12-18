@@ -37,7 +37,7 @@ class BackupService
      */
     public function export(): array
     {
-        $classes = SchoolClass::query()->orderBy('nama')->get();
+        $classes = SchoolClass::query()->chronological()->get();
         $periods = AssessmentPeriod::query()->orderBy('urutan')->orderBy('id')->get();
         $examTypes = ExamType::query()->with('schoolClass')->orderBy('kelas_id')->orderBy('kategori')->orderBy('urutan')->orderBy('id')->get();
         $students = Student::query()->withTrashed()->with(['schoolClass', 'jft', 'job'])->orderBy('nis')->get();

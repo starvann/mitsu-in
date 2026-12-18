@@ -60,7 +60,7 @@ class StudentController extends Controller
         return view('academic.students.index', [
             'students' => $students,
             'documentUrls' => $documentUrls,
-            'classes' => SchoolClass::orderBy('nama')->get(),
+            'classes' => SchoolClass::chronological()->get(),
             'keyword' => $keyword,
             'urutan' => $urutan,
             'kolom' => $kolom,
@@ -168,7 +168,7 @@ class StudentController extends Controller
 
         return view('academic.students.form', [
             'student' => new Student,
-            'classes' => SchoolClass::orderBy('nama')->get(),
+            'classes' => SchoolClass::chronological()->get(),
             'statuses' => StudentStatus::cases(),
             'presences' => StudentPresence::cases(),
             'genders' => Gender::cases(),
@@ -195,7 +195,7 @@ class StudentController extends Controller
 
         return view('academic.students.form', [
             'student' => $student,
-            'classes' => SchoolClass::orderBy('nama')->get(),
+            'classes' => SchoolClass::chronological()->get(),
             'statuses' => StudentStatus::cases(),
             'presences' => StudentPresence::cases(),
             'genders' => Gender::cases(),

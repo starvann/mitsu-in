@@ -24,7 +24,7 @@ class ExamTypeController extends Controller
                 'ujikomTypes' => fn ($query) => $query->withCount('scores'),
                 'shikenTypes' => fn ($query) => $query->withCount('scores'),
             ])
-            ->orderBy('nama')
+            ->chronological()
             ->get();
 
         foreach ($classes as $class) {

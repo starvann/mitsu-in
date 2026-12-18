@@ -32,7 +32,7 @@ class AttendanceController extends Controller
             ? Carbon::parse($request->input('tanggal'))
             : today();
 
-        $classes = SchoolClass::orderBy('nama')->get();
+        $classes = SchoolClass::chronological()->get();
         $kelasId = $this->resolveClassId($request, $classes);
         $tab = $this->resolveStatusTab($request);
         $keyword = trim((string) $request->query('q', ''));
@@ -129,7 +129,7 @@ class AttendanceController extends Controller
         Gate::authorize('staff');
 
         $month = $recap->monthFrom($request->input('bulan'));
-        $classes = SchoolClass::orderBy('nama')->get();
+        $classes = SchoolClass::chronological()->get();
         $kelasId = $this->resolveClassId($request, $classes);
         $tab = $this->resolveStatusTab($request);
         $keyword = trim((string) $request->query('q', ''));
@@ -252,7 +252,7 @@ class AttendanceController extends Controller
         ]);
 
         $month = $recap->monthFrom($data['bulan']);
-        $classes = SchoolClass::orderBy('nama')->get();
+        $classes = SchoolClass::chronological()->get();
         $kelasId = $this->resolveClassId($request, $classes);
         $tab = $this->resolveStatusTab($request);
         $keyword = trim((string) ($data['q'] ?? ''));

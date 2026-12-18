@@ -22,7 +22,9 @@
             .grade-history-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
             .grade-history-list li { border: 1px solid #e5e7eb; border-radius: 10px; padding: 10px 12px; font-size: 13px; }
             .assessment-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
-            .assessment-import-details > div { position: absolute; right: 0; z-index: 20; background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 14px; box-shadow: 0 12px 32px rgba(0,0,0,.12); min-width: 280px; }
+            details.row-editor.assessment-import-details { position: relative; margin: 0; padding: 0; }
+            details.row-editor.assessment-import-details > summary { margin: 0; }
+            details.row-editor.assessment-import-details > div { position: absolute; top: calc(100% + 6px); right: 0; z-index: 20; margin: 0; background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 14px; box-shadow: 0 12px 32px rgba(0,0,0,.12); min-width: 280px; }
             .ujikom-averages { display: flex; flex-direction: column; gap: 2px; font-size: 12px; }
         </style>
         <script src="{{ url('assets/js/academic-assessment.js') }}" defer></script>

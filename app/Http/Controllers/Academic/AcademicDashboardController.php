@@ -31,7 +31,7 @@ class AcademicDashboardController extends Controller
     ) {
         Gate::authorize('staff');
 
-        $classes = SchoolClass::orderBy('nama')->get();
+        $classes = SchoolClass::chronological()->get();
         $kelasId = (string) $request->query('kelas_id', '');
 
         if ($kelasId === 'all') {

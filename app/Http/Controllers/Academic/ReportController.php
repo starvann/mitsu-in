@@ -39,7 +39,7 @@ class ReportController extends Controller
     {
         Gate::authorize('staff');
 
-        $classes = SchoolClass::withCount('students')->orderBy('nama')->get();
+        $classes = SchoolClass::withCount('students')->chronological()->get();
         $class = $this->resolveClass($request, $classes);
         $month = $this->monthFrom($request->input('bulan'));
 
@@ -59,7 +59,7 @@ class ReportController extends Controller
     {
         Gate::authorize('staff');
 
-        $classes = SchoolClass::query()->orderBy('nama')->get();
+        $classes = SchoolClass::query()->chronological()->get();
         $class = $this->resolveClass($request, $classes);
         $month = $this->monthFrom($request->input('bulan'));
 

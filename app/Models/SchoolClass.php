@@ -73,4 +73,12 @@ class SchoolClass extends Model
     {
         return $query->where('status', ClassStatus::AKTIF->value);
     }
+
+    public function scopeChronological($query)
+    {
+        return $query
+            ->orderByRaw('tanggal_mulai IS NULL')
+            ->orderBy('tanggal_mulai')
+            ->orderBy('nama');
+    }
 }

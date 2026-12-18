@@ -42,13 +42,20 @@
         <div class="panel-head">
             <h2>{{ $month->locale('id')->translatedFormat('F Y') }}</h2>
             <div class="row-actions">
-                @can('admin')
-                    <button type="button" class="btn btn-secondary btn-small"
-                            onclick="document.getElementById('bulk-manual').showModal()">Jadikan semua manual</button>
-                    <button type="button" class="btn btn-secondary btn-small"
-                            onclick="document.getElementById('bulk-auto').showModal()">Jadikan semua otomatis</button>
-                @endcan
                 <span class="muted">{{ $students->total() }} siswa</span>
+                @can('admin')
+                    <button type="button" class="ui-icon-btn action-popover-trigger"
+                            popovertarget="bulk-monthly-actions"
+                            aria-label="Aksi rekap untuk semua siswa" title="Aksi rekap untuk semua siswa">
+                        <img src="{{ url('assets/icons/ellipsis-vertical.svg') }}" alt="">
+                    </button>
+                    <div id="bulk-monthly-actions" popover class="action-popover-menu">
+                        <button type="button" class="action-popover-item"
+                                onclick="this.closest('[popover]').hidePopover(); document.getElementById('bulk-manual').showModal()">Jadikan semua manual</button>
+                        <button type="button" class="action-popover-item"
+                                onclick="this.closest('[popover]').hidePopover(); document.getElementById('bulk-auto').showModal()">Jadikan semua otomatis</button>
+                    </div>
+                @endcan
             </div>
         </div>
 
@@ -107,26 +114,24 @@
                                                 @disabled($violationTypes->isEmpty())>Pelanggaran</button>
 
                                         @can('admin')
-                                            @if($recap['sumber'] === 'manual')
-                                                <form class="inline-form" method="POST" action="{{ route('academic.attendances.monthly.restore') }}">
-                                                    @csrf
-                                                    <input type="hidden" name="student_id" value="{{ $student->id }}">
-                                                    <input type="hidden" name="bulan" value="{{ $month->format('Y-m') }}">
-                                                    <button class="btn btn-secondary btn-small" type="submit">Kembalikan Otomatis</button>
-                                                </form>
-                                            @else
-                                                <form class="inline-form" method="POST" action="{{ route('academic.attendances.monthly.snapshot') }}">
-                                                    @csrf
-                                                    <input type="hidden" name="student_id" value="{{ $student->id }}">
-                                                    <input type="hidden" name="bulan" value="{{ $month->format('Y-m') }}">
-                                                    <button class="btn btn-secondary btn-small" type="submit">Jadikan Manual</button>
-                                                </form>
-                                            @endif
-
                                             <button type="button" class="btn btn-secondary btn-small"
                                                     onclick="document.getElementById('recap-{{ $student->id }}').showModal()">
                                                 Ubah Rekap
                                             </button>
+                                            <button type="button" class="ui-icon-btn action-popover-trigger"
+                                                    popovertarget="monthly-row-actions-{{ $student->id }}"
+                                                    aria-label="Aksi lainnya untuk {{ $student->nama }}"
+                                                    title="Aksi lainnya">
+                                                <img src="{{ url('assets/icons/ellipsis-vertical.svg') }}" alt="">
+                                            </button>
+                                            <div id="monthly-row-actions-{{ $student->id }}" popover class="action-popover-menu">
+                                                <form class="inline-form" method="POST" action="{{ $recap['sumber'] === 'manual' ? route('academic.attendances.monthly.restore') : route('academic.attendances.monthly.snapshot') }}">
+                                                    @csrf
+                                                    <input type="hidden" name="student_id" value="{{ $student->id }}">
+                                                    <input type="hidden" name="bulan" value="{{ $month->format('Y-m') }}">
+                                                    <button class="action-popover-item" type="submit">{{ $recap['sumber'] === 'manual' ? 'Kembalikan Otomatis' : 'Jadikan Manual' }}</button>
+                                                </form>
+                                            </div>
                                         @else
                                             <span class="muted">Hanya baca</span>
                                         @endcan
