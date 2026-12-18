@@ -18,7 +18,7 @@ class StudentTest extends TestCase
         return User::factory()->create(['role' => 'admn', 'status' => 'accepted']);
     }
 
-    public function test_admin_can_create_student_and_import_group_is_derived(): void
+    public function test_admin_can_create_student_with_official_class(): void
     {
         $class = SchoolClass::factory()->create(['nama' => 'Agustus 2026']);
 
@@ -33,8 +33,11 @@ class StudentTest extends TestCase
 
         $this->assertDatabaseHas('students', [
             'nis' => 'MGB-2026-001',
-            'kelompok_impor' => 'Agustus 2026',
             'kelas_id' => $class->id,
+        ]);
+        $this->assertDatabaseHas('classes', [
+            'id' => $class->id,
+            'nama' => 'Agustus 2026',
         ]);
     }
 

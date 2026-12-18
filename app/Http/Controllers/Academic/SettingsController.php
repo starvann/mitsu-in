@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Academic;
 
 use App\Http\Controllers\Controller;
+use App\Enums\AssessmentCategory;
+use App\Services\Academic\AssessmentSettingService;
 use App\Services\Academic\AttendanceSettingsService;
 use App\Services\Academic\HolidayService;
 use App\Services\Academic\LegacyMigrationSettingsService;
@@ -18,6 +20,7 @@ class SettingsController extends Controller
         HolidayService $holidays,
         AttendanceSettingsService $attendance,
         LegacyMigrationSettingsService $importSettings,
+        AssessmentSettingService $assessmentSettings,
     ): View {
         Gate::authorize('admin');
 
@@ -30,6 +33,8 @@ class SettingsController extends Controller
             'lastFetchedAt' => $holidays->lastFetchedAt(),
             'autoAlpha' => $attendance->settings()['auto_alpha'],
             'importSettings' => $importSettings->settings(),
+            'assessmentSettings' => $assessmentSettings->settings(),
+            'assessmentCategories' => AssessmentCategory::cases(),
         ]);
     }
 

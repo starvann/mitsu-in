@@ -11,7 +11,9 @@ use App\Models\Violation;
 use App\Services\Academic\BackupService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -23,13 +25,7 @@ class BackupController extends Controller
 
         return view('academic.settings.backup', [
             'stats' => session('backup_stats'),
-            'counts' => [
-                'students' => Student::withTrashed()->count(),
-                'classes' => SchoolClass::count(),
-                'exam_scores' => ExamScore::count(),
-                'violations' => Violation::count(),
-                'running_sessions' => RunningSession::count(),
-            ],
+            'counts' => $this->counts(),
         ]);
     }
 
@@ -59,7 +55,7 @@ class BackupController extends Controller
         );
     }
 
-    public function import(Request $request, BackupService $backup): RedirectResponse
+    public function preview(Request $request, BackupService $backup)
     {
         Gate::authorize('admin');
 
@@ -69,14 +65,66 @@ class BackupController extends Controller
 
         try {
             $payload = $backup->readFile($request->file('file')->getRealPath());
-            $stats = $backup->import($payload);
+            $preview = $backup->preview($payload);
+        } catch (RuntimeException $exception) {
+            return back()->withErrors(['file' => $exception->getMessage()]);
+        }
+
+        $token = Str::uuid()->toString();
+        Cache::put('backup_preview_'.$token, $payload, now()->addMinutes(30));
+
+        return view('academic.settings.backup', [
+            'stats' => session('backup_stats'),
+            'counts' => $this->counts(),
+            'backupPreview' => $preview,
+            'backupToken' => $token,
+        ]);
+    }
+
+    public function import(Request $request, BackupService $backup): RedirectResponse
+    {
+        Gate::authorize('admin');
+
+        $request->validate([
+            'file' => ['nullable', 'required_without:token', 'file', 'max:51200'],
+            'token' => ['nullable', 'required_without:file', 'string'],
+            'overwrite_conflicts' => ['nullable', 'boolean'],
+        ]);
+
+        try {
+            if ($request->filled('token')) {
+                $payload = Cache::pull('backup_preview_'.$request->input('token'));
+                if (! is_array($payload)) {
+                    throw new RuntimeException('Sesi pratinjau sudah kedaluwarsa. Unggah ulang berkas backup.');
+                }
+            } else {
+                $payload = $backup->readFile($request->file('file')->getRealPath());
+            }
+
+            $stats = $backup->import($payload, [
+                'overwrite_conflicts' => $request->boolean('overwrite_conflicts'),
+            ]);
         } catch (RuntimeException $exception) {
             return back()->withErrors(['file' => $exception->getMessage()]);
         }
 
         return redirect()->route('academic.settings.backup')->with([
-            'success' => "Restore selesai: {$stats['dibuat']} dibuat, {$stats['diperbarui']} diperbarui, {$stats['dilewati']} dilewati.",
+            'success' => "Restore selesai: {$stats['dibuat']} dibuat, {$stats['diperbarui']} diperbarui, {$stats['dilewati']} dilewati, {$stats['gagal']} gagal.",
             'backup_stats' => $stats,
         ]);
+    }
+
+    /**
+     * @return array<string, int>
+     */
+    private function counts(): array
+    {
+        return [
+            'students' => Student::withTrashed()->count(),
+            'classes' => SchoolClass::count(),
+            'exam_scores' => ExamScore::count(),
+            'violations' => Violation::count(),
+            'running_sessions' => RunningSession::count(),
+        ];
     }
 }

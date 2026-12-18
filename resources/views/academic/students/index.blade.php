@@ -5,9 +5,10 @@
             <p>Data identitas siswa, kelas, dan tautan akun.</p>
         </div>
         <div class="actions">
+            <a class="btn btn-secondary" href="{{ route('academic.students.export', ['format' => 'xlsx']) }}">Ekspor XLSX</a>
+            <a class="btn btn-secondary" href="{{ route('academic.students.export') }}">Ekspor CSV</a>
             @can('admin')
                 <a class="btn btn-secondary" href="{{ route('academic.students.import.form') }}">Impor</a>
-                <a class="btn btn-secondary" href="{{ route('academic.students.export') }}">Ekspor CSV</a>
                 <a class="btn" href="{{ route('academic.students.create') }}">Tambah Siswa</a>
             @endcan
         </div>
@@ -218,9 +219,13 @@
                                 @endif
                             </td>
                             <td class="center-col nowrap">
-                                <span class="badge {{ $docCount === 6 ? 'badge-ok' : ($docCount === 0 ? 'badge-muted' : 'badge-warn') }} nis">
-                                    {{ $docCount }}/6
-                                </span>
+                                @can('admin')
+                                    <span class="badge {{ $docCount === 6 ? 'badge-ok' : ($docCount === 0 ? 'badge-muted' : 'badge-warn') }} nis">
+                                        {{ $docCount }}/6
+                                    </span>
+                                @else
+                                    <span class="muted">Terlindungi</span>
+                                @endcan
                             </td>
                             <td class="actions-col nowrap">
                                 @include('academic.students.partials.row-actions', ['student' => $student])
@@ -285,15 +290,15 @@
                                     ]))">{{ $student->nama }}</button>
                                 @endif
                             </td>
-                            <td>@include('academic.students.partials.doc-link', ['url' => $student->dok_pas_foto])</td>
+                            <td>@include('academic.students.partials.doc-link', ['student' => $student, 'field' => 'dok_pas_foto'])</td>
                             <td class="nis nowrap">{{ $student->nis }}</td>
                             <td class="nowrap">{{ $student->jenis_kelamin?->label() ?? '—' }}</td>
                             <td class="nis nowrap">{{ $student->no_hp ?: '—' }}</td>
-                            <td>@include('academic.students.partials.doc-link', ['url' => $student->dok_ktp])</td>
-                            <td>@include('academic.students.partials.doc-link', ['url' => $student->dok_akta])</td>
-                            <td>@include('academic.students.partials.doc-link', ['url' => $student->dok_ijazah])</td>
-                            <td>@include('academic.students.partials.doc-link', ['url' => $student->dok_surat_izin_ortu])</td>
-                            <td>@include('academic.students.partials.doc-link', ['url' => $student->dok_mcu1])</td>
+                            <td>@include('academic.students.partials.doc-link', ['student' => $student, 'field' => 'dok_ktp'])</td>
+                            <td>@include('academic.students.partials.doc-link', ['student' => $student, 'field' => 'dok_akta'])</td>
+                            <td>@include('academic.students.partials.doc-link', ['student' => $student, 'field' => 'dok_ijazah'])</td>
+                            <td>@include('academic.students.partials.doc-link', ['student' => $student, 'field' => 'dok_surat_izin_ortu'])</td>
+                            <td>@include('academic.students.partials.doc-link', ['student' => $student, 'field' => 'dok_mcu1'])</td>
                             <td class="nowrap">{{ $student->ttl ?: '—' }}</td>
                             <td class="student-address">{{ $student->alamat ?: '—' }}</td>
                             <td class="nowrap">{{ $student->tanggal_masuk?->format('d/m/Y') ?? '—' }}</td>

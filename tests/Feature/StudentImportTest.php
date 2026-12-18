@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\SchoolClass;
 use App\Models\Student;
 use App\Models\User;
 use App\Services\Academic\StudentImportService;
@@ -12,6 +13,11 @@ use Tests\TestCase;
 class StudentImportTest extends TestCase
 {
     use RefreshDatabase;
+
+    private function admin(): User
+    {
+        return User::factory()->create(['role' => 'admn', 'status' => 'accepted']);
+    }
 
     private function backupPayload(string $nis = 'IMP-2026-001', string $nama = 'Siswa Impor'): array
     {
@@ -50,7 +56,7 @@ class StudentImportTest extends TestCase
         return $path;
     }
 
-    public function test_backup_import_creates_student_class_and_job_data(): void
+    public function test_backup_import_creates_student_official_class_and_job_data(): void
     {
         $path = $this->tempFile('json', json_encode($this->backupPayload()));
 
@@ -63,14 +69,21 @@ class StudentImportTest extends TestCase
         $stats = $service->apply($result['rows'], 'add');
 
         $this->assertSame(1, $stats['dibuat']);
+        $class = SchoolClass::query()->where('nama', 'Agustus 2026')->first();
+        $this->assertNotNull($class);
         $this->assertDatabaseHas('students', [
             'nis' => 'IMP-2026-001',
             'nama' => 'Siswa Impor',
-            'kelompok_impor' => 'Agustus 2026',
+            'kelas_id' => $class->id,
             'status' => 'Aktif',
             'dok_ktp' => 'https://example.org/ktp.pdf',
         ]);
-        $this->assertDatabaseHas('classes', ['nama' => 'Agustus 2026']);
+        $this->assertDatabaseCount('exam_types', 2);
+        $this->assertDatabaseHas('exam_types', [
+            'kelas_id' => $class->id,
+            'kategori' => 'ujikom',
+            'slot' => 1,
+        ]);
         $this->assertDatabaseHas('job_achievements', ['jenis_pekerjaan' => 'Perikanan']);
 
         @unlink($path);
@@ -116,11 +129,14 @@ class StudentImportTest extends TestCase
             'nama' => 'Nama Baru',
             'alamat' => 'Alamat Lama',
         ]);
+        $september = SchoolClass::query()->where('nama', 'September 2026')->first();
+        $this->assertNotNull($september);
         $this->assertDatabaseHas('students', [
             'nis' => 'CSV-2',
             'status' => 'Lolos Job',
-            'kelompok_impor' => 'September 2026',
+            'kelas_id' => $september->id,
         ]);
+        $this->assertDatabaseHas('classes', ['nama' => 'Agustus 2026']);
 
         @unlink($path);
     }
@@ -149,7 +165,7 @@ class StudentImportTest extends TestCase
 
     public function test_admin_can_preview_backup_upload(): void
     {
-        $admin = User::factory()->create(['role' => 'admn', 'status' => 'accepted']);
+        $admin = $this->admin();
         $file = UploadedFile::fake()->createWithContent(
             'backup.json',
             json_encode($this->backupPayload())
@@ -160,5 +176,90 @@ class StudentImportTest extends TestCase
             ->assertOk()
             ->assertSee('Siswa Impor')
             ->assertSee('Siswa baru');
+    }
+
+    public function test_import_confirmation_creates_official_classes_and_is_idempotent(): void
+    {
+        $admin = $this->admin();
+        $csv = "Nama Lengkap,NIS,Jenis Kelamin,Tanggal Masuk LPK,Status\n"
+            ."Siswa Juni,TC16-1,Laki-laki,2026-06-10,Masih di Indonesia\n"
+            ."Siswa Agustus,TC16-2,Perempuan,2026-08-10,Masih di Indonesia\n";
+        $path = $this->tempFile('csv', $csv);
+
+        $preview = $this->actingAs($admin)
+            ->post('/academic/students/import/preview', [
+                'file' => UploadedFile::fake()->createWithContent('siswa.csv', $csv),
+            ])
+            ->assertOk()
+            ->assertSee('Juni 2026')
+            ->assertSee('Agustus 2026');
+
+        $token = $preview->viewData('token');
+
+        $this->actingAs($admin)
+            ->post('/academic/students/import', [
+                'token' => $token,
+                'mode' => 'add',
+            ])
+            ->assertRedirect('/academic/students');
+
+        $this->assertDatabaseHas('classes', ['nama' => 'Juni 2026']);
+        $this->assertDatabaseHas('classes', ['nama' => 'Agustus 2026']);
+        $this->assertDatabaseCount('classes', 2);
+        $this->assertDatabaseCount('exam_types', 4);
+        $this->assertDatabaseHas('students', ['nis' => 'TC16-1']);
+        $this->assertDatabaseHas('students', ['nis' => 'TC16-2']);
+        $this->assertSame(
+            SchoolClass::where('nama', 'Juni 2026')->value('id'),
+            Student::where('nis', 'TC16-1')->value('kelas_id')
+        );
+
+        // Impor ulang berkas yang sama dengan mode update tidak menggandakan kelas/siswa.
+        $previewAgain = $this->actingAs($admin)
+            ->post('/academic/students/import/preview', [
+                'file' => UploadedFile::fake()->createWithContent('siswa.csv', $csv),
+            ])
+            ->assertOk();
+
+        $this->actingAs($admin)
+            ->post('/academic/students/import', [
+                'token' => $previewAgain->viewData('token'),
+                'mode' => 'update',
+            ])
+            ->assertRedirect('/academic/students');
+
+        $this->assertDatabaseCount('classes', 2);
+        $this->assertDatabaseCount('students', 2);
+        $this->assertDatabaseCount('exam_types', 4);
+
+        @unlink($path);
+    }
+
+    public function test_import_confirmation_can_override_class_names(): void
+    {
+        $admin = $this->admin();
+        $existing = SchoolClass::factory()->create(['nama' => 'Kelas Pilihan']);
+        $csv = "Nama Lengkap,NIS,Jenis Kelamin,Tanggal Masuk LPK,Status\n"
+            ."Siswa Override,TC16-3,Laki-laki,2026-06-10,Masih di Indonesia\n";
+
+        $preview = $this->actingAs($admin)
+            ->post('/academic/students/import/preview', [
+                'file' => UploadedFile::fake()->createWithContent('siswa.csv', $csv),
+            ])
+            ->assertOk();
+
+        $this->actingAs($admin)
+            ->post('/academic/students/import', [
+                'token' => $preview->viewData('token'),
+                'mode' => 'add',
+                'class_existing' => [base64_encode('Juni 2026') => $existing->id],
+            ])
+            ->assertRedirect('/academic/students');
+
+        $this->assertDatabaseHas('students', [
+            'nis' => 'TC16-3',
+            'kelas_id' => $existing->id,
+        ]);
+        $this->assertDatabaseMissing('classes', ['nama' => 'Juni 2026']);
     }
 }

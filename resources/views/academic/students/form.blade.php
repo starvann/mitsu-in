@@ -16,7 +16,7 @@
     </div>
 
     <section class="panel">
-        <form method="POST" action="{{ $action }}">
+        <form method="POST" action="{{ $action }}" enctype="multipart/form-data">
             @csrf
             @if($editing)
                 @method('PUT')
@@ -97,32 +97,21 @@
             </div>
 
             <details class="row-editor">
-                <summary>Tautan dokumen (opsional)</summary>
+                <summary>Dokumen siswa (privat, hanya Admin)</summary>
+                <p class="helper-text">Unggah JPG, PNG, WEBP, atau PDF maksimal 5 MB. Berkas disimpan di disk privat dan diakses lewat tautan bertanda tangan.</p>
                 <div class="form-grid">
-                    <div class="field">
-                        <label for="dok_pas_foto">Pas foto</label>
-                        <input id="dok_pas_foto" name="dok_pas_foto" type="url" value="{{ old('dok_pas_foto', $student->dok_pas_foto) }}">
-                    </div>
-                    <div class="field">
-                        <label for="dok_ktp">KTP</label>
-                        <input id="dok_ktp" name="dok_ktp" type="url" value="{{ old('dok_ktp', $student->dok_ktp) }}">
-                    </div>
-                    <div class="field">
-                        <label for="dok_akta">Akta</label>
-                        <input id="dok_akta" name="dok_akta" type="url" value="{{ old('dok_akta', $student->dok_akta) }}">
-                    </div>
-                    <div class="field">
-                        <label for="dok_ijazah">Ijazah</label>
-                        <input id="dok_ijazah" name="dok_ijazah" type="url" value="{{ old('dok_ijazah', $student->dok_ijazah) }}">
-                    </div>
-                    <div class="field">
-                        <label for="dok_surat_izin_ortu">Surat izin orang tua</label>
-                        <input id="dok_surat_izin_ortu" name="dok_surat_izin_ortu" type="url" value="{{ old('dok_surat_izin_ortu', $student->dok_surat_izin_ortu) }}">
-                    </div>
-                    <div class="field">
-                        <label for="dok_mcu1">MCU 1</label>
-                        <input id="dok_mcu1" name="dok_mcu1" type="url" value="{{ old('dok_mcu1', $student->dok_mcu1) }}">
-                    </div>
+                    @foreach($documentLabels as $field => $label)
+                        <div class="field">
+                            <label for="{{ $field }}">{{ $label }}</label>
+                            <input id="{{ $field }}" name="{{ $field }}" type="file" accept=".jpg,.jpeg,.png,.webp,.pdf">
+                            <input type="hidden" name="{{ $field }}_existing" value="">
+                            @if(! empty($documentUrls[$field]))
+                                <p class="helper-text">Berkas saat ini: <a href="{{ $documentUrls[$field] }}" target="_blank" rel="noopener">Lihat</a>. Mengunggah baru akan mengganti berkas lama.</p>
+                            @elseif($editing && ! empty($student->{$field}))
+                                <p class="helper-text">Berkas lama tersimpan.</p>
+                            @endif
+                        </div>
+                    @endforeach
                 </div>
             </details>
 

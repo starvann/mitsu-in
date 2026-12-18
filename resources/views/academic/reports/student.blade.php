@@ -40,6 +40,68 @@
             </div>
         @endif
 
+        <section class="report-section">
+            <h2>Nilai</h2>
+            <div class="report-columns">
+                <div>
+                    <h3>Ujikom</h3>
+                    @if(empty($data['ujikom']))
+                        <p class="report-empty">—</p>
+                    @else
+                        <table class="report-table">
+                            <thead>
+                                <tr><th>Ujian</th><th>Percobaan</th><th class="num-col">Rata-rata</th></tr>
+                            </thead>
+                            <tbody>
+                                @foreach($data['ujikom'] as $item)
+                                    <tr>
+                                        <td>{{ $item['label'] }}{{ $item['bab'] ? ' ('.$item['bab'].')' : '' }}</td>
+                                        <td>
+                                            @forelse($item['attempts'] as $attempt => $value)
+                                                <span>{{ ['Awal', 'Remedial 1', 'Remedial 2'][$attempt] ?? 'Percobaan '.$attempt }}: {{ number_format($value, 2, ',', '.') }}</span>@if(! $loop->last)<br>@endif
+                                            @empty
+                                                —
+                                            @endforelse
+                                        </td>
+                                        <td class="num-col">{{ $item['value'] !== null ? number_format($item['value'], 2, ',', '.') : '—' }}</td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    @endif
+
+                    <h3>Shiken</h3>
+                    @if(empty($data['shiken']))
+                        <p class="report-empty">—</p>
+                    @else
+                        <table class="report-table">
+                            <thead>
+                                <tr><th>Ujian</th><th class="num-col">Nilai</th></tr>
+                            </thead>
+                            <tbody>
+                                @foreach($data['shiken'] as $item)
+                                    <tr>
+                                        <td>{{ $item['label'] }}{{ $item['bab'] ? ' ('.$item['bab'].')' : '' }}</td>
+                                        <td class="num-col">{{ $item['value'] !== null ? number_format($item['value'], 2, ',', '.') : '—' }}</td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    @endif
+                </div>
+                <div>
+                    <h3>Kotoba &amp; Kanji</h3>
+                    <table class="report-table">
+                        <tbody>
+                            <tr><th>Rata-rata Kotoba</th><td class="num-col">{{ $data['kotoba']['value'] !== null ? number_format($data['kotoba']['value'], 2, ',', '.') : '—' }}</td></tr>
+                            <tr><th>Rata-rata Kanji</th><td class="num-col">{{ $data['kanji']['value'] !== null ? number_format($data['kanji']['value'], 2, ',', '.') : '—' }}</td></tr>
+                        </tbody>
+                    </table>
+                    <p class="helper-text">Nilai ditampilkan sebagai nilai mentah tanpa label lulus/gagal.</p>
+                </div>
+            </div>
+        </section>
+
         <div class="report-columns">
             <section class="report-section">
                 <h2>Rekap Kehadiran</h2>

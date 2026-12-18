@@ -9,7 +9,7 @@
             <p>Satu baris per siswa. Ekspor CSV memakai data yang sama dengan tabel ini.</p>
         </div>
         <div class="actions">
-            <a class="btn" href="{{ route('academic.reports.class.export', ['kelas_id' => $kelasId, 'bulan' => $month->format('Y-m'), 'period_id' => $period?->id]) }}">Ekspor CSV</a>
+            <a class="btn" href="{{ route('academic.reports.class.export', ['kelas_id' => $kelasId, 'bulan' => $month->format('Y-m')]) }}">Ekspor CSV</a>
         </div>
     </div>
 
@@ -26,14 +26,6 @@
         <div class="field">
             <label for="bulan">Bulan kehadiran</label>
             <input id="bulan" type="month" name="bulan" value="{{ $month->format('Y-m') }}">
-        </div>
-        <div class="field">
-            <label for="period_id">Periode nilai</label>
-            <select id="period_id" name="period_id" data-searchable>
-                @foreach($periods as $option)
-                    <option value="{{ $option->id }}" @selected($period?->id === $option->id)>{{ $option->label }}</option>
-                @endforeach
-            </select>
         </div>
         <div class="actions">
             <button class="btn btn-secondary" type="submit">Terapkan</button>

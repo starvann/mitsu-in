@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\AssessmentPeriod;
 use App\Models\ChapterScore;
 use App\Models\ExamScore;
 use App\Models\ExamType;
@@ -14,6 +13,7 @@ use App\Models\Student;
 use App\Models\StudentAttendance;
 use App\Models\User;
 use App\Models\Violation;
+use App\Services\Academic\AssessmentConfigService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -33,41 +33,39 @@ class ReportTest extends TestCase
             'kelas_id' => $class->id,
             'nama' => 'Siswa Rapor',
         ]);
-        $period = AssessmentPeriod::factory()->create(['label' => 'Periode Rapor']);
-        $ujikom = ExamType::factory()->create(['label' => 'Ujikom Rapor']);
-        $shiken = ExamType::factory()->shiken($class)->create(['label' => 'Shiken Rapor']);
+        $ujikom = ExamType::query()
+            ->where('kelas_id', $class->id)
+            ->where('kategori', 'ujikom')
+            ->where('slot', 1)
+            ->firstOrFail();
+        $shiken = app(AssessmentConfigService::class)->createShiken($class, 10, 1, 'Shiken Rapor');
 
         ExamScore::create([
             'student_id' => $student->id,
             'exam_type_id' => $ujikom->id,
-            'period_id' => $period->id,
             'percobaan' => 0,
             'nilai' => 80,
         ]);
         ExamScore::create([
             'student_id' => $student->id,
             'exam_type_id' => $ujikom->id,
-            'period_id' => $period->id,
             'percobaan' => 1,
             'nilai' => 90,
         ]);
         ExamScore::create([
             'student_id' => $student->id,
             'exam_type_id' => $shiken->id,
-            'period_id' => $period->id,
             'percobaan' => 0,
             'nilai' => 75,
         ]);
         ChapterScore::create([
             'student_id' => $student->id,
-            'period_id' => $period->id,
             'kategori' => 'kanji',
             'bab' => 1,
             'nilai' => 80,
         ]);
         ChapterScore::create([
             'student_id' => $student->id,
-            'period_id' => $period->id,
             'kategori' => 'kanji',
             'bab' => 2,
             'nilai' => 90,
@@ -122,7 +120,8 @@ class ReportTest extends TestCase
             ->assertViewHas('data', function (array $data) {
                 return $data['ujikom'][0]['value'] === 85.0
                     && $data['shiken'][0]['value'] === 75.0
-                    && $data['shiken'][0]['lolos'] === true
+                    && ! array_key_exists('lolos', $data['shiken'][0])
+                    && ! array_key_exists('badge', $data['shiken'][0])
                     && $data['kanji']['value'] === 85.0
                     && $data['attendance']['hadir'] === 1
                     && $data['attendance']['alpha'] === 1
@@ -133,7 +132,9 @@ class ReportTest extends TestCase
             })
             ->assertDontSee('Nilai Ujikom')
             ->assertDontSee('Nilai Shiken')
-            ->assertDontSee('Nilai Kanji');
+            ->assertDontSee('Nilai Kanji')
+            ->assertDontSee('Lulus')
+            ->assertDontSee('Tidak Lulus');
     }
 
     public function test_student_can_only_open_their_own_report(): void
@@ -180,7 +181,9 @@ class ReportTest extends TestCase
         $this->actingAs($admin)
             ->get('/academic/reports/class?kelas_id='.$class->id)
             ->assertOk()
-            ->assertSee($student->nis);
+            ->assertSee($student->nis)
+            ->assertDontSee('Lulus')
+            ->assertDontSee('Tidak Lulus');
 
         $response = $this->actingAs($admin)
             ->get('/academic/reports/class/export?kelas_id='.$class->id);

@@ -3,7 +3,6 @@
 namespace App\Services\Academic;
 
 use App\Enums\AssessmentCategory;
-use App\Models\AssessmentPeriod;
 use App\Models\ChapterScore;
 use App\Models\ExamScore;
 use App\Models\ExamType;
@@ -22,66 +21,75 @@ class ReportService
         private JftService $jft,
     ) {}
 
-    public function latestPeriod(): ?AssessmentPeriod
-    {
-        return AssessmentPeriod::orderByDesc('urutan')->orderByDesc('created_at')->orderByDesc('id')->first();
-    }
-
     /**
      * @return array<string, mixed>
      */
-    public function build(Student $student, CarbonInterface $month, ?AssessmentPeriod $period = null): array
+    public function build(Student $student, CarbonInterface $month): array
     {
         $student->loadMissing(['schoolClass', 'jft', 'job']);
 
-        $period ??= $this->latestPeriod();
-
         $ujikom = [];
         $shiken = [];
-        $kanji = null;
-        $kotoba = null;
 
-        if ($period) {
+        if ($student->kelas_id) {
             $ujikomTypes = ExamType::query()
+                ->where('kelas_id', $student->kelas_id)
                 ->where('kategori', AssessmentCategory::UJIKOM->value)
                 ->where('aktif', true)
+                ->orderBy('slot')
                 ->orderBy('urutan')
-                ->orderBy('label')
                 ->get();
 
+            $scores = ExamScore::query()
+                ->where('student_id', $student->id)
+                ->whereIn('exam_type_id', $ujikomTypes->pluck('id'))
+                ->get()
+                ->groupBy('exam_type_id');
+
             foreach ($ujikomTypes as $type) {
-                $average = $this->grade->examAverage($student, $type, $period);
+                $attempts = [];
+                foreach ($scores->get($type->id, collect()) as $score) {
+                    if ($score->nilai !== null) {
+                        $attempts[(int) $score->percobaan] = (float) $score->nilai;
+                    }
+                }
+                ksort($attempts);
+
                 $ujikom[] = [
-                    'label' => $type->label,
-                    'value' => $average,
-                    'letter' => $this->grade->letterGrade($average),
-                    'kompeten' => $this->grade->ujikomKompeten($average),
+                    'label' => $type->displayLabel(),
+                    'bab' => $type->rangeLabel(),
+                    'attempts' => $attempts,
+                    'value' => $this->grade->average(array_values($attempts)),
                 ];
             }
 
-            if ($student->kelas_id) {
-                $shikenTypes = ExamType::query()
-                    ->where('kategori', AssessmentCategory::SHIKEN->value)
-                    ->where('kelas_id', $student->kelas_id)
-                    ->where('aktif', true)
-                    ->orderBy('urutan')
-                    ->orderBy('label')
-                    ->get();
+            $shikenTypes = ExamType::query()
+                ->where('kelas_id', $student->kelas_id)
+                ->where('kategori', AssessmentCategory::SHIKEN->value)
+                ->where('aktif', true)
+                ->orderBy('urutan')
+                ->orderBy('id')
+                ->get();
 
-                foreach ($shikenTypes as $type) {
-                    $score = $this->grade->shikenScore($student, $type, $period);
-                    $shiken[] = [
-                        'label' => $type->label,
-                        'bab' => $type->bab_awal !== null ? 'Bab '.$type->bab_awal.'–'.$type->bab_akhir : null,
-                        'value' => $score,
-                        'lolos' => $this->grade->shikenLolos($score),
-                    ];
-                }
+            $shikenScores = ExamScore::query()
+                ->where('student_id', $student->id)
+                ->whereIn('exam_type_id', $shikenTypes->pluck('id'))
+                ->where('percobaan', 0)
+                ->get()
+                ->keyBy('exam_type_id');
+
+            foreach ($shikenTypes as $type) {
+                $score = $shikenScores->get($type->id);
+                $shiken[] = [
+                    'label' => $type->label,
+                    'bab' => $type->rangeLabel(),
+                    'value' => $score?->nilai !== null ? (float) $score->nilai : null,
+                ];
             }
-
-            $kanji = $this->grade->chapterAverage($student, AssessmentCategory::KANJI, $period);
-            $kotoba = $this->grade->chapterAverage($student, AssessmentCategory::KOTOBA, $period);
         }
+
+        $kanji = $this->grade->chapterAverage($student, AssessmentCategory::KANJI);
+        $kotoba = $this->grade->chapterAverage($student, AssessmentCategory::KOTOBA);
 
         $running = RunningSession::query()
             ->where('student_id', $student->id)
@@ -94,12 +102,11 @@ class ReportService
 
         return [
             'student' => $student,
-            'period' => $period,
             'month' => Carbon::parse($month)->startOfMonth(),
             'ujikom' => $ujikom,
             'shiken' => $shiken,
-            'kanji' => ['value' => $kanji, 'letter' => $this->grade->letterGrade($kanji)],
-            'kotoba' => ['value' => $kotoba, 'letter' => $this->grade->letterGrade($kotoba)],
+            'kanji' => ['value' => $kanji],
+            'kotoba' => ['value' => $kotoba],
             'attendance' => $this->attendance->resolve($student, $month),
             'discipline' => [
                 'points' => $points,
@@ -121,43 +128,42 @@ class ReportService
      * @param  Collection<int, Student>  $students
      * @return array<int, array<string, mixed>>
      */
-    public function classRows(Collection $students, CarbonInterface $month, ?AssessmentPeriod $period = null): array
+    public function classRows(Collection $students, CarbonInterface $month): array
     {
-        $period ??= $this->latestPeriod();
         $attendance = $this->attendance->resolveMany($students, $month);
         $rows = [];
 
+        $studentIds = $students->pluck('id');
+        $classIds = $students->pluck('kelas_id')->filter()->unique()->values();
+
         $ujikomTypes = ExamType::query()
+            ->whereIn('kelas_id', $classIds)
             ->where('kategori', AssessmentCategory::UJIKOM->value)
             ->where('aktif', true)
+            ->orderBy('slot')
             ->orderBy('urutan')
-            ->get();
+            ->get()
+            ->groupBy('kelas_id');
 
-        $shikenByClass = $period
-            ? ExamType::query()
-                ->where('kategori', AssessmentCategory::SHIKEN->value)
-                ->where('aktif', true)
-                ->orderBy('urutan')
-                ->get()
-                ->groupBy('kelas_id')
-            : collect();
+        $shikenByClass = ExamType::query()
+            ->whereIn('kelas_id', $classIds)
+            ->where('kategori', AssessmentCategory::SHIKEN->value)
+            ->where('aktif', true)
+            ->orderBy('urutan')
+            ->orderBy('id')
+            ->get()
+            ->groupBy('kelas_id');
 
-        $examScores = $period
-            ? ExamScore::query()
-                ->whereIn('student_id', $students->pluck('id'))
-                ->where('period_id', $period->id)
-                ->get(['student_id', 'exam_type_id', 'percobaan', 'nilai'])
-                ->groupBy('student_id')
-            : collect();
+        $examScores = ExamScore::query()
+            ->whereIn('student_id', $studentIds)
+            ->get(['student_id', 'exam_type_id', 'percobaan', 'nilai'])
+            ->groupBy('student_id');
 
-        $chapterScores = $period
-            ? ChapterScore::query()
-                ->whereIn('student_id', $students->pluck('id'))
-                ->where('period_id', $period->id)
-                ->whereNotNull('nilai')
-                ->get(['student_id', 'kategori', 'nilai'])
-                ->groupBy('student_id')
-            : collect();
+        $chapterScores = ChapterScore::query()
+            ->whereIn('student_id', $studentIds)
+            ->whereNotNull('nilai')
+            ->get(['student_id', 'kategori', 'nilai'])
+            ->groupBy('student_id');
 
         foreach ($students as $student) {
             $scores = $examScores->get($student->id, collect());
@@ -165,23 +171,21 @@ class ReportService
             $ujikom = [];
             $shiken = [];
 
-            if ($period) {
-                foreach ($ujikomTypes as $type) {
-                    $values = $scores
-                        ->where('exam_type_id', $type->id)
-                        ->whereNotNull('nilai')
-                        ->pluck('nilai')
-                        ->all();
-                    $ujikom[] = $this->grade->average($values);
-                }
+            foreach ($ujikomTypes->get($student->kelas_id, collect()) as $type) {
+                $values = $scores
+                    ->where('exam_type_id', $type->id)
+                    ->whereNotNull('nilai')
+                    ->pluck('nilai')
+                    ->all();
+                $ujikom[] = $this->grade->average($values);
+            }
 
-                foreach ($shikenByClass->get($student->kelas_id, collect()) as $type) {
-                    $score = $scores
-                        ->where('exam_type_id', $type->id)
-                        ->where('percobaan', 0)
-                        ->first();
-                    $shiken[] = $score?->nilai !== null ? (float) $score->nilai : null;
-                }
+            foreach ($shikenByClass->get($student->kelas_id, collect()) as $type) {
+                $score = $scores
+                    ->where('exam_type_id', $type->id)
+                    ->where('percobaan', 0)
+                    ->first();
+                $shiken[] = $score?->nilai !== null ? (float) $score->nilai : null;
             }
 
             $points = $this->discipline->totalPoints($student);
@@ -193,8 +197,8 @@ class ReportService
                 'status' => $student->status?->label(),
                 'ujikom' => $this->grade->average($ujikom),
                 'shiken' => $this->grade->average($shiken),
-                'kanji' => $period ? $this->grade->average($chapters->where('kategori', AssessmentCategory::KANJI->value)->pluck('nilai')->all()) : null,
-                'kotoba' => $period ? $this->grade->average($chapters->where('kategori', AssessmentCategory::KOTOBA->value)->pluck('nilai')->all()) : null,
+                'kanji' => $this->grade->average($chapters->where('kategori', AssessmentCategory::KANJI->value)->pluck('nilai')->all()),
+                'kotoba' => $this->grade->average($chapters->where('kategori', AssessmentCategory::KOTOBA->value)->pluck('nilai')->all()),
                 'kehadiran' => $attendance[$student->id]['persen'] ?? null,
                 'poin' => $points,
                 'disiplin' => $this->discipline->level($points)['label'],

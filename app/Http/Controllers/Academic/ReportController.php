@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Academic;
 
 use App\Http\Controllers\Controller;
-use App\Models\AssessmentPeriod;
 use App\Models\SchoolClass;
 use App\Models\Student;
 use App\Services\Academic\ReportService;
@@ -20,11 +19,9 @@ class ReportController extends Controller
         $this->authorizeStudent($student);
 
         $month = $this->monthFrom($request->input('bulan'));
-        $period = $this->periodFrom($request->input('period_id'));
 
         return view('academic.reports.student', [
-            'data' => $report->build($student, $month, $period),
-            'periods' => AssessmentPeriod::orderByDesc('urutan')->orderByDesc('created_at')->orderByDesc('id')->get(),
+            'data' => $report->build($student, $month),
             'month' => $month,
         ]);
     }
@@ -45,7 +42,6 @@ class ReportController extends Controller
         $classes = SchoolClass::withCount('students')->orderBy('nama')->get();
         $class = $this->resolveClass($request, $classes);
         $month = $this->monthFrom($request->input('bulan'));
-        $period = $this->periodFrom($request->input('period_id'));
 
         $students = $this->classStudents($class);
 
@@ -54,9 +50,7 @@ class ReportController extends Controller
             'class' => $class,
             'kelasId' => $class ? (string) $class->id : 'all',
             'students' => $students,
-            'rows' => $report->classRows($students, $month, $period),
-            'periods' => AssessmentPeriod::orderByDesc('urutan')->orderByDesc('created_at')->orderByDesc('id')->get(),
-            'period' => $period,
+            'rows' => $report->classRows($students, $month),
             'month' => $month,
         ]);
     }
@@ -68,11 +62,10 @@ class ReportController extends Controller
         $classes = SchoolClass::query()->orderBy('nama')->get();
         $class = $this->resolveClass($request, $classes);
         $month = $this->monthFrom($request->input('bulan'));
-        $period = $this->periodFrom($request->input('period_id'));
 
         $students = $this->classStudents($class);
 
-        $rows = $report->classRows($students, $month, $period);
+        $rows = $report->classRows($students, $month);
         $filename = 'rekap-kelas-'.($class?->nama ?? 'semua').'-'.$month->format('Y-m').'.csv';
         $filename = preg_replace('/[^A-Za-z0-9._-]+/', '-', $filename);
 
@@ -126,15 +119,6 @@ class ReportController extends Controller
         }
 
         return now()->startOfMonth();
-    }
-
-    private function periodFrom(?string $value): ?AssessmentPeriod
-    {
-        if ($value) {
-            return AssessmentPeriod::find((int) $value);
-        }
-
-        return AssessmentPeriod::orderByDesc('urutan')->orderByDesc('id')->first();
     }
 
     /**

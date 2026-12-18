@@ -23,11 +23,6 @@ class ChapterScore extends Model
         return $this->belongsTo(Student::class);
     }
 
-    public function period()
-    {
-        return $this->belongsTo(AssessmentPeriod::class, 'period_id');
-    }
-
     public function enteredBy()
     {
         return $this->belongsTo(User::class, 'diinput_oleh');

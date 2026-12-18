@@ -25,6 +25,70 @@
         </button>
     </div>
 
+    <div class="stat-grid">
+        <div class="stat-card">
+            <span class="stat-label">Kehadiran bulan ini</span>
+            <strong class="stat-value">{{ $attendancePercent !== null ? $attendancePercent.'%' : '—' }}</strong>
+        </div>
+        <div class="stat-card">
+            <span class="stat-label">Total poin pelanggaran</span>
+            <strong class="stat-value">{{ number_format($totalPoints, 0, ',', '.') }}</strong>
+        </div>
+        <div class="stat-card">
+            <span class="stat-label">Kelas resmi</span>
+            <strong class="stat-value">{{ number_format($totalClasses, 0, ',', '.') }}</strong>
+        </div>
+        <div class="stat-card">
+            <span class="stat-label">Akun tertaut</span>
+            <strong class="stat-value">{{ number_format($linkedAccounts, 0, ',', '.') }}</strong>
+        </div>
+    </div>
+
+    <section class="panel">
+        <div class="panel-head">
+            <h2>Ringkasan penilaian per kelas</h2>
+            <span class="muted">{{ $month->locale('id')->translatedFormat('F Y') }}</span>
+        </div>
+        @if(empty($assessmentSummaries))
+            <p class="ui-empty">Belum ada kelas resmi.</p>
+        @else
+            <div class="table-scroll">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Kelas</th>
+                            <th>Status</th>
+                            <th class="num-col">Siswa aktif</th>
+                            <th>Shiken terisi</th>
+                            <th>Ujikom terisi</th>
+                            <th>Kotoba</th>
+                            <th>Kanji</th>
+                            <th class="num-col">Rata-rata Kotoba</th>
+                            <th class="num-col">Rata-rata Kanji</th>
+                            <th>Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach($assessmentSummaries as $summary)
+                            <tr>
+                                <td><strong>{{ $summary['nama'] }}</strong></td>
+                                <td><span class="badge {{ $summary['status_value'] === 'selesai' ? 'badge-danger' : 'badge-ok' }}">{{ $summary['status'] }}</span></td>
+                                <td class="num-col">{{ $summary['active_students'] }}</td>
+                                <td>{{ $summary['shiken_filled'] }} / {{ $summary['shiken_total'] }}</td>
+                                <td>{{ $summary['ujikom_filled'] }} / {{ $summary['ujikom_total'] }}</td>
+                                <td>{{ $summary['kotoba_filled'] }} / {{ $summary['kotoba_total'] }}</td>
+                                <td>{{ $summary['kanji_filled'] }} / {{ $summary['kanji_total'] }}</td>
+                                <td class="num-col">{{ $summary['kotoba_avg'] !== null ? number_format($summary['kotoba_avg'], 2, ',', '.') : '—' }}</td>
+                                <td class="num-col">{{ $summary['kanji_avg'] !== null ? number_format($summary['kanji_avg'], 2, ',', '.') : '—' }}</td>
+                                <td><a class="btn btn-secondary btn-small" href="{{ route('academic.assessments.index', ['kelas_id' => $summary['id']]) }}">Buka</a></td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        @endif
+    </section>
+
     <div class="chart-grid">
         @php
             $maxRegistration = max(1, max(array_column($registrationTrend['months'], 'value') ?: [1]));

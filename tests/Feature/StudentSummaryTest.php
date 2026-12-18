@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\AssessmentPeriod;
 use App\Models\ChapterScore;
 use App\Models\ExamScore;
 use App\Models\ExamType;
@@ -37,19 +36,20 @@ class StudentSummaryTest extends TestCase
             'alamat' => 'Jl. Ringkas',
             'dok_ktp' => 'https://example.org/ktp.pdf',
         ]);
-        $period = AssessmentPeriod::factory()->create(['label' => 'Periode Ringkas']);
-        $ujikom = ExamType::factory()->create(['label' => 'Ujikom Ringkas']);
+        $ujikom = ExamType::query()
+            ->where('kelas_id', $class->id)
+            ->where('kategori', 'ujikom')
+            ->where('slot', 1)
+            ->firstOrFail();
 
         ExamScore::create([
             'student_id' => $student->id,
             'exam_type_id' => $ujikom->id,
-            'period_id' => $period->id,
             'percobaan' => 0,
             'nilai' => 85,
         ]);
         ChapterScore::create([
             'student_id' => $student->id,
-            'period_id' => $period->id,
             'kategori' => 'kanji',
             'bab' => 1,
             'nilai' => 80,
@@ -97,9 +97,11 @@ class StudentSummaryTest extends TestCase
             ->assertJsonPath('violations.0.jenis', 'Terlambat')
             ->assertJsonPath('can_edit', true);
 
-        $this->assertSame('Ujikom Ringkas', $response->json('scores.ujikom.0.label'));
+        $this->assertSame('Ujikom 1', $response->json('scores.ujikom.0.label'));
         $this->assertEquals(85, $response->json('scores.ujikom.0.value'));
         $this->assertEquals(80, $response->json('scores.kanji.value'));
+        $this->assertArrayNotHasKey('lolos', $response->json('scores.ujikom.0'));
+        $this->assertArrayNotHasKey('letter', $response->json('scores.kanji'));
     }
 
     public function test_sensei_can_fetch_summary_but_cannot_edit(): void

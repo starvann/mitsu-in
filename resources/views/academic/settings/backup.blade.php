@@ -39,8 +39,12 @@
                 <div class="stat-card"><span class="stat-label">Dibuat</span><strong class="stat-value">{{ $stats['dibuat'] }}</strong></div>
                 <div class="stat-card"><span class="stat-label">Diperbarui</span><strong class="stat-value">{{ $stats['diperbarui'] }}</strong></div>
                 <div class="stat-card"><span class="stat-label">Dilewati</span><strong class="stat-value">{{ $stats['dilewati'] }}</strong></div>
+                <div class="stat-card"><span class="stat-label">Gagal</span><strong class="stat-value">{{ $stats['gagal'] ?? 0 }}</strong></div>
             </div>
-            <p class="helper-text">Restore bersifat merge: data dicocokkan dengan NIS, nama kelas, label periode, dan kode ujian. Tidak ada data yang dihapus.</p>
+            <p class="helper-text">
+                Restore bersifat merge: data dicocokkan dengan NIS, nama kelas, dan kode ujian per kelas. Tidak ada data yang dihapus otomatis.
+                Versi sumber: {{ $stats['versi'] ?? 2 }}.
+            </p>
         </section>
     @endif
 
@@ -55,8 +59,8 @@
             </div>
             <dl class="detail-grid">
                 <div>
-                    <dt><strong>Backup Mitsu-in</strong></dt>
-                    <dd>Semua data akademik: siswa, kelas, periode, nilai, presensi, pelanggaran, lari, JFT, job, dan branding.</dd>
+                    <dt><strong>Backup Mitsu-in format 2</strong></dt>
+                    <dd>Semua data akademik: kelas beserta status, jenis ujian per kelas, nilai Shiken/Ujikom (tanpa periode) dan bab, presensi, pelanggaran, lari, JFT, job, serta branding.</dd>
                 </div>
                 <div>
                     <dt><strong>Kompatibel Sispensi</strong></dt>
@@ -68,22 +72,103 @@
 
         <section class="panel">
             <div class="panel-head">
-                <h2>Restore backup Mitsu-in</h2>
+                <h2>Pratinjau migrasi backup</h2>
+            </div>
+            <form method="POST" action="{{ route('academic.settings.backup.preview') }}" enctype="multipart/form-data">
+                @csrf
+                <div class="field field-wide">
+                    <label for="file">Berkas backup JSON</label>
+                    <input id="file" name="file" type="file" accept=".json,application/json" required>
+                    <p class="helper-text">Menerima format <code>mitsu-in-backup</code> versi 2 dan versi 1 (dimigrasi ke struktur per kelas).</p>
+                </div>
+                <div class="form-actions">
+                    <button class="btn" type="submit">Pratinjau</button>
+                </div>
+            </form>
+        </section>
+    </div>
+
+    @isset($backupPreview)
+        <section class="panel">
+            <div class="panel-head">
+                <h2>Hasil pratinjau (versi {{ $backupPreview['version'] }})</h2>
+                <span class="muted">
+                    Kelas {{ $backupPreview['totals']['classes'] }} · Jenis ujian {{ $backupPreview['totals']['exam_types'] }}
+                    · Nilai {{ $backupPreview['totals']['exam_scores'] }} · Bab {{ $backupPreview['totals']['chapter_scores'] }}
+                </span>
+            </div>
+
+            @if($backupPreview['version'] === 1)
+                <div class="flash warning">
+                    Backup versi 1 akan dimigrasi: Ujikom global disalin menjadi Ujikom 1 &amp; 2 tiap kelas dan nilai lama dipetakan ke Ujikom kelas siswa.
+                </div>
+            @endif
+
+            <div class="stat-grid">
+                <div class="stat-card"><span class="stat-label">Baru</span><strong class="stat-value">{{ $backupPreview['counts']['baru'] }}</strong></div>
+                <div class="stat-card"><span class="stat-label">Identik (dilewati)</span><strong class="stat-value">{{ $backupPreview['counts']['identik'] }}</strong></div>
+                <div class="stat-card"><span class="stat-label">Konflik</span><strong class="stat-value">{{ $backupPreview['counts']['konflik'] }}</strong></div>
+            </div>
+
+            @if($backupPreview['students'] !== [])
+                <div class="table-scroll" style="max-height:340px;overflow:auto;margin-top:15px;">
+                    <table class="data-table">
+                        <thead>
+                            <tr><th>NIS</th><th>Nama</th><th>Kelas di backup</th><th>Klasifikasi</th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach(array_slice($backupPreview['students'], 0, 200) as $row)
+                                <tr>
+                                    <td class="nis">{{ $row['nis'] }}</td>
+                                    <td>{{ $row['nama'] }}</td>
+                                    <td>{{ $row['kelas'] ?: '—' }}</td>
+                                    <td>
+                                        <span class="badge {{ $row['status'] === 'baru' ? 'badge-ok' : ($row['status'] === 'konflik' ? 'badge-warn' : 'badge-muted') }}">
+                                            {{ $row['status'] }}
+                                        </span>
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @endif
+
+            <form method="POST" action="{{ route('academic.settings.backup.import') }}" style="margin-top:18px;"
+                  onsubmit="return confirm('Terapkan restore dari pratinjau ini?')">
+                @csrf
+                <input type="hidden" name="token" value="{{ $backupToken }}">
+                <div class="field">
+                    <label class="check">
+                        <input type="checkbox" name="overwrite_conflicts" value="1">
+                        Timpa siswa yang berstatus konflik
+                    </label>
+                    <p class="helper-text">Tanpa centang ini, siswa konflik dan identik akan dilewati; hanya data baru yang dibuat.</p>
+                </div>
+                <div class="form-actions">
+                    <button class="btn" type="submit">Terapkan Restore</button>
+                </div>
+            </form>
+        </section>
+    @endisset
+
+    @unless(isset($backupPreview))
+        <section class="panel">
+            <div class="panel-head">
+                <h2>Restore langsung</h2>
             </div>
             <form method="POST" action="{{ route('academic.settings.backup.import') }}" enctype="multipart/form-data"
                   onsubmit="return confirm('Pulihkan backup ini? Data yang cocok akan diperbarui, bukan dihapus.')">
                 @csrf
                 <div class="field field-wide">
-                    <label for="file">Berkas backup JSON</label>
-                    <input id="file" name="file" type="file" accept=".json,application/json" required>
-                    <p class="helper-text">Hanya menerima format <code>mitsu-in-backup</code> versi 1.</p>
+                    <label for="file-direct">Berkas backup JSON</label>
+                    <input id="file-direct" name="file" type="file" accept=".json,application/json" required>
+                    <p class="helper-text">Disarankan memakai Pratinjau di atas agar klasifikasi baru/identik/konflik terlihat lebih dulu.</p>
                 </div>
                 <div class="form-actions">
                     <button class="btn" type="submit">Jalankan Restore</button>
                 </div>
             </form>
         </section>
-    </div>
-
-
+    @endunless
 </x-academic>

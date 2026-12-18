@@ -51,7 +51,6 @@
                 <div><dt>Status keberadaan</dt><dd>{{ $student->status_keberadaan?->label() ?? '—' }}</dd></div>
                 <div><dt>Tanggal masuk LPK</dt><dd>{{ $student->tanggal_masuk?->format('d/m/Y') ?? '—' }}</dd></div>
                 <div><dt>Tanggal lulus job</dt><dd>{{ $student->tanggal_lulus_job?->format('d/m/Y') ?? '—' }}</dd></div>
-                <div><dt>Kelompok impor</dt><dd>{{ $student->kelompok_impor ?: '—' }}</dd></div>
                 <div><dt>LPK / Angkatan / No urut</dt><dd>{{ trim(($student->kode_lpk ?? '—').' / '.($student->angkatan ?? '—').' / '.($student->no_urut ?? '—')) }}</dd></div>
                 <div class="field-wide"><dt>Alamat</dt><dd>{{ $student->alamat ?: '—' }}</dd></div>
                 <div class="field-wide"><dt>Catatan</dt><dd>{{ $student->catatan ?: '—' }}</dd></div>
@@ -104,14 +103,24 @@
                 <div class="panel-head">
                     <h2>Dokumen</h2>
                 </div>
-                <dl class="identity-grid">
-                    <div><dt>Pas foto</dt><dd>@if($student->dok_pas_foto)<a href="{{ $student->dok_pas_foto }}" target="_blank" rel="noopener">Buka</a>@else — @endif</dd></div>
-                    <div><dt>KTP</dt><dd>@if($student->dok_ktp)<a href="{{ $student->dok_ktp }}" target="_blank" rel="noopener">Buka</a>@else — @endif</dd></div>
-                    <div><dt>Akta</dt><dd>@if($student->dok_akta)<a href="{{ $student->dok_akta }}" target="_blank" rel="noopener">Buka</a>@else — @endif</dd></div>
-                    <div><dt>Ijazah</dt><dd>@if($student->dok_ijazah)<a href="{{ $student->dok_ijazah }}" target="_blank" rel="noopener">Buka</a>@else — @endif</dd></div>
-                    <div><dt>Surat izin ortu</dt><dd>@if($student->dok_surat_izin_ortu)<a href="{{ $student->dok_surat_izin_ortu }}" target="_blank" rel="noopener">Buka</a>@else — @endif</dd></div>
-                    <div><dt>MCU 1</dt><dd>@if($student->dok_mcu1)<a href="{{ $student->dok_mcu1 }}" target="_blank" rel="noopener">Buka</a>@else — @endif</dd></div>
-                </dl>
+                @can('admin')
+                    <dl class="identity-grid">
+                        @foreach(\App\Models\Student::DOCUMENT_FIELDS as $field => $label)
+                            <div>
+                                <dt>{{ $label }}</dt>
+                                <dd>
+                                    @if(! empty($documentUrls[$field]))
+                                        <a href="{{ $documentUrls[$field] }}" target="_blank" rel="noopener">Buka</a>
+                                    @else
+                                        —
+                                    @endif
+                                </dd>
+                            </div>
+                        @endforeach
+                    </dl>
+                @else
+                    <p class="muted">Dokumen siswa hanya dapat diakses oleh Admin.</p>
+                @endcan
             </section>
 
             <section class="panel">

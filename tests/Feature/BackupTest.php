@@ -16,6 +16,7 @@ use App\Models\StudentAttendance;
 use App\Models\User;
 use App\Models\Violation;
 use App\Models\ViolationType;
+use App\Services\Academic\AssessmentConfigService;
 use App\Services\Academic\BackupService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -32,7 +33,7 @@ class BackupTest extends TestCase
     }
 
     /**
-     * @return array{student: Student, class: SchoolClass, period: AssessmentPeriod, type: ExamType}
+     * @return array{student: Student, class: SchoolClass, ujikom: ExamType, shiken: ExamType}
      */
     private function sampleStudent(): array
     {
@@ -44,19 +45,21 @@ class BackupTest extends TestCase
             'ttl' => 'BATANG, 1 JANUARI 2005',
             'alamat' => 'Jl. Backup',
         ]);
-        $period = AssessmentPeriod::factory()->create(['label' => 'Periode Backup']);
-        $type = ExamType::factory()->create(['kode' => 'UJK-BKP', 'label' => 'Ujikom Backup']);
+        $ujikom = ExamType::query()
+            ->where('kelas_id', $class->id)
+            ->where('kategori', 'ujikom')
+            ->where('slot', 1)
+            ->firstOrFail();
+        $shiken = app(AssessmentConfigService::class)->createShiken($class, 10, 1, 'Shiken Backup');
 
         ExamScore::create([
             'student_id' => $student->id,
-            'exam_type_id' => $type->id,
-            'period_id' => $period->id,
+            'exam_type_id' => $ujikom->id,
             'percobaan' => 0,
             'nilai' => 88,
         ]);
         ChapterScore::create([
             'student_id' => $student->id,
-            'period_id' => $period->id,
             'kategori' => 'kanji',
             'bab' => 1,
             'nilai' => 90,
@@ -103,25 +106,34 @@ class BackupTest extends TestCase
             'penempatan' => 'Tokyo',
         ]);
 
-        return compact('student', 'class', 'period', 'type');
+        return compact('student', 'class', 'ujikom', 'shiken');
     }
 
     public function test_full_export_contains_academic_data(): void
     {
-        $this->sampleStudent();
+        ['ujikom' => $ujikom] = $this->sampleStudent();
 
         $payload = app(BackupService::class)->export();
 
         $this->assertSame('mitsu-in-backup', $payload['format']);
-        $this->assertSame(1, $payload['version']);
+        $this->assertSame(2, $payload['version']);
         $this->assertSame(1, $payload['counts']['students']);
+        $this->assertSame(1, $payload['counts']['classes']);
         $this->assertSame(1, $payload['counts']['exam_scores']);
         $this->assertSame(1, $payload['counts']['chapter_scores']);
         $this->assertSame(1, $payload['counts']['violations']);
         $this->assertSame('BKP-2026-001', $payload['students'][0]['nis']);
         $this->assertSame('Agustus 2026', $payload['students'][0]['kelas']);
-        $this->assertSame('Periode Backup', $payload['exam_scores'][0]['period_label']);
+        $this->assertSame('Agustus 2026', $payload['classes'][0]['nama']);
+        $this->assertSame('aktif', $payload['classes'][0]['status']);
+        $this->assertSame('Agustus 2026', $payload['exam_scores'][0]['kelas']);
+        $this->assertSame('ujikom', $payload['exam_scores'][0]['exam_type_kategori']);
+        $this->assertSame($ujikom->kode, $payload['exam_scores'][0]['exam_type_kode']);
+        $this->assertSame(88.0, (float) $payload['exam_scores'][0]['nilai']);
+        $this->assertArrayNotHasKey('period_id', $payload['exam_scores'][0]);
+        $this->assertCount(3, $payload['exam_types']);
         $this->assertSame(200, $payload['jft_achievements'][0]['poin']);
+        $this->assertArrayNotHasKey('password', $payload);
     }
 
     public function test_full_backup_can_be_restored_after_data_is_removed(): void
@@ -129,15 +141,23 @@ class BackupTest extends TestCase
         $this->sampleStudent();
         $payload = app(BackupService::class)->export();
 
+        ExamScore::query()->delete();
+        ChapterScore::query()->delete();
+        StudentAttendance::query()->delete();
+        MonthlyAttendance::query()->delete();
+        Violation::query()->delete();
+        RunningSession::query()->delete();
+        JftAchievement::query()->delete();
+        JobAchievement::query()->delete();
         Student::query()->forceDelete();
+        ExamType::query()->delete();
         SchoolClass::query()->delete();
         AssessmentPeriod::query()->delete();
-        ExamType::query()->delete();
-        MonthlyAttendance::query()->delete();
         ViolationType::query()->delete();
 
         $stats = app(BackupService::class)->import($payload);
 
+        $this->assertSame(0, $stats['gagal']);
         $this->assertGreaterThanOrEqual(1, $stats['dibuat']);
         $this->assertDatabaseHas('students', [
             'nis' => 'BKP-2026-001',
@@ -152,6 +172,64 @@ class BackupTest extends TestCase
         $this->assertDatabaseHas('running_sessions', ['minggu' => 1]);
         $this->assertDatabaseHas('jft_achievements', ['poin' => 200]);
         $this->assertDatabaseHas('job_achievements', ['jenis_pekerjaan' => 'Kaigo']);
+        $this->assertDatabaseHas('exam_types', [
+            'kelas_id' => SchoolClass::where('nama', 'Agustus 2026')->value('id'),
+            'kategori' => 'shiken',
+            'label' => 'Shiken Backup',
+        ]);
+    }
+
+    public function test_preview_classifies_new_identical_and_conflict_students(): void
+    {
+        $service = app(BackupService::class);
+        $this->sampleStudent();
+        $payload = $service->export();
+
+        Student::factory()->create(['nis' => 'BKP-2026-003', 'nama' => 'Nama Database']);
+        $payload['students'][] = [
+            'nis' => 'BKP-2026-002',
+            'nama' => 'Siswa Baru Backup',
+            'kelas' => 'Agustus 2026',
+            'status' => 'Aktif',
+        ];
+        $payload['students'][] = [
+            'nis' => 'BKP-2026-003',
+            'nama' => 'Nama Berbeda',
+            'kelas' => 'Agustus 2026',
+            'status' => 'Aktif',
+        ];
+
+        $preview = $service->preview($payload);
+
+        $this->assertSame(['baru' => 1, 'identik' => 1, 'konflik' => 1], $preview['counts']);
+        $byNis = collect($preview['students'])->keyBy('nis');
+        $this->assertSame('baru', $byNis['BKP-2026-002']['status']);
+        $this->assertSame('identik', $byNis['BKP-2026-001']['status']);
+        $this->assertSame('konflik', $byNis['BKP-2026-003']['status']);
+    }
+
+    public function test_import_skips_conflicts_without_overwrite_and_reports_conflict(): void
+    {
+        $service = app(BackupService::class);
+        $this->sampleStudent();
+        $payload = $service->export();
+        $payload['students'][0]['nama'] = 'Nama Konflik';
+
+        $stats = $service->import($payload);
+
+        $this->assertSame(0, $stats['gagal']);
+        $this->assertDatabaseHas('students', [
+            'nis' => 'BKP-2026-001',
+            'nama' => 'Siswa Backup',
+        ]);
+
+        $stats = $service->import($payload, ['overwrite_conflicts' => true]);
+
+        $this->assertSame(0, $stats['gagal']);
+        $this->assertDatabaseHas('students', [
+            'nis' => 'BKP-2026-001',
+            'nama' => 'Nama Konflik',
+        ]);
     }
 
     public function test_sispensi_compatible_export_maps_student_shape(): void
@@ -172,7 +250,7 @@ class BackupTest extends TestCase
         $this->assertSame('Terlambat', $student['pelanggaran'][0]['jenisPelanggaran']);
         $this->assertSame(20, $student['presensi']['hadir']);
         $this->assertEquals(88, $student['ujianKompetensi']['nilai']);
-        $this->assertSame('Periode Backup', $student['ujianKompetensi']['periode']);
+        $this->assertSame('Ujian Kompetensi', $student['ujianKompetensi']['periode']);
         $this->assertSame('Lolos Job', $student['job']['status']);
         $this->assertSame(200, $student['jft']['poin']);
         $this->assertEquals(5, $student['fisikLari'][0]['jarakKm']);
@@ -193,7 +271,7 @@ class BackupTest extends TestCase
         }
     }
 
-    public function test_admin_can_export_and_import_through_http(): void
+    public function test_admin_can_export_preview_and_import_through_http(): void
     {
         $admin = $this->admin();
         $this->sampleStudent();
@@ -206,6 +284,25 @@ class BackupTest extends TestCase
         $this->actingAs($admin)
             ->get('/academic/settings/backup/export-sispensi')
             ->assertOk();
+
+        $preview = $this->actingAs($admin)
+            ->post('/academic/settings/backup/preview', [
+                'file' => UploadedFile::fake()->createWithContent('backup.json', json_encode($payload)),
+            ])
+            ->assertOk()
+            ->assertSee('Agustus 2026')
+            ->assertSee('identik');
+
+        $token = $preview->viewData('backupToken');
+
+        $this->actingAs($admin)
+            ->post('/academic/settings/backup/import', [
+                'token' => $token,
+                'overwrite_conflicts' => 1,
+            ])
+            ->assertRedirect('/academic/settings/backup');
+
+        $this->assertDatabaseHas('students', ['nis' => 'BKP-2026-001']);
 
         $this->actingAs($admin)
             ->post('/academic/settings/backup/import', [

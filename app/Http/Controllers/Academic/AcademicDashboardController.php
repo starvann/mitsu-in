@@ -5,12 +5,15 @@ namespace App\Http\Controllers\Academic;
 use App\Enums\JobStatus;
 use App\Enums\StudentStatus;
 use App\Http\Controllers\Controller;
-use App\Models\AssessmentPeriod;
+use App\Models\ChapterScore;
+use App\Models\ExamScore;
+use App\Models\ExamType;
 use App\Models\SchoolClass;
 use App\Models\Student;
 use App\Models\Violation;
 use App\Services\Academic\AttendanceRecapService;
 use App\Services\Academic\DisciplineService;
+use App\Services\Academic\GradeService;
 use App\Services\Academic\JftService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -24,6 +27,7 @@ class AcademicDashboardController extends Controller
         AttendanceRecapService $attendance,
         DisciplineService $discipline,
         JftService $jft,
+        GradeService $grade,
     ) {
         Gate::authorize('staff');
 
@@ -65,7 +69,7 @@ class AcademicDashboardController extends Controller
             'totalClasses' => SchoolClass::count(),
             'activeStudents' => $students->filter(fn (Student $student) => $student->status === StudentStatus::AKTIF)->count(),
             'linkedAccounts' => $students->filter(fn (Student $student) => $student->user_id !== null)->count(),
-            'openPeriods' => AssessmentPeriod::where('status', 'berjalan')->count(),
+            'assessmentSummaries' => $this->assessmentSummaries($classes, $kelasId, $grade),
             'attendancePercent' => $attendancePercent,
             'totalPoints' => $totalPoints,
             'jftPercent' => $jftPercent,
@@ -331,6 +335,84 @@ class AcademicDashboardController extends Controller
                 'value' => (int) $violation->total,
             ])
             ->all();
+    }
+
+    /**
+     * @param  Collection<int, SchoolClass>  $classes
+     * @return array<int, array<string, mixed>>
+     */
+    private function assessmentSummaries($classes, string $kelasId, GradeService $grade): array
+    {
+        $classes = $classes->when(
+            $kelasId !== '' && $kelasId !== 'none',
+            fn ($items) => $items->where('id', (int) $kelasId)
+        );
+
+        $summaries = [];
+
+        foreach ($classes as $class) {
+            $studentIds = Student::query()->where('kelas_id', $class->id)->pluck('id');
+
+            $activeCount = Student::query()
+                ->where('kelas_id', $class->id)
+                ->where('status', StudentStatus::AKTIF->value)
+                ->count();
+
+            $typeIds = ExamType::query()->where('kelas_id', $class->id)->pluck('id');
+            $shikenTotal = ExamType::query()
+                ->where('kelas_id', $class->id)
+                ->where('kategori', 'shiken')
+                ->where('aktif', true)
+                ->count() * $activeCount;
+            $ujikomTotal = ExamType::query()
+                ->where('kelas_id', $class->id)
+                ->where('kategori', 'ujikom')
+                ->count() * 3 * $activeCount;
+
+            $filled = ExamScore::query()
+                ->join('students', 'students.id', '=', 'exam_scores.student_id')
+                ->leftJoin('exam_types', 'exam_types.id', '=', 'exam_scores.exam_type_id')
+                ->where('students.kelas_id', $class->id)
+                ->where('students.status', StudentStatus::AKTIF->value)
+                ->whereNotNull('exam_scores.nilai')
+                ->selectRaw("SUM(CASE WHEN exam_types.kategori = 'shiken' AND exam_types.aktif = 1 AND exam_scores.percobaan = 0 THEN 1 ELSE 0 END) as shiken_filled")
+                ->selectRaw("SUM(CASE WHEN exam_types.kategori = 'ujikom' THEN 1 ELSE 0 END) as ujikom_filled")
+                ->first();
+
+            $chapterFilled = ChapterScore::query()
+                ->join('students', 'students.id', '=', 'chapter_scores.student_id')
+                ->where('students.kelas_id', $class->id)
+                ->where('students.status', StudentStatus::AKTIF->value)
+                ->whereNotNull('chapter_scores.nilai')
+                ->selectRaw('chapter_scores.kategori, COUNT(*) as total')
+                ->groupBy('chapter_scores.kategori')
+                ->pluck('total', 'kategori');
+
+            $summaries[] = [
+                'id' => $class->id,
+                'nama' => $class->nama,
+                'status' => $class->status?->label() ?? 'Aktif',
+                'status_value' => $class->status?->value ?? 'aktif',
+                'active_students' => $activeCount,
+                'total_students' => $studentIds->count(),
+                'shiken_filled' => (int) ($filled->shiken_filled ?? 0),
+                'shiken_total' => $shikenTotal,
+                'ujikom_filled' => (int) ($filled->ujikom_filled ?? 0),
+                'ujikom_total' => $ujikomTotal,
+                'kotoba_filled' => (int) ($chapterFilled['kotoba'] ?? 0),
+                'kotoba_total' => $activeCount * 50,
+                'kanji_filled' => (int) ($chapterFilled['kanji'] ?? 0),
+                'kanji_total' => $activeCount * 50,
+                'kotoba_avg' => $grade->classChapterAverage($class->id, \App\Enums\AssessmentCategory::KOTOBA),
+                'kanji_avg' => $grade->classChapterAverage($class->id, \App\Enums\AssessmentCategory::KANJI),
+                'shiken_count' => ExamType::query()
+                    ->where('kelas_id', $class->id)
+                    ->where('kategori', 'shiken')
+                    ->count(),
+            ];
+        }
+
+        return $summaries;
     }
 
     private function monthFrom(?string $value): Carbon

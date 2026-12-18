@@ -54,6 +54,8 @@ class StudentImportController extends Controller
             'preview' => $result,
             'summary' => $summary,
             'token' => $token,
+            'classSuggestions' => $service->suggestedClasses($result['rows']),
+            'classes' => \App\Models\SchoolClass::query()->orderBy('nama')->get(),
         ]);
     }
 
@@ -64,6 +66,10 @@ class StudentImportController extends Controller
         $data = $request->validate([
             'token' => ['required', 'string'],
             'mode' => ['required', 'in:add,update'],
+            'class_new' => ['nullable', 'array'],
+            'class_new.*' => ['nullable', 'string', 'max:120'],
+            'class_existing' => ['nullable', 'array'],
+            'class_existing.*' => ['nullable', 'integer', 'exists:classes,id'],
         ]);
 
         $payload = Cache::pull('academic_import_'.$data['token']);
@@ -73,7 +79,24 @@ class StudentImportController extends Controller
                 ->withErrors(['file' => 'Sesi pratinjau sudah kedaluwarsa. Silakan unggah ulang.']);
         }
 
-        $stats = $service->apply($payload['rows'], $data['mode'], Auth::id());
+        $classNew = $data['class_new'] ?? [];
+        $classExisting = $data['class_existing'] ?? [];
+
+        $rows = array_map(function (array $row) use ($classNew, $classExisting): array {
+            $key = base64_encode((string) ($row['kelas'] ?? ''));
+            $newName = trim((string) ($classNew[$key] ?? ''));
+
+            if ($newName !== '') {
+                $row['kelas'] = $newName;
+                unset($row['kelas_id']);
+            } elseif (! empty($classExisting[$key])) {
+                $row['kelas_id'] = (int) $classExisting[$key];
+            }
+
+            return $row;
+        }, $payload['rows']);
+
+        $stats = $service->apply($rows, $data['mode'], Auth::id());
 
         return redirect()->route('academic.students.index')->with(
             'success',
@@ -82,11 +105,15 @@ class StudentImportController extends Controller
         );
     }
 
-    public function export(StudentExporter $exporter)
+    public function export(Request $request, StudentExporter $exporter)
     {
-        Gate::authorize('admin');
+        Gate::authorize('staff');
 
         $students = Student::with(['schoolClass', 'job'])->orderBy('nama')->get();
+
+        if ($request->query('format') === 'xlsx') {
+            return $exporter->xlsx($students);
+        }
 
         return $exporter->csv($students);
     }

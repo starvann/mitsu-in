@@ -3,7 +3,6 @@
 namespace App\Services\Academic;
 
 use App\Enums\AssessmentCategory;
-use App\Models\AssessmentPeriod;
 use App\Models\ChapterScore;
 use App\Models\ExamScore;
 use App\Models\ExamType;
@@ -12,7 +11,7 @@ use App\Models\Student;
 class GradeService
 {
     /**
-     * Rata-rata nilai yang terisi. Nilai kosong diabaikan.
+     * Rata-rata nilai yang terisi. Nilai kosong diabaikan (bukan nol).
      *
      * @param  array<int, mixed>  $values
      */
@@ -35,40 +34,27 @@ class GradeService
         return round(array_sum($filled) / count($filled), 2);
     }
 
-    public function letterGrade(?float $average): ?string
+    /**
+     * Rata-rata Shiken siswa dari seluruh Shiken yang terisi (nilai mentah).
+     */
+    public function shikenAverage(Student $student, ?int $kelasId = null): ?float
     {
-        if ($average === null) {
+        $kelasId ??= $student->kelas_id;
+
+        if (! $kelasId) {
             return null;
         }
 
-        return match (true) {
-            $average >= 90 => 'A',
-            $average >= 80 => 'B',
-            $average >= 70 => 'C',
-            $average >= 50 => 'D',
-            default => 'E',
-        };
-    }
+        $typeIds = ExamType::query()
+            ->where('kelas_id', $kelasId)
+            ->where('kategori', AssessmentCategory::SHIKEN->value)
+            ->where('aktif', true)
+            ->pluck('id');
 
-    public function shikenLolos(?float $score): bool
-    {
-        return $score !== null && $score >= 75;
-    }
-
-    public function ujikomKompeten(?float $score): bool
-    {
-        return $score !== null && $score >= 80;
-    }
-
-    /**
-     * Rata-rata Ujikom dari seluruh percobaan yang terisi.
-     */
-    public function examAverage(Student $student, ExamType $type, AssessmentPeriod $period): ?float
-    {
         $values = ExamScore::query()
             ->where('student_id', $student->id)
-            ->where('exam_type_id', $type->id)
-            ->where('period_id', $period->id)
+            ->whereIn('exam_type_id', $typeIds)
+            ->where('percobaan', 0)
             ->whereNotNull('nilai')
             ->pluck('nilai')
             ->all();
@@ -77,31 +63,33 @@ class GradeService
     }
 
     /**
-     * Nilai Shiken diambil dari percobaan awal (0).
-     */
-    public function shikenScore(Student $student, ExamType $type, AssessmentPeriod $period): ?float
-    {
-        $score = ExamScore::query()
-            ->where('student_id', $student->id)
-            ->where('exam_type_id', $type->id)
-            ->where('period_id', $period->id)
-            ->where('percobaan', 0)
-            ->first();
-
-        return $score?->nilai !== null ? (float) $score->nilai : null;
-    }
-
-    /**
      * Rata-rata Kanji/Kotoba dari seluruh bab yang terisi.
      */
-    public function chapterAverage(Student $student, AssessmentCategory $category, AssessmentPeriod $period): ?float
+    public function chapterAverage(Student $student, AssessmentCategory $category): ?float
     {
         $values = ChapterScore::query()
             ->where('student_id', $student->id)
             ->where('kategori', $category->value)
-            ->where('period_id', $period->id)
             ->whereNotNull('nilai')
             ->pluck('nilai')
+            ->all();
+
+        return $this->average($values);
+    }
+
+    /**
+     * Rata-rata kelas untuk satu kategori bab, hanya dari nilai terisi siswa aktif.
+     */
+    public function classChapterAverage(int $kelasId, AssessmentCategory $category): ?float
+    {
+        $values = ChapterScore::query()
+            ->join('students', 'students.id', '=', 'chapter_scores.student_id')
+            ->where('students.kelas_id', $kelasId)
+            ->where('students.status', 'Aktif')
+            ->where('students.deleted_at', null)
+            ->where('chapter_scores.kategori', $category->value)
+            ->whereNotNull('chapter_scores.nilai')
+            ->pluck('chapter_scores.nilai')
             ->all();
 
         return $this->average($values);

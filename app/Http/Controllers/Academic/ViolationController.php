@@ -13,6 +13,9 @@ use App\Services\Academic\DisciplineService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -67,7 +70,15 @@ class ViolationController extends Controller
 
         $violationTypes = ViolationType::orderBy('nama')->get();
 
+        $evidenceUrls = [];
+        if (Gate::allows('staff')) {
+            foreach ($violations as $violation) {
+                $evidenceUrls[$violation->id] = $this->evidenceUrl($violation);
+            }
+        }
+
         return view('academic.violations.index', [
+            'evidenceUrls' => $evidenceUrls,
             'classes' => SchoolClass::orderBy('nama')->get(),
             'kelasId' => $kelasId,
             'tab' => $tab,
@@ -105,17 +116,23 @@ class ViolationController extends Controller
             'jangka_waktu' => ['nullable', 'string', 'max:60'],
             'status_tindakan' => ['required', Rule::in(array_column(ViolationStatus::cases(), 'value'))],
             'bukti_path' => ['nullable', 'string', 'max:2000'],
+            'bukti_file' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:5120'],
             'keterangan_bukti' => ['nullable', 'string', 'max:2000'],
         ]);
 
         $type = ViolationType::findOrFail($data['violation_type_id']);
-        unset($data['violation_type_id']);
+        unset($data['violation_type_id'], $data['bukti_file']);
+
+        if ($request->hasFile('bukti_file')) {
+            $data['bukti_path'] = null;
+        }
 
         $data['jenis_pelanggaran'] = $type->nama;
         $data['poin'] = $type->poin;
         $data['diinput_oleh'] = auth()->id();
 
-        Violation::create($data);
+        $violation = Violation::create($data);
+        $this->storeEvidence($request, $violation);
 
         return back()->with('success', 'Pelanggaran berhasil dicatat.');
     }
@@ -124,7 +141,36 @@ class ViolationController extends Controller
     {
         Gate::authorize('staff');
 
-        $violation->update($this->validated($request));
+        $data = $request->validate([
+            'student_id' => ['nullable', 'integer', 'exists:students,id'],
+            'violation_type_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('violation_types', 'id')->where(fn ($query) => $query->where('aktif', true)),
+            ],
+            'tanggal' => ['required', 'date'],
+            'tindakan' => ['nullable', 'string', 'max:200'],
+            'jangka_waktu' => ['nullable', 'string', 'max:60'],
+            'status_tindakan' => ['required', Rule::in(array_column(ViolationStatus::cases(), 'value'))],
+            'bukti_path' => ['nullable', 'string', 'max:2000'],
+            'bukti_file' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:5120'],
+            'keterangan_bukti' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        if (! empty($data['violation_type_id'])) {
+            $type = ViolationType::findOrFail($data['violation_type_id']);
+            $data['jenis_pelanggaran'] = $type->nama;
+            $data['poin'] = $type->poin;
+        }
+
+        unset($data['violation_type_id'], $data['bukti_file']);
+
+        if ($request->hasFile('bukti_file')) {
+            $data['bukti_path'] = null;
+        }
+
+        $violation->update($data);
+        $this->storeEvidence($request, $violation);
 
         return back()->with('success', 'Pelanggaran berhasil diperbarui.');
     }
@@ -138,21 +184,56 @@ class ViolationController extends Controller
         return back()->with('success', 'Pelanggaran berhasil dihapus.');
     }
 
-    /**
-     * @return array<string, mixed>
-     */
-    private function validated(Request $request): array
+    public function evidence(Violation $violation): StreamedResponse
     {
-        return $request->validate([
-            'student_id' => ['required', 'integer', 'exists:students,id'],
-            'tanggal' => ['required', 'date'],
-            'jenis_pelanggaran' => ['required', 'string', 'max:200'],
-            'poin' => ['required', 'integer', 'min:0', 'max:1000'],
-            'tindakan' => ['nullable', 'string', 'max:200'],
-            'jangka_waktu' => ['nullable', 'string', 'max:60'],
-            'status_tindakan' => ['required', Rule::in(array_column(ViolationStatus::cases(), 'value'))],
-            'bukti_path' => ['nullable', 'string', 'max:2000'],
-            'keterangan_bukti' => ['nullable', 'string', 'max:2000'],
-        ]);
+        Gate::authorize('staff');
+
+        $path = (string) ($violation->bukti_path ?? '');
+
+        abort_if($path === '' || preg_match('~^https?://~i', $path) || str_starts_with($path, 'data:'), 404);
+        abort_unless(Storage::disk('local')->exists($path), 404);
+
+        return Storage::disk('local')->download($path, basename($path));
+    }
+
+    private function storeEvidence(Request $request, Violation $violation): void
+    {
+        if (! $request->hasFile('bukti_file')) {
+            return;
+        }
+
+        $old = (string) ($violation->bukti_path ?? '');
+        if ($old !== '' && ! preg_match('~^https?://~i', $old) && ! str_starts_with($old, 'data:')) {
+            Storage::disk('local')->delete($old);
+        }
+
+        $file = $request->file('bukti_file');
+        $extension = strtolower($file->getClientOriginalExtension() ?: $file->extension() ?: 'bin');
+        $path = $file->storeAs(
+            'violation-evidence/'.$violation->id,
+            'bukti-'.now()->format('YmdHis').'-'.bin2hex(random_bytes(4)).'.'.$extension,
+            'local',
+        );
+
+        $violation->forceFill(['bukti_path' => $path])->save();
+    }
+
+    private function evidenceUrl(Violation $violation): ?string
+    {
+        $path = (string) ($violation->bukti_path ?? '');
+
+        if ($path === '') {
+            return null;
+        }
+
+        if (preg_match('~^https?://~i', $path)) {
+            return $path;
+        }
+
+        if (str_starts_with($path, 'data:')) {
+            return null;
+        }
+
+        return URL::temporarySignedRoute('academic.violations.evidence', now()->addMinutes(5), ['violation' => $violation->id]);
     }
 }

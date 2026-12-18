@@ -37,6 +37,7 @@ class StudentImportService
         'kode_lpk' => ['lpk', 'kode lpk'],
         'angkatan' => ['thun', 'tahun', 'angkatan'],
         'no_urut' => ['no urut', 'nomor urut'],
+        'kelas' => ['kelas', 'kelas resmi'],
         'dok_pas_foto' => ['pas foto', 'foto'],
         'dok_ktp' => ['ktp'],
         'dok_akta' => ['akta', 'akte', 'akta kelahiran'],
@@ -193,6 +194,7 @@ class StudentImportService
             $tanggalMasuk = $this->toIsoDate($value('tanggal_masuk'));
             $tanggalLulus = $this->toIsoDate($value('tanggal_lulus_job'));
             $keberadaan = $this->normalisePresence($value('status_keberadaan'));
+            $kelasEksplisit = $this->text($value('kelas'));
 
             $rows[] = [
                 'baris' => $headerIndex + $offset + 2,
@@ -206,7 +208,7 @@ class StudentImportService
                 'kode_lpk' => $kodeLpk,
                 'angkatan' => $angkatan,
                 'no_urut' => $noUrut,
-                'kelas' => $this->kelasDariTanggal($tanggalMasuk),
+                'kelas' => $kelasEksplisit !== '' ? $kelasEksplisit : $this->kelasDariTanggal($tanggalMasuk),
                 'tanggal_masuk' => $tanggalMasuk,
                 'tanggal_lulus_job' => $tanggalLulus,
                 'status' => $this->statusSiswaDari($keberadaan, $tanggalLulus),
@@ -253,6 +255,43 @@ class StudentImportService
         ];
     }
 
+    /**
+     * Daftar kelas yang disarankan dari baris impor beserta kelas resmi yang cocok.
+     *
+     * @return array<int, array{nama: string, existing_id: int|null, count: int}>
+     */
+    public function suggestedClasses(array $rows): array
+    {
+        $grouped = [];
+        foreach ($rows as $row) {
+            $nama = $this->text($row['kelas'] ?? '');
+            if ($nama === '' || strcasecmp($nama, 'Belum Ada Kelas') === 0) {
+                continue;
+            }
+            $key = mb_strtolower($nama);
+            if (! isset($grouped[$key])) {
+                $grouped[$key] = ['nama' => $nama, 'count' => 0];
+            }
+            $grouped[$key]['count']++;
+        }
+
+        $classes = SchoolClass::query()->get(['id', 'nama']);
+        $result = [];
+
+        foreach ($grouped as $item) {
+            $match = $classes->first(fn (SchoolClass $class) => mb_strtolower(trim((string) $class->nama)) === mb_strtolower($item['nama']));
+            $result[] = [
+                'nama' => $item['nama'],
+                'existing_id' => $match?->id,
+                'count' => $item['count'],
+            ];
+        }
+
+        usort($result, fn ($a, $b) => strcmp($a['nama'], $b['nama']));
+
+        return $result;
+    }
+
     public function apply(array $rows, string $mode, ?int $userId = null): array
     {
         $stats = ['dibuat' => 0, 'diperbarui' => 0, 'dilewati' => 0, 'gagal' => 0];
@@ -273,7 +312,9 @@ class StudentImportService
                     }
 
                     $data = $this->studentData($row);
-                    $classId = $this->resolveClassId($row['kelas'] ?? null);
+                    $classId = ! empty($row['kelas_id'])
+                        ? (SchoolClass::query()->whereKey((int) $row['kelas_id'])->value('id'))
+                        : $this->resolveClassId($row['kelas'] ?? null);
 
                     if ($classId !== null) {
                         $data['kelas_id'] = $classId;

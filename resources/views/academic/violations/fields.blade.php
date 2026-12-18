@@ -1,5 +1,7 @@
-@php($violation = $violation ?? null)
-@php($isEdit = $violation !== null)
+@php
+    $violation = $violation ?? null;
+    $isEdit = $violation !== null;
+@endphp
 <div class="form-grid compact-grid">
     <div class="field field-wide">
         <label>Siswa</label>
@@ -17,36 +19,36 @@
         <input type="date" name="tanggal" value="{{ old('tanggal', $violation?->tanggal?->toDateString() ?? now()->toDateString()) }}" required>
     </div>
 
-    @if($isEdit)
-        <div class="field">
-            <label>Poin</label>
-            <input type="number" name="poin" min="0" max="1000" value="{{ old('poin', $violation->poin) }}" required>
-        </div>
-        <div class="field field-wide">
-            <label>Jenis pelanggaran</label>
-            <input type="text" name="jenis_pelanggaran" maxlength="200" value="{{ old('jenis_pelanggaran', $violation->jenis_pelanggaran) }}" required>
-            <p class="helper-text">Mengubah jenis atau poin di sini hanya mengubah catatan ini, bukan master.</p>
-        </div>
-    @else
-        <div class="field">
-            <label>Poin</label>
-            <input id="violation-points" type="text" value="" placeholder="Otomatis" readonly>
-        </div>
-        <div class="field field-wide">
-            <label for="violation-type">Jenis pelanggaran</label>
-            <select id="violation-type" name="violation_type_id" required data-searchable>
-                <option value="">— pilih jenis pelanggaran —</option>
-                @foreach($activeViolationTypes as $type)
-                    <option value="{{ $type->id }}" data-poin="{{ $type->poin }}" @selected((string) old('violation_type_id') === (string) $type->id)>
-                        {{ $type->nama }} — {{ $type->poin }} poin
-                    </option>
-                @endforeach
-            </select>
-            @if($activeViolationTypes->isEmpty())
-                <p class="helper-text">Belum ada jenis pelanggaran aktif. Minta Admin mengisi master terlebih dahulu.</p>
-            @endif
-        </div>
-    @endif
+    @php
+        $selectedType = old('violation_type_id');
+        if ($isEdit && $selectedType === null) {
+            $selectedType = ($violationTypes ?? $activeViolationTypes)->firstWhere('nama', $violation->jenis_pelanggaran)?->id;
+        }
+        $options = ($violationTypes ?? $activeViolationTypes);
+        if ($isEdit) {
+            $options = $options->filter(fn ($type) => $type->aktif || (string) $type->id === (string) $selectedType)->values();
+        }
+    @endphp
+    <div class="field">
+        <label>Poin</label>
+        <input id="violation-points" class="js-violation-points" type="text" value="{{ $isEdit ? $violation->poin : '' }}" placeholder="Otomatis" readonly>
+    </div>
+    <div class="field field-wide">
+        <label for="violation-type">Jenis pelanggaran</label>
+        <select id="violation-type" class="js-violation-type" name="violation_type_id" @required(! $isEdit) data-searchable>
+            <option value="">{{ $isEdit ? '— pertahankan jenis & poin lama —' : '— pilih jenis pelanggaran —' }}</option>
+            @foreach($options as $type)
+                <option value="{{ $type->id }}" data-poin="{{ $type->poin }}" @selected((string) $selectedType === (string) $type->id)>
+                    {{ $type->nama }} — {{ $type->poin }} poin{{ $type->aktif ? '' : ' (nonaktif)' }}
+                </option>
+            @endforeach
+        </select>
+        @if($isEdit)
+            <p class="helper-text">Memilih jenis lain mengganti nama dan poin catatan ini sesuai master. Memilih opsi pertama mempertahankan snapshot lama.</p>
+        @elseif($activeViolationTypes->isEmpty())
+            <p class="helper-text">Belum ada jenis pelanggaran aktif. Minta Admin mengisi master terlebih dahulu.</p>
+        @endif
+    </div>
 
     <div class="field">
         <label>Tindakan</label>
@@ -65,8 +67,10 @@
         </select>
     </div>
     <div class="field">
-        <label>URL bukti</label>
-        <input type="url" name="bukti_path" maxlength="2000" value="{{ old('bukti_path', $violation?->bukti_path) }}" placeholder="https://...">
+        <label>Berkas bukti (privat)</label>
+        <input type="file" name="bukti_file" accept=".jpg,.jpeg,.png,.webp,.pdf">
+        <input type="hidden" name="bukti_path" value="{{ old('bukti_path', $violation?->bukti_path) }}">
+        <p class="helper-text">Maksimal 5 MB. Disimpan di disk privat dan diakses lewat tautan bertanda tangan.</p>
     </div>
     <div class="field field-wide">
         <label>Keterangan bukti</label>

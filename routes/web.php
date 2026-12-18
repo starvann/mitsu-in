@@ -3,7 +3,9 @@
 use App\Http\Controllers\Academic\AcademicDashboardController;
 use App\Http\Controllers\Academic\AchievementController;
 use App\Http\Controllers\Academic\AssessmentController;
+use App\Http\Controllers\Academic\AssessmentExcelController;
 use App\Http\Controllers\Academic\AssessmentPeriodController;
+use App\Http\Controllers\Academic\AssessmentSettingController;
 use App\Http\Controllers\Academic\AttendanceController;
 use App\Http\Controllers\Academic\AttendanceSettingsController;
 use App\Http\Controllers\Academic\BackupController;
@@ -84,10 +86,12 @@ Route::middleware('auth')->group(function () {
             Route::get('/settings/backup', [BackupController::class, 'index'])->name('settings.backup');
             Route::get('/settings/backup/export', [BackupController::class, 'exportMitsu'])->name('settings.backup.export');
             Route::get('/settings/backup/export-sispensi', [BackupController::class, 'exportSispensi'])->name('settings.backup.export-sispensi');
+            Route::post('/settings/backup/preview', [BackupController::class, 'preview'])->name('settings.backup.preview');
             Route::post('/settings/backup/import', [BackupController::class, 'import'])->name('settings.backup.import');
 
             Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
             Route::post('/settings/import', [SettingsController::class, 'updateImport'])->name('settings.import.update');
+            Route::post('/settings/assessment', [AssessmentSettingController::class, 'update'])->name('settings.assessment.update');
             Route::get('/settings/holidays', fn () => redirect()->route('academic.settings.index', request()->only('year')))
                 ->name('settings.holidays');
             Route::post('/settings/holidays/sync', [HolidayController::class, 'sync'])->name('settings.holidays.sync');
@@ -106,6 +110,16 @@ Route::middleware('auth')->group(function () {
             ->middleware('role:admn,sensei')->name('assessments.exam-score.upsert');
         Route::post('/assessments/chapter-score', [ChapterScoreController::class, 'upsert'])
             ->middleware('role:admn,sensei')->name('assessments.chapter-score.upsert');
+        Route::get('/assessments/history', [AssessmentController::class, 'history'])
+            ->middleware('role:admn')->name('assessments.history');
+        Route::get('/assessments/export', [AssessmentExcelController::class, 'export'])
+            ->middleware('role:admn,sensei')->name('assessments.export');
+        Route::get('/assessments/import/template', [AssessmentExcelController::class, 'template'])
+            ->middleware('role:admn,sensei')->name('assessments.import.template');
+        Route::post('/assessments/import/preview', [AssessmentExcelController::class, 'preview'])
+            ->middleware('role:admn,sensei')->name('assessments.import.preview');
+        Route::post('/assessments/import', [AssessmentExcelController::class, 'store'])
+            ->middleware('role:admn,sensei')->name('assessments.import.store');
 
         // Kehadiran
         Route::get('/attendances', [AttendanceController::class, 'index'])
@@ -130,6 +144,8 @@ Route::middleware('auth')->group(function () {
         // Kedisiplinan
         Route::get('/violations', [ViolationController::class, 'index'])
             ->middleware('role:admn,sensei')->name('violations.index');
+        Route::get('/violations/{violation}/evidence', [ViolationController::class, 'evidence'])
+            ->middleware(['role:admn,sensei', 'signed'])->name('violations.evidence');
         Route::post('/violations', [ViolationController::class, 'store'])
             ->middleware('role:admn,sensei')->name('violations.store');
         Route::put('/violations/{violation}', [ViolationController::class, 'update'])
@@ -180,6 +196,8 @@ Route::middleware('auth')->group(function () {
         });
 
         Route::middleware('role:admn')->group(function () {
+            Route::post('/classes/{class}/status', [SchoolClassController::class, 'updateStatus'])->name('classes.status.update');
+            Route::post('/classes/{class}/copy-config', [SchoolClassController::class, 'copyConfig'])->name('classes.copy-config');
             Route::post('/classes', [SchoolClassController::class, 'store'])->name('classes.store');
             Route::put('/classes/{class}', [SchoolClassController::class, 'update'])->name('classes.update');
             Route::delete('/classes/{class}', [SchoolClassController::class, 'destroy'])->name('classes.destroy');
@@ -189,15 +207,19 @@ Route::middleware('auth')->group(function () {
             Route::get('/students/import', [StudentImportController::class, 'form'])->name('students.import.form');
             Route::post('/students/import/preview', [StudentImportController::class, 'preview'])->name('students.import.preview');
             Route::post('/students/import', [StudentImportController::class, 'store'])->name('students.import.store');
-            Route::get('/students/export', [StudentImportController::class, 'export'])->name('students.export');
             Route::get('/students/template', [StudentImportController::class, 'template'])->name('students.template');
             Route::get('/students/template.xlsx', fn (StudentExporter $exporter) => $exporter->excelTemplate())->name('students.template.xlsx');
             Route::get('/students/migration', [LegacyMigrationController::class, 'form'])->name('students.migration.form');
             Route::post('/students/migration', [LegacyMigrationController::class, 'store'])->name('students.migration.store');
+
+            Route::get('/students/{student}/document/{field}', [StudentController::class, 'document'])
+                ->middleware('signed')->name('students.document');
         });
 
         Route::get('/students', [StudentController::class, 'index'])
             ->middleware('role:admn,sensei')->name('students.index');
+        Route::get('/students/export', [StudentImportController::class, 'export'])
+            ->middleware('role:admn,sensei')->name('students.export');
         Route::get('/students/{student}/summary', [StudentController::class, 'summary'])
             ->middleware('role:admn,sensei')->name('students.summary');
         Route::get('/students/{student}', [StudentController::class, 'show'])

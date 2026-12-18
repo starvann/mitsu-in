@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Academic;
 use App\Http\Controllers\Controller;
 use App\Models\ExamType;
 use App\Models\SchoolClass;
+use App\Services\Academic\AssessmentConfigService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -14,66 +15,116 @@ use Illuminate\View\View;
 
 class ExamTypeController extends Controller
 {
-    public function index(): View
+    public function index(AssessmentConfigService $config): View
     {
         Gate::authorize('staff');
+
+        $classes = SchoolClass::query()
+            ->with([
+                'ujikomTypes' => fn ($query) => $query->withCount('scores'),
+                'shikenTypes' => fn ($query) => $query->withCount('scores'),
+            ])
+            ->orderBy('nama')
+            ->get();
+
+        foreach ($classes as $class) {
+            $config->ensureUjikomForClass($class);
+        }
+
+        $classes->load([
+            'ujikomTypes' => fn ($query) => $query->withCount('scores'),
+            'shikenTypes' => fn ($query) => $query->withCount('scores'),
+        ]);
 
         $examTypes = ExamType::with('schoolClass')
             ->withCount('scores')
             ->orderByDesc('kategori')
+            ->orderBy('kelas_id')
             ->orderBy('urutan')
             ->orderBy('label')
             ->get();
 
         return view('academic.exam-types.index', [
+            'classes' => $classes,
             'examTypes' => $examTypes,
-            'classes' => SchoolClass::orderBy('nama')->get(),
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, AssessmentConfigService $config): RedirectResponse
     {
         Gate::authorize('admin');
 
-        $data = $this->validated($request);
-        $data['aktif'] = true;
+        $data = $request->validate([
+            'kelas_id' => ['required', 'integer', 'exists:classes,id'],
+            'bab_awal' => ['nullable', 'integer', 'between:1,50'],
+            'bab_akhir' => ['required', 'integer', 'between:1,50'],
+            'label' => ['nullable', 'string', 'max:120'],
+        ]);
 
-        ExamType::create($data);
+        $class = SchoolClass::findOrFail($data['kelas_id']);
 
-        return back()->with('success', 'Jenis ujian berhasil dibuat.');
-    }
-
-    public function update(Request $request, ExamType $examType): RedirectResponse
-    {
-        Gate::authorize('admin');
-
-        $data = $this->validated($request, $examType);
-        $data['aktif'] = $request->boolean('aktif');
-
-        if ($examType->scores()->exists()) {
-            $changed = collect($data)
-                ->except('aktif')
-                ->contains(function ($value, string $key) use ($examType) {
-                    return (string) $value !== (string) ($examType->getRawOriginal($key) ?? '');
-                });
-
-            if ($changed) {
-                return back()->withErrors([
-                    'exam_type' => 'Jenis ujian sudah memiliki nilai. Hanya status aktif yang dapat diubah.',
-                ]);
-            }
-
-            $examType->update(['aktif' => $data['aktif']]);
-
-            return back()->with('success', 'Status jenis ujian berhasil diperbarui.');
+        try {
+            $config->createShiken(
+                $class,
+                (int) $data['bab_akhir'],
+                isset($data['bab_awal']) ? (int) $data['bab_awal'] : null,
+                $data['label'] ?? null,
+            );
+        } catch (ValidationException $exception) {
+            return back()->withInput()->withErrors($exception->errors());
         }
 
-        $examType->update($data);
-
-        return back()->with('success', 'Jenis ujian berhasil diperbarui.');
+        return back()->with('success', 'Shiken berhasil ditambahkan pada kelas '.$class->nama.'.');
     }
 
-    public function toggle(Request $request, ExamType $examType): RedirectResponse
+    public function update(Request $request, ExamType $examType, AssessmentConfigService $config): RedirectResponse
+    {
+        Gate::authorize('admin');
+
+        if ($examType->isUjikom()) {
+            $data = $request->validate([
+                'bab_awal' => ['nullable', 'integer', 'between:1,50'],
+                'bab_akhir' => ['nullable', 'integer', 'between:1,50'],
+                'label' => ['nullable', 'string', 'max:120'],
+            ]);
+
+            try {
+                $config->updateUjikom(
+                    $examType,
+                    isset($data['bab_awal']) ? (int) $data['bab_awal'] : null,
+                    isset($data['bab_akhir']) ? (int) $data['bab_akhir'] : null,
+                    $data['label'] ?? null,
+                );
+            } catch (ValidationException $exception) {
+                return back()->withInput()->withErrors($exception->errors());
+            }
+
+            return back()->with('success', 'Konfigurasi Ujikom berhasil diperbarui.');
+        }
+
+        $data = $request->validate([
+            'bab_awal' => ['required', 'integer', 'between:1,50'],
+            'bab_akhir' => ['required', 'integer', 'between:1,50'],
+            'label' => ['nullable', 'string', 'max:120'],
+            'confirm' => ['nullable', 'boolean'],
+        ]);
+
+        try {
+            $config->updateShiken(
+                $examType,
+                (int) $data['bab_awal'],
+                (int) $data['bab_akhir'],
+                $data['label'] ?? null,
+                $request->boolean('confirm'),
+            );
+        } catch (ValidationException $exception) {
+            return back()->withInput()->withErrors($exception->errors());
+        }
+
+        return back()->with('success', 'Konfigurasi Shiken berhasil diperbarui.');
+    }
+
+    public function toggle(Request $request, ExamType $examType, AssessmentConfigService $config): RedirectResponse
     {
         Gate::authorize('admin');
 
@@ -81,77 +132,25 @@ class ExamTypeController extends Controller
             'aktif' => ['required', 'boolean'],
         ]);
 
-        $examType->update(['aktif' => (bool) $data['aktif']]);
+        try {
+            $config->toggleShiken($examType, (bool) $data['aktif']);
+        } catch (ValidationException $exception) {
+            return back()->withErrors($exception->errors());
+        }
 
-        return back()->with('success', 'Status jenis ujian berhasil diperbarui.');
+        return back()->with('success', 'Status Shiken berhasil diperbarui.');
     }
 
-    public function destroy(ExamType $examType): RedirectResponse
+    public function destroy(ExamType $examType, AssessmentConfigService $config): RedirectResponse
     {
         Gate::authorize('admin');
 
-        if ($examType->scores()->exists()) {
-            return back()->withErrors([
-                'exam_type' => 'Jenis ujian sudah memiliki nilai dan tidak dapat dihapus. Nonaktifkan saja.',
-            ]);
+        try {
+            $config->deleteShiken($examType);
+        } catch (ValidationException $exception) {
+            return back()->withErrors($exception->errors());
         }
 
-        $examType->delete();
-
-        return back()->with('success', 'Jenis ujian berhasil dihapus.');
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function validated(Request $request, ?ExamType $examType = null): array
-    {
-        $data = $request->validate([
-            'kategori' => ['required', Rule::in(['ujikom', 'shiken'])],
-            'kelas_id' => ['nullable', 'integer', 'exists:classes,id'],
-            'kode' => [
-                'required',
-                'string',
-                'max:60',
-                Rule::unique('exam_types', 'kode')
-                    ->where(fn ($query) => $query->where('kategori', $request->input('kategori')))
-                    ->ignore($examType?->id),
-            ],
-            'label' => ['required', 'string', 'max:120'],
-            'urutan' => ['nullable', 'integer', 'min:0'],
-            'bab_awal' => ['nullable', 'integer', 'between:1,50'],
-            'bab_akhir' => ['nullable', 'integer', 'between:1,50'],
-            'max_remedial' => ['nullable', 'integer', 'between:0,2'],
-            'aktif' => ['nullable', 'boolean'],
-        ]);
-
-        $data['urutan'] = $request->integer('urutan');
-
-        if ($data['kategori'] === 'shiken') {
-            if (empty($data['kelas_id'])) {
-                throw ValidationException::withMessages([
-                    'kelas_id' => 'Kelas wajib dipilih untuk Shiken.',
-                ]);
-            }
-
-            if (! isset($data['bab_awal'], $data['bab_akhir'])) {
-                throw ValidationException::withMessages([
-                    'bab_awal' => 'Rentang bab wajib diisi untuk Shiken.',
-                ]);
-            }
-
-            if ($data['bab_akhir'] < $data['bab_awal']) {
-                throw ValidationException::withMessages([
-                    'bab_akhir' => 'Bab akhir harus lebih besar atau sama dengan bab awal.',
-                ]);
-            }
-
-            $data['max_remedial'] = 0;
-        } else {
-            $data['kelas_id'] = null;
-            $data['max_remedial'] = $data['max_remedial'] ?? 2;
-        }
-
-        return $data;
+        return back()->with('success', 'Shiken berhasil dihapus.');
     }
 }

@@ -8,6 +8,57 @@
     </div>
 
     <section class="panel">
+        <form method="POST" action="{{ route('academic.settings.assessment.update') }}">
+            @csrf
+            <div class="panel-head">
+                <div>
+                    <h2>Parameter penilaian</h2>
+                    <p class="helper-text">Batas atas opsional: bila dikosongkan, tidak ada batas atas nilai. Parameter disimpan di pengaturan aplikasi dan langsung berlaku.</p>
+                </div>
+            </div>
+
+            <div class="table-scroll">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Kategori</th>
+                            <th>Nilai maksimum</th>
+                            <th>Ambang (opsional)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach($assessmentCategories as $category)
+                            <tr>
+                                <td><strong>{{ $category->label() }}</strong></td>
+                                <td>
+                                    <input type="number" step="0.01" min="0" name="nilai_maks[{{ $category->value }}]"
+                                           value="{{ old('nilai_maks.'.$category->value, $assessmentSettings['nilai_maks'][$category->value] ?? '') }}"
+                                           placeholder="Tanpa batas atas">
+                                </td>
+                                <td>
+                                    <input type="number" step="0.01" min="0" name="ambang_lulus[{{ $category->value }}]"
+                                           value="{{ old('ambang_lulus.'.$category->value, $assessmentSettings['ambang_lulus'][$category->value] ?? '') }}"
+                                           placeholder="Belum diset">
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="field field-wide" style="margin-top:12px;">
+                <label for="rumus">Catatan rumus (opsional)</label>
+                <textarea id="rumus" name="rumus" maxlength="500" placeholder="Teks catatan rumus yang berlaku di LPK">{{ old('rumus', $assessmentSettings['rumus'] ?? '') }}</textarea>
+                <p class="helper-text">Ambang bersifat informasi/konfigurasi; antarmuka nilai tidak menampilkan label lulus atau gagal.</p>
+            </div>
+
+            <div class="form-actions">
+                <button class="btn" type="submit">Simpan Parameter Penilaian</button>
+            </div>
+        </form>
+    </section>
+
+    <section class="panel">
         <form method="POST" action="{{ route('academic.settings.attendance.update') }}">
             @csrf
             <div class="panel-head">

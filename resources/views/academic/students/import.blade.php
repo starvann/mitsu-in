@@ -120,6 +120,44 @@
                 <form method="POST" action="{{ route('academic.students.import.store') }}" style="margin-top:18px;">
                     @csrf
                     <input type="hidden" name="token" value="{{ $token }}">
+                    @if(! empty($classSuggestions))
+                        <div class="panel" style="margin-bottom:16px;">
+                            <div class="panel-head">
+                                <h2>Kelas resmi hasil pratinjau</h2>
+                                <span class="muted">Kelas dari kolom/tanggal masuk. Bisa disesuaikan ke kelas resmi sebelum impor.</span>
+                            </div>
+                            <div class="table-scroll">
+                                <table class="data-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Kelas terdeteksi</th>
+                                            <th>Siswa</th>
+                                            <th>Kelas resmi yang dipilih</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach($classSuggestions as $suggestion)
+                                            @php($key = base64_encode($suggestion['nama']))
+                                            <tr>
+                                                <td><strong>{{ $suggestion['nama'] }}</strong></td>
+                                                <td>{{ $suggestion['count'] }}</td>
+                                                <td>
+                                                    <select name="class_existing[{{ $key }}]" data-searchable>
+                                                        <option value="">— buat kelas baru dengan nama tersebut —</option>
+                                                        @foreach($classes as $class)
+                                                            <option value="{{ $class->id }}" @selected((int) $suggestion['existing_id'] === (int) $class->id)>{{ $class->nama }}</option>
+                                                        @endforeach
+                                                    </select>
+                                                    <input name="class_new[{{ $key }}]" type="text" value="{{ $suggestion['existing_id'] ? '' : $suggestion['nama'] }}" placeholder="Nama kelas resmi baru (opsional)" style="margin-top:6px;">
+                                                </td>
+                                            </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table>
+                            </div>
+                            <p class="helper-text">Isi nama kelas baru untuk membuat kelas resmi, atau pilih kelas yang sudah ada. Nama yang sama dengan kelas lama akan memakai kelas tersebut.</p>
+                        </div>
+                    @endif
                     <div class="filter-bar" style="margin-bottom:0;">
                         <div class="field">
                             <label for="mode">Mode impor</label>

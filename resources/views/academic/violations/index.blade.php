@@ -116,9 +116,9 @@
             @if($students->isEmpty())
                 <p class="muted">Belum ada siswa aktif pada pilihan kelas ini.</p>
             @else
-                <form method="POST" action="{{ route('academic.violations.store') }}">
+                <form method="POST" action="{{ route('academic.violations.store') }}" enctype="multipart/form-data">
                     @csrf
-                    @include('academic.violations.fields', ['violation' => null, 'activeViolationTypes' => $activeViolationTypes])
+                    @include('academic.violations.fields', ['violation' => null, 'activeViolationTypes' => $activeViolationTypes, 'violationTypes' => $violationTypes])
                     <div class="form-actions">
                         <button class="btn" type="submit" @disabled($activeViolationTypes->isEmpty())>Simpan Pelanggaran</button>
                     </div>
@@ -227,8 +227,8 @@
                                 </td>
                                 <td>
                                     {{ $violation->jenis_pelanggaran }}
-                                    @if($violation->bukti_path)
-                                        <br><a href="{{ $violation->bukti_path }}" target="_blank" rel="noopener">Lihat bukti</a>
+                                    @if(! empty($evidenceUrls[$violation->id]))
+                                        <br><a href="{{ $evidenceUrls[$violation->id] }}" target="_blank" rel="noopener">Lihat bukti</a>
                                     @endif
                                 </td>
                                 <td class="num-col">{{ $violation->poin }}</td>
@@ -243,10 +243,10 @@
                                         <details class="row-editor">
                                             <summary>Ubah</summary>
                                             <div>
-                                                <form method="POST" action="{{ route('academic.violations.update', $violation) }}">
+                                                <form method="POST" action="{{ route('academic.violations.update', $violation) }}" enctype="multipart/form-data">
                                                     @csrf
                                                     @method('PUT')
-                                                    @include('academic.violations.fields', ['violation' => $violation, 'activeViolationTypes' => $activeViolationTypes])
+                                                    @include('academic.violations.fields', ['violation' => $violation, 'activeViolationTypes' => $activeViolationTypes, 'violationTypes' => $violationTypes])
                                                     <div class="form-actions">
                                                         <button class="btn btn-small" type="submit">Simpan Perubahan</button>
                                                     </div>
@@ -276,16 +276,21 @@
 
     <script>
         (() => {
-            const type = document.getElementById('violation-type');
-            const points = document.getElementById('violation-points');
-            if (!type || !points) return;
+            document.querySelectorAll('.js-violation-type').forEach((type) => {
+                const form = type.closest('form');
+                const points = form?.querySelector('.js-violation-points');
+                if (!points) return;
 
-            const syncPoints = () => {
-                points.value = type.selectedOptions[0]?.dataset.poin ?? '';
-            };
+                const syncPoints = () => {
+                    const selected = type.selectedOptions[0];
+                    if (selected && selected.dataset.poin !== undefined && type.value !== '') {
+                        points.value = selected.dataset.poin;
+                    }
+                };
 
-            type.addEventListener('change', syncPoints);
-            syncPoints();
+                type.addEventListener('change', syncPoints);
+                syncPoints();
+            });
         })();
     </script>
 </x-academic>

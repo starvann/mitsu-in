@@ -13,8 +13,13 @@ use App\Models\User;
 use App\Services\Academic\ReportService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class StudentController extends Controller
 {
@@ -45,8 +50,16 @@ class StudentController extends Controller
             ->paginate(25)
             ->withQueryString();
 
+        $documentUrls = [];
+        if (Gate::allows('admin')) {
+            foreach ($students as $student) {
+                $documentUrls[$student->id] = $this->documentUrls($student);
+            }
+        }
+
         return view('academic.students.index', [
             'students' => $students,
+            'documentUrls' => $documentUrls,
             'classes' => SchoolClass::orderBy('nama')->get(),
             'keyword' => $keyword,
             'urutan' => $urutan,
@@ -74,7 +87,12 @@ class StudentController extends Controller
             ->orderBy('nama')
             ->get();
 
-        return view('academic.students.show', compact('student', 'availableAccounts', 'summary'));
+        return view('academic.students.show', [
+            'student' => $student,
+            'availableAccounts' => $availableAccounts,
+            'summary' => $summary,
+            'documentUrls' => $this->documentUrls($student),
+        ]);
     }
 
     public function summary(Student $student, ReportService $report): JsonResponse
@@ -89,6 +107,7 @@ class StudentController extends Controller
         ]);
 
         $summary = $report->build($student, now()->startOfMonth());
+        $isAdmin = Gate::allows('admin');
 
         return response()->json([
             'student' => [
@@ -105,10 +124,9 @@ class StudentController extends Controller
                 'status_keberadaan' => $student->status_keberadaan?->label(),
                 'tanggal_masuk' => $student->tanggal_masuk?->format('d/m/Y'),
                 'tanggal_lulus_job' => $student->tanggal_lulus_job?->format('d/m/Y'),
-                'foto' => $student->dok_pas_foto,
+                'foto' => $isAdmin ? ($this->documentUrls($student)['dok_pas_foto'] ?? null) : null,
                 'inisial' => mb_strtoupper(mb_substr($student->nama, 0, 2)),
             ],
-            'period' => $summary['period']?->label,
             'month' => $summary['month']->locale('id')->translatedFormat('F Y'),
             'scores' => [
                 'ujikom' => $summary['ujikom'],
@@ -139,15 +157,8 @@ class StudentController extends Controller
                 'tindakan' => $violation->tindakan,
                 'status' => $violation->status_tindakan?->label(),
             ])->values()->all(),
-            'documents' => collect([
-                'Pas foto' => $student->dok_pas_foto,
-                'KTP' => $student->dok_ktp,
-                'Akta' => $student->dok_akta,
-                'Ijazah' => $student->dok_ijazah,
-                'Surat izin orang tua' => $student->dok_surat_izin_ortu,
-                'MCU 1' => $student->dok_mcu1,
-            ])->filter()->all(),
-            'can_edit' => auth()->user()?->role === 'admn' && auth()->user()?->status === 'accepted',
+            'documents' => $isAdmin ? array_filter($this->documentUrls($student)) : [],
+            'can_edit' => $isAdmin,
         ]);
     }
 
@@ -161,6 +172,8 @@ class StudentController extends Controller
             'statuses' => StudentStatus::cases(),
             'presences' => StudentPresence::cases(),
             'genders' => Gender::cases(),
+            'documentLabels' => Student::DOCUMENT_FIELDS,
+            'documentUrls' => [],
         ]);
     }
 
@@ -170,7 +183,8 @@ class StudentController extends Controller
 
         $data = $this->validated($request);
 
-        Student::create($data);
+        $student = Student::create(collect($data)->except($this->documentFields())->all());
+        $this->storeDocuments($request, $student);
 
         return redirect()->route('academic.students.index')->with('success', 'Siswa berhasil ditambahkan.');
     }
@@ -185,6 +199,8 @@ class StudentController extends Controller
             'statuses' => StudentStatus::cases(),
             'presences' => StudentPresence::cases(),
             'genders' => Gender::cases(),
+            'documentLabels' => Student::DOCUMENT_FIELDS,
+            'documentUrls' => $this->documentUrls($student),
         ]);
     }
 
@@ -193,7 +209,8 @@ class StudentController extends Controller
         Gate::authorize('admin');
 
         $data = $this->validated($request, $student);
-        $student->update($data);
+        $student->update(collect($data)->except($this->documentFields())->all());
+        $this->storeDocuments($request, $student);
 
         return redirect()->route('academic.students.show', $student)->with('success', 'Data siswa berhasil diperbarui.');
     }
@@ -201,6 +218,12 @@ class StudentController extends Controller
     public function destroy(Student $student)
     {
         Gate::authorize('admin');
+
+        if ($this->hasHistory($student)) {
+            return back()->withErrors([
+                'student' => 'Siswa memiliki riwayat akademik dan tidak dapat dihapus. Ubah status siswa menjadi nonaktif untuk mempertahankan riwayat.',
+            ]);
+        }
 
         $student->delete();
 
@@ -215,6 +238,20 @@ class StudentController extends Controller
         $student->restore();
 
         return redirect()->route('academic.students.show', $student)->with('success', 'Siswa berhasil dipulihkan.');
+    }
+
+    public function document(Student $student, string $field): StreamedResponse
+    {
+        Gate::authorize('admin');
+
+        abort_unless(array_key_exists($field, Student::DOCUMENT_FIELDS), 404);
+
+        $path = (string) ($student->{$field} ?? '');
+
+        abort_if($path === '' || $student->hasLegacyDocumentUrl($field) || str_starts_with($path, 'data:'), 404);
+        abort_unless(Storage::disk('local')->exists($path), 404);
+
+        return Storage::disk('local')->download($path, basename($path));
     }
 
     public function linkAccount(Request $request, Student $student)
@@ -251,12 +288,36 @@ class StudentController extends Controller
         return back()->with('success', 'Tautan akun berhasil dilepas.');
     }
 
+    /**
+     * @return array<int, string>
+     */
+    private function documentFields(): array
+    {
+        return array_keys(Student::DOCUMENT_FIELDS);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
     private function validated(Request $request, ?Student $student = null): array
     {
-        $data = $request->validate([
+        $request->merge(['nis' => trim((string) $request->input('nis'))]);
+
+        $rules = [
             'nis' => [
-                'required', 'string', 'max:40',
-                Rule::unique('students', 'nis')->ignore($student?->id),
+                'required',
+                'string',
+                'max:40',
+                function (string $attribute, mixed $value, $fail) use ($student): void {
+                    $exists = Student::withTrashed()
+                        ->whereRaw('LOWER(TRIM(nis)) = ?', [mb_strtolower(trim((string) $value))])
+                        ->when($student, fn ($query) => $query->where('id', '!=', $student->id))
+                        ->exists();
+
+                    if ($exists) {
+                        $fail('NIS sudah digunakan (perbandingan tidak membedakan huruf besar/kecil).');
+                    }
+                },
             ],
             'nama' => ['required', 'string', 'max:200'],
             'jenis_kelamin' => ['required', Rule::in(array_column(Gender::cases(), 'value'))],
@@ -269,17 +330,112 @@ class StudentController extends Controller
             'tanggal_lulus_job' => ['nullable', 'date'],
             'status' => ['required', Rule::in(array_column(StudentStatus::cases(), 'value'))],
             'status_keberadaan' => ['nullable', Rule::in(array_column(StudentPresence::cases(), 'value'))],
-            'dok_pas_foto' => ['nullable', 'string'],
-            'dok_ktp' => ['nullable', 'string'],
-            'dok_akta' => ['nullable', 'string'],
-            'dok_ijazah' => ['nullable', 'string'],
-            'dok_surat_izin_ortu' => ['nullable', 'string'],
-            'dok_mcu1' => ['nullable', 'string'],
             'catatan' => ['nullable', 'string'],
-        ]);
+        ];
+
+        foreach ($this->documentFields() as $field) {
+            $rules[$field] = $request->hasFile($field)
+                ? ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:5120']
+                : ['nullable', 'string', 'max:2000'];
+        }
+
+        $data = $request->validate($rules);
+
+        if (($data['status'] ?? null) === StudentStatus::AKTIF->value && empty($data['kelas_id'])) {
+            throw ValidationException::withMessages([
+                'kelas_id' => 'Siswa aktif wajib memiliki kelas resmi. Pilih kelas terlebih dahulu.',
+            ]);
+        }
 
         $data['kelas_id'] = $data['kelas_id'] ?? null;
 
+        foreach ($this->documentFields() as $field) {
+            if ($request->hasFile($field)) {
+                $data[$field] = null;
+            }
+        }
+
         return $data;
+    }
+
+    private function storeDocuments(Request $request, Student $student): void
+    {
+        foreach ($this->documentFields() as $field) {
+            if (! $request->hasFile($field)) {
+                continue;
+            }
+
+            /** @var UploadedFile $file */
+            $file = $request->file($field);
+            $old = (string) ($student->{$field} ?? '');
+
+            if ($old !== '' && $student->hasStoredDocument($field)) {
+                Storage::disk('local')->delete($old);
+            }
+
+            $extension = strtolower($file->getClientOriginalExtension() ?: $file->extension() ?: 'bin');
+            $path = $file->storeAs(
+                'student-documents/'.$student->id,
+                $field.'-'.now()->format('YmdHis').'-'.bin2hex(random_bytes(4)).'.'.$extension,
+                'local',
+            );
+
+            $student->forceFill([$field => $path])->save();
+        }
+    }
+
+    /**
+     * @return array<string, string|null>
+     */
+    private function documentUrls(Student $student): array
+    {
+        if (! Gate::allows('admin')) {
+            return [];
+        }
+
+        $urls = [];
+
+        foreach ($this->documentFields() as $field) {
+            $value = (string) ($student->{$field} ?? '');
+
+            if ($value === '') {
+                $urls[$field] = null;
+
+                continue;
+            }
+
+            if ($student->hasLegacyDocumentUrl($field)) {
+                $urls[$field] = $value;
+
+                continue;
+            }
+
+            if (! $student->hasStoredDocument($field)) {
+                $urls[$field] = null;
+
+                continue;
+            }
+
+            $urls[$field] = URL::temporarySignedRoute(
+                'academic.students.document',
+                now()->addMinutes(5),
+                ['student' => $student->id, 'field' => $field],
+            );
+        }
+
+        return $urls;
+    }
+
+    private function hasHistory(Student $student): bool
+    {
+        return $student->examScores()->exists()
+            || $student->chapterScores()->exists()
+            || $student->attendances()->exists()
+            || $student->monthlyAttendances()->exists()
+            || $student->violations()->exists()
+            || $student->runningSessions()->exists()
+            || $student->jft()->exists()
+            || $student->job()->exists()
+            || $student->gradeChangeLogs()->exists();
     }
 }

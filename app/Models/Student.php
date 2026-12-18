@@ -25,16 +25,41 @@ class Student extends Model
         'tanggal_lulus_job' => 'date',
     ];
 
+    public const DOCUMENT_FIELDS = [
+        'dok_pas_foto' => 'Pas foto',
+        'dok_ktp' => 'KTP',
+        'dok_akta' => 'Akta',
+        'dok_ijazah' => 'Ijazah',
+        'dok_surat_izin_ortu' => 'Surat izin orang tua',
+        'dok_mcu1' => 'MCU 1',
+    ];
+
     protected static function booted(): void
     {
         static::saving(function (Student $student) {
-            if ($student->isDirty('tanggal_masuk') && $student->tanggal_masuk) {
-                $student->kelompok_impor = $student->tanggal_masuk
-                    ->copy()
-                    ->locale('id')
-                    ->translatedFormat('F Y');
+            if ($student->isDirty('nis') || $student->nis === null) {
+                $student->nis = trim((string) $student->nis);
             }
         });
+    }
+
+    public function scopeWhereNisCi(Builder $query, string $nis): Builder
+    {
+        return $query->whereRaw('LOWER(TRIM(nis)) = ?', [mb_strtolower(trim($nis))]);
+    }
+
+    public function hasLegacyDocumentUrl(string $field): bool
+    {
+        $value = (string) ($this->{$field} ?? '');
+
+        return $value !== '' && (bool) preg_match('~^https?://~i', $value);
+    }
+
+    public function hasStoredDocument(string $field): bool
+    {
+        $value = (string) ($this->{$field} ?? '');
+
+        return $value !== '' && ! preg_match('~^https?://~i', $value) && ! str_starts_with($value, 'data:');
     }
 
     public function user()

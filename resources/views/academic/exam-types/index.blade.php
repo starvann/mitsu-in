@@ -1,241 +1,226 @@
 <x-academic title="Jenis Ujian">
+    <x-slot:head>
+        <style>
+            .bab-map { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 3px; max-width: 480px; }
+            .bab-map span { text-align: center; font-size: 10px; padding: 3px 0; border-radius: 4px; background: #eef0f4; color: #555; }
+            .bab-map span.is-covered { background: #dbeafe; color: #1d4ed8; font-weight: 600; }
+        </style>
+    </x-slot:head>
+
     <div class="page-head">
         <div>
             <h1>Jenis Ujian</h1>
-            <p>Ujikom bersifat global. Shiken dibuat per kelas dengan rentang bab sendiri.</p>
+            <p>Ujikom 1 &amp; 2 disiapkan otomatis untuk setiap kelas. Shiken dibuat per kelas dengan rentang bab berurutan dan tidak tumpang tindih.</p>
         </div>
-        <a class="btn btn-secondary" href="{{ route('academic.assessments.index') }}">Buka Penilaian</a>
+        <div class="actions">
+            <a class="btn btn-secondary" href="{{ route('academic.assessments.index') }}">Buka Penilaian</a>
+            <a class="btn btn-secondary" href="{{ route('academic.classes.index') }}">Kelas</a>
+        </div>
     </div>
 
-    @can('admin')
-        <div class="section-split">
-            <section class="panel">
-                <div class="panel-head">
-                    <h2>Tambah Ujikom</h2>
-                </div>
-                <form method="POST" action="{{ route('academic.exam-types.store') }}">
-                    @csrf
-                    <input type="hidden" name="kategori" value="ujikom">
-                    <div class="form-grid">
-                        <div class="field">
-                            <label for="ujikom_kode">Kode</label>
-                            <input id="ujikom_kode" name="kode" type="text" value="{{ old('kategori') === 'ujikom' ? old('kode') : '' }}" placeholder="ujikom_1" required>
-                        </div>
-                        <div class="field">
-                            <label for="ujikom_label">Label</label>
-                            <input id="ujikom_label" name="label" type="text" value="{{ old('kategori') === 'ujikom' ? old('label') : '' }}" placeholder="Ujikom 1 (Bab 1–25)" required>
-                        </div>
-                        <div class="field">
-                            <label for="ujikom_bab_awal">Bab awal</label>
-                            <input id="ujikom_bab_awal" name="bab_awal" type="number" min="1" max="50" value="{{ old('kategori') === 'ujikom' ? old('bab_awal', 1) : 1 }}">
-                        </div>
-                        <div class="field">
-                            <label for="ujikom_bab_akhir">Bab akhir</label>
-                            <input id="ujikom_bab_akhir" name="bab_akhir" type="number" min="1" max="50" value="{{ old('kategori') === 'ujikom' ? old('bab_akhir', 25) : 25 }}">
-                        </div>
-                        <div class="field">
-                            <label for="ujikom_max_remedial">Maks. remedial</label>
-                            <input id="ujikom_max_remedial" name="max_remedial" type="number" min="0" max="2" value="{{ old('kategori') === 'ujikom' ? old('max_remedial', 2) : 2 }}">
-                        </div>
-                        <div class="field">
-                            <label for="ujikom_urutan">Urutan</label>
-                            <input id="ujikom_urutan" name="urutan" type="number" min="0" value="{{ old('kategori') === 'ujikom' ? old('urutan', 0) : 0 }}">
-                        </div>
-                    </div>
-                    <div class="form-actions">
-                        <button class="btn" type="submit">Simpan Ujikom</button>
-                    </div>
-                </form>
-            </section>
-
-            <section class="panel">
-                <div class="panel-head">
-                    <h2>Tambah Shiken</h2>
-                </div>
-                <form method="POST" action="{{ route('academic.exam-types.store') }}">
-                    @csrf
-                    <input type="hidden" name="kategori" value="shiken">
-                    <div class="form-grid">
-                        <div class="field field-wide">
-                            <label for="shiken_kelas">Kelas</label>
-                            <select id="shiken_kelas" name="kelas_id" required data-searchable>
-                                <option value="">Pilih kelas</option>
-                                @foreach($classes as $class)
-                                    <option value="{{ $class->id }}" @selected(old('kategori') === 'shiken' && (string) old('kelas_id') === (string) $class->id)>{{ $class->nama }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                        <div class="field">
-                            <label for="shiken_kode">Kode</label>
-                            <input id="shiken_kode" name="kode" type="text" value="{{ old('kategori') === 'shiken' ? old('kode') : '' }}" placeholder="shiken_agustus_1" required>
-                        </div>
-                        <div class="field">
-                            <label for="shiken_label">Label</label>
-                            <input id="shiken_label" name="label" type="text" value="{{ old('kategori') === 'shiken' ? old('label') : '' }}" placeholder="Shiken 1" required>
-                        </div>
-                        <div class="field">
-                            <label for="shiken_bab_awal">Bab awal</label>
-                            <input id="shiken_bab_awal" name="bab_awal" type="number" min="1" max="50" value="{{ old('kategori') === 'shiken' ? old('bab_awal', 1) : 1 }}" required>
-                        </div>
-                        <div class="field">
-                            <label for="shiken_bab_akhir">Bab akhir</label>
-                            <input id="shiken_bab_akhir" name="bab_akhir" type="number" min="1" max="50" value="{{ old('kategori') === 'shiken' ? old('bab_akhir', 25) : 25 }}" required>
-                        </div>
-                        <div class="field">
-                            <label for="shiken_urutan">Urutan</label>
-                            <input id="shiken_urutan" name="urutan" type="number" min="0" value="{{ old('kategori') === 'shiken' ? old('urutan', 0) : 0 }}">
-                        </div>
-                    </div>
-                    <div class="form-actions">
-                        <button class="btn" type="submit">Simpan Shiken</button>
-                    </div>
-                </form>
-            </section>
+    @if($errors->any())
+        <div class="flash error">
+            <ul>
+                @foreach($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
         </div>
+    @endif
+
+    @can('admin')
+        <section class="panel">
+            <div class="panel-head">
+                <h2>Tambah Shiken per kelas</h2>
+            </div>
+            <form method="POST" action="{{ route('academic.exam-types.store') }}">
+                @csrf
+                <div class="form-grid">
+                    <div class="field">
+                        <label for="shiken_kelas">Kelas</label>
+                        <select id="shiken_kelas" name="kelas_id" required data-searchable>
+                            <option value="">Pilih kelas</option>
+                            @foreach($classes as $class)
+                                <option value="{{ $class->id }}" @selected((string) old('kelas_id') === (string) $class->id)>{{ $class->nama }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="shiken_label">Label (opsional)</label>
+                        <input id="shiken_label" name="label" type="text" value="{{ old('label') }}" placeholder="Otomatis: Shiken 1">
+                    </div>
+                    <div class="field">
+                        <label for="shiken_bab_awal">Bab awal</label>
+                        <input id="shiken_bab_awal" name="bab_awal" type="number" min="1" max="50" value="{{ old('bab_awal', 1) }}">
+                        <p class="helper-text">Kosongkan untuk melanjutkan bab setelah Shiken terakhir.</p>
+                    </div>
+                    <div class="field">
+                        <label for="shiken_bab_akhir">Bab akhir</label>
+                        <input id="shiken_bab_akhir" name="bab_akhir" type="number" min="1" max="50" value="{{ old('bab_akhir', 25) }}" required>
+                    </div>
+                </div>
+                <div class="form-actions">
+                    <button class="btn" type="submit">Simpan Shiken</button>
+                </div>
+            </form>
+        </section>
     @endcan
 
-    <section class="panel">
-        <div class="panel-head">
-            <h2>Daftar jenis ujian</h2>
-            <span class="muted">{{ $examTypes->count() }} jenis</span>
-        </div>
+    @forelse($classes as $class)
+        @php
+            $covered = [];
+            foreach ($class->shikenTypes as $type) {
+                if ($type->bab_awal !== null && $type->bab_akhir !== null) {
+                    for ($bab = (int) $type->bab_awal; $bab <= (int) $type->bab_akhir; $bab++) {
+                        $covered[$bab] = true;
+                    }
+                }
+            }
+        @endphp
+        <section class="panel">
+            <div class="panel-head">
+                <div>
+                    <h2>{{ $class->nama }}</h2>
+                    <p class="helper-text">Peta bab Shiken: sel biru berarti bab sudah dicakup.</p>
+                </div>
+                <span class="muted">{{ $class->ujikomTypes->count() }} Ujikom · {{ $class->shikenTypes->count() }} Shiken</span>
+            </div>
 
-        <div class="table-scroll">
-            <table class="data-table">
-                <thead>
-                    <tr>
-                        <th>Kategori</th>
-                        <th>Kode / Label</th>
-                        <th>Kelas</th>
-                        <th>Bab</th>
-                        <th>Remedial</th>
-                        <th>Status</th>
-                        <th>Nilai</th>
-                        <th>Aksi</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @forelse($examTypes as $examType)
+            <div class="bab-map" style="margin-bottom:14px;">
+                @for($bab = 1; $bab <= 50; $bab++)
+                    <span class="{{ isset($covered[$bab]) ? 'is-covered' : '' }}">{{ $bab }}</span>
+                @endfor
+            </div>
+
+            <div class="table-scroll">
+                <table class="data-table">
+                    <thead>
                         <tr>
-                            <td>
-                                <span class="badge {{ $examType->kategori?->value === 'ujikom' ? 'badge-warn' : 'badge-muted' }}">
-                                    {{ $examType->kategori?->label() }}
-                                </span>
-                            </td>
-                            <td>
-                                <strong>{{ $examType->label }}</strong><br>
-                                <span class="muted">{{ $examType->kode }}</span>
-                            </td>
-                            <td>{{ $examType->schoolClass?->nama ?? 'Global' }}</td>
-                            <td>
-                                @if($examType->bab_awal !== null)
-                                    {{ $examType->bab_awal }}–{{ $examType->bab_akhir }}
-                                @else
-                                    —
-                                @endif
-                            </td>
-                            <td>{{ $examType->max_remedial }}</td>
-                            <td>
-                                <span class="badge {{ $examType->aktif ? 'badge-ok' : 'badge-danger' }}">
-                                    {{ $examType->aktif ? 'Aktif' : 'Nonaktif' }}
-                                </span>
-                            </td>
-                            <td>{{ number_format($examType->scores_count, 0, ',', '.') }}</td>
-                            <td>
-                                <div class="row-actions">
+                            <th>Kategori</th>
+                            <th>Kode / Label</th>
+                            <th>Rentang bab</th>
+                            <th>Remedial</th>
+                            <th>Status</th>
+                            <th class="num-col">Nilai</th>
+                            <th>Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach($class->ujikomTypes->sortBy('slot') as $type)
+                            <tr>
+                                <td><span class="badge badge-warn">Ujikom {{ $type->slot }}</span></td>
+                                <td><strong>{{ $type->label }}</strong><br><span class="muted">{{ $type->kode }}</span></td>
+                                <td>{{ $type->rangeLabel() ?: '—' }}</td>
+                                <td>{{ $type->max_remedial }} (Awal + 2 remedial)</td>
+                                <td><span class="badge {{ $type->aktif ? 'badge-ok' : 'badge-danger' }}">{{ $type->aktif ? 'Aktif' : 'Nonaktif' }}</span></td>
+                                <td class="num-col">{{ number_format($type->scores_count ?? 0, 0, ',', '.') }}</td>
+                                <td>
                                     @can('admin')
-                                        @if($examType->scores_count > 0)
-                                            <form class="inline-form" method="POST" action="{{ route('academic.exam-types.toggle', $examType) }}">
-                                                @csrf
-                                                <input type="hidden" name="aktif" value="{{ $examType->aktif ? 0 : 1 }}">
-                                                <button class="btn btn-secondary btn-small" type="submit">
-                                                    {{ $examType->aktif ? 'Nonaktifkan' : 'Aktifkan' }}
-                                                </button>
-                                            </form>
-                                        @else
-                                            <form class="inline-form" method="POST" action="{{ route('academic.exam-types.destroy', $examType) }}"
-                                                  onsubmit="return confirm('Hapus {{ $examType->label }}?')">
-                                                @csrf
-                                                @method('DELETE')
-                                                <button class="btn btn-danger btn-small" type="submit">Hapus</button>
-                                            </form>
-                                        @endif
-                                    @endcan
-                                </div>
-
-                                @can('admin')
-                                    @if($examType->scores_count > 0)
-                                        <p class="helper-text">Sudah memiliki nilai. Hanya status aktif yang dapat diubah.</p>
-                                    @else
                                         <details class="row-editor">
-                                            <summary>Edit</summary>
+                                            <summary>Atur rentang</summary>
                                             <div>
-                                                <form method="POST" action="{{ route('academic.exam-types.update', $examType) }}">
+                                                <form method="POST" action="{{ route('academic.exam-types.update', $type) }}">
                                                     @csrf
                                                     @method('PUT')
-                                                    <input type="hidden" name="kategori" value="{{ $examType->kategori?->value }}">
-                                                    <input type="hidden" name="aktif" value="0">
                                                     <div class="form-grid">
-                                                        @if($examType->kategori?->value === 'shiken')
-                                                            <div class="field field-wide">
-                                                                <label>Kelas</label>
-                                                                <select name="kelas_id" required data-searchable>
-                                                                    @foreach($classes as $class)
-                                                                        <option value="{{ $class->id }}" @selected((int) $examType->kelas_id === $class->id)>{{ $class->nama }}</option>
-                                                                    @endforeach
-                                                                </select>
-                                                            </div>
-                                                        @endif
-                                                        <div class="field">
-                                                            <label>Kode</label>
-                                                            <input name="kode" type="text" value="{{ $examType->kode }}" required>
-                                                        </div>
                                                         <div class="field">
                                                             <label>Label</label>
-                                                            <input name="label" type="text" value="{{ $examType->label }}" required>
+                                                            <input name="label" type="text" value="{{ $type->label }}" maxlength="120">
                                                         </div>
                                                         <div class="field">
                                                             <label>Bab awal</label>
-                                                            <input name="bab_awal" type="number" min="1" max="50" value="{{ $examType->bab_awal }}">
+                                                            <input name="bab_awal" type="number" min="1" max="50" value="{{ $type->bab_awal }}">
                                                         </div>
                                                         <div class="field">
                                                             <label>Bab akhir</label>
-                                                            <input name="bab_akhir" type="number" min="1" max="50" value="{{ $examType->bab_akhir }}">
-                                                        </div>
-                                                        @if($examType->kategori?->value === 'ujikom')
-                                                            <div class="field">
-                                                                <label>Maks. remedial</label>
-                                                                <input name="max_remedial" type="number" min="0" max="2" value="{{ $examType->max_remedial }}">
-                                                            </div>
-                                                        @endif
-                                                        <div class="field">
-                                                            <label>Urutan</label>
-                                                            <input name="urutan" type="number" min="0" value="{{ $examType->urutan }}">
-                                                        </div>
-                                                        <div class="field field-wide">
-                                                            <label class="check">
-                                                                <input name="aktif" type="checkbox" value="1" @checked($examType->aktif)>
-                                                                Aktif
-                                                            </label>
+                                                            <input name="bab_akhir" type="number" min="1" max="50" value="{{ $type->bab_akhir }}">
                                                         </div>
                                                     </div>
+                                                    <p class="helper-text">Perubahan rentang Ujikom memerlukan konfirmasi dan dicatat pada log.</p>
+                                                    <div class="form-actions">
+                                                        <button class="btn btn-small" type="submit">Simpan</button>
+                                                    </div>
+                                                </form>
+                                            </div>
+                                        </details>
+                                    @endcan
+                                </td>
+                            </tr>
+                        @endforeach
+
+                        @forelse($class->shikenTypes->sortBy('urutan') as $type)
+                            <tr>
+                                <td><span class="badge badge-muted">Shiken {{ $type->urutan }}</span></td>
+                                <td><strong>{{ $type->label }}</strong><br><span class="muted">{{ $type->kode }}</span></td>
+                                <td>{{ $type->rangeLabel() ?: '—' }}</td>
+                                <td>{{ $type->max_remedial }}</td>
+                                <td><span class="badge {{ $type->aktif ? 'badge-ok' : 'badge-danger' }}">{{ $type->aktif ? 'Aktif' : 'Nonaktif' }}</span></td>
+                                <td class="num-col">{{ number_format($type->scores_count ?? 0, 0, ',', '.') }}</td>
+                                <td>
+                                    @can('admin')
+                                        <div class="row-actions">
+                                            @if(($type->scores_count ?? 0) > 0)
+                                                <form class="inline-form" method="POST" action="{{ route('academic.exam-types.toggle', $type) }}">
+                                                    @csrf
+                                                    <input type="hidden" name="aktif" value="{{ $type->aktif ? 0 : 1 }}">
+                                                    <button class="btn btn-secondary btn-small" type="submit">{{ $type->aktif ? 'Nonaktifkan' : 'Aktifkan' }}</button>
+                                                </form>
+                                            @else
+                                                <form class="inline-form" method="POST" action="{{ route('academic.exam-types.destroy', $type) }}"
+                                                      onsubmit="return confirm('Hapus {{ $type->label }}?')">
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <button class="btn btn-danger btn-small" type="submit">Hapus</button>
+                                                </form>
+                                            @endif
+                                        </div>
+                                        <details class="row-editor">
+                                            <summary>Edit rentang</summary>
+                                            <div>
+                                                <form method="POST" action="{{ route('academic.exam-types.update', $type) }}">
+                                                    @csrf
+                                                    @method('PUT')
+                                                    <div class="form-grid">
+                                                        <div class="field field-wide">
+                                                            <label>Label</label>
+                                                            <input name="label" type="text" value="{{ $type->label }}" maxlength="120">
+                                                        </div>
+                                                        <div class="field">
+                                                            <label>Bab awal</label>
+                                                            <input name="bab_awal" type="number" min="1" max="50" value="{{ $type->bab_awal }}" required>
+                                                        </div>
+                                                        <div class="field">
+                                                            <label>Bab akhir</label>
+                                                            <input name="bab_akhir" type="number" min="1" max="50" value="{{ $type->bab_akhir }}" required>
+                                                        </div>
+                                                    </div>
+                                                    @if(($type->scores_count ?? 0) > 0)
+                                                        <label class="check">
+                                                            <input type="checkbox" name="confirm" value="1">
+                                                            Saya Admin dan mengonfirmasi perubahan rentang Shiken yang sudah memiliki nilai (dicatat pada log).
+                                                        </label>
+                                                    @endif
                                                     <div class="form-actions">
                                                         <button class="btn btn-small" type="submit">Simpan Perubahan</button>
                                                     </div>
                                                 </form>
                                             </div>
                                         </details>
-                                    @endif
-                                @endcan
-                            </td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="8" class="empty">Belum ada jenis ujian. Tambahkan Ujikom atau Shiken.</td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
-    </section>
+                                    @endcan
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="7" class="empty">Belum ada Shiken untuk kelas ini.</td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    @empty
+        <section class="panel">
+            <p class="empty">Belum ada kelas resmi. Buat kelas terlebih dahulu di menu Kelas.</p>
+        </section>
+    @endforelse
 </x-academic>

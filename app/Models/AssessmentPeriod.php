@@ -17,14 +17,14 @@ class AssessmentPeriod extends Model
         'locked_at' => 'datetime',
     ];
 
-    public function examScores()
+    public function archivedExamScores()
     {
-        return $this->hasMany(ExamScore::class, 'period_id');
+        return $this->hasMany(ArchivedExamScore::class, 'period_id');
     }
 
-    public function chapterScores()
+    public function archivedChapterScores()
     {
-        return $this->hasMany(ChapterScore::class, 'period_id');
+        return $this->hasMany(ArchivedChapterScore::class, 'period_id');
     }
 
     public function lockedBy()
