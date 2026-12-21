@@ -72,6 +72,15 @@
             </select>
         </div>
         <div class="field">
+            <label for="branch_id">Cabang</label>
+            <select id="branch_id" name="branch_id">
+                <option value="">Semua cabang</option>
+                @foreach($branches as $branch)
+                    <option value="{{ $branch->id }}" @selected((string) request('branch_id') === (string) $branch->id)>{{ $branch->nama }}</option>
+                @endforeach
+            </select>
+        </div>
+        <div class="field">
             <label for="angkatan">Angkatan</label>
             <select id="angkatan" name="angkatan" data-searchable>
                 <option value="">Semua angkatan</option>
@@ -135,6 +144,7 @@
                     <tr>
                         <th>Identitas siswa</th>
                         <th>Kelas</th>
+                        <th>Cabang</th>
                         <th class="center-col">Jenis kelamin</th>
                         <th>TTL &amp; alamat</th>
                         <th>No. telepon</th>
@@ -170,6 +180,7 @@
                                                 'nis' => $student->nis,
                                                 'nama' => $student->nama,
                                                 'kelas' => $student->namaKelas(),
+                                                'branch' => $student->branch?->nama,
                                                 'status' => $student->status?->label(),
                                                 'gender' => $student->jenis_kelamin?->label(),
                                                 'ttl' => $student->ttl,
@@ -190,6 +201,7 @@
                                     <div class="muted">Angkatan {{ $student->angkatan }}</div>
                                 @endif
                             </td>
+                            <td class="nowrap">{{ $student->branch?->nama ?? '—' }}</td>
                             <td class="center-col nowrap">
                                 <span class="badge {{ $student->jenis_kelamin?->value === 'Perempuan' ? 'badge-danger' : 'badge-ok' }}">
                                     {{ $student->jenis_kelamin?->label() ?? '—' }}
@@ -233,7 +245,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="9" class="empty">Tidak ada siswa yang cocok dengan filter.</td>
+                            <td colspan="10" class="empty">Tidak ada siswa yang cocok dengan filter.</td>
                         </tr>
                     @endforelse
                 </tbody>
@@ -263,6 +275,7 @@
                         <th>Angkatan</th>
                         <th>No urut</th>
                         <th>Kelas</th>
+                        <th>Cabang</th>
                         <th class="actions-col">Aksi</th>
                     </tr>
                 </thead>
@@ -279,6 +292,7 @@
                                         'nis' => $student->nis,
                                         'nama' => $student->nama,
                                         'kelas' => $student->namaKelas(),
+                                        'branch' => $student->branch?->nama,
                                         'status' => $student->status?->label(),
                                         'gender' => $student->jenis_kelamin?->label(),
                                         'ttl' => $student->ttl,
@@ -309,13 +323,14 @@
                             <td class="nis">{{ $student->angkatan ?: '—' }}</td>
                             <td class="nis">{{ $student->no_urut ?: '—' }}</td>
                             <td class="nowrap">{{ $student->namaKelas() }}</td>
+                            <td class="nowrap">{{ $student->branch?->nama ?? '—' }}</td>
                             <td class="actions-col nowrap">
                                 @include('academic.students.partials.row-actions', ['student' => $student])
                             </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="22" class="empty">Tidak ada siswa yang cocok dengan filter.</td>
+                            <td colspan="23" class="empty">Tidak ada siswa yang cocok dengan filter.</td>
                         </tr>
                     @endforelse
                 </tbody>
@@ -369,6 +384,7 @@
                         </div>
 
                         <div class="identity-grid modal-identity">
+                            <div><dt>Cabang</dt><dd x-text="summary.student.branch || student?.branch || '—'"></dd></div>
                             <div><dt>Status siswa</dt><dd x-text="summary.student.status || '—'"></dd></div>
                             <div><dt>Jenis kelamin</dt><dd x-text="summary.student.gender || '—'"></dd></div>
                             <div><dt>Tempat, tanggal lahir</dt><dd x-text="summary.student.ttl || '—'"></dd></div>

@@ -94,6 +94,7 @@
                             <th>Baris</th>
                             <th>NIS</th>
                             <th>Nama</th>
+                            <th>Cabang</th>
                             <th>Kelas</th>
                             <th>Status</th>
                         </tr>
@@ -104,12 +105,13 @@
                                 <td>{{ $row['baris'] }}</td>
                                 <td class="nis">{{ $row['nis'] }}</td>
                                 <td>{{ $row['nama'] }}</td>
+                                <td>{{ $row['cabang'] ?: '—' }}</td>
                                 <td>{{ $row['kelas'] ?: '—' }}</td>
                                 <td>{{ $row['status'] ?: '—' }}</td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="5" class="empty">Tidak ada baris valid untuk diimpor.</td>
+                                <td colspan="6" class="empty">Tidak ada baris valid untuk diimpor.</td>
                             </tr>
                         @endforelse
                     </tbody>

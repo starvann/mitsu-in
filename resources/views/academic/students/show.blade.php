@@ -45,6 +45,7 @@
                 <div><dt>Nama</dt><dd>{{ $student->nama }}</dd></div>
                 <div><dt>Jenis kelamin</dt><dd>{{ $student->jenis_kelamin?->label() ?? '—' }}</dd></div>
                 <div><dt>Kelas</dt><dd>{{ $student->namaKelas() }}</dd></div>
+                <div><dt>Cabang</dt><dd>{{ $student->branch?->nama ?? '—' }}</dd></div>
                 <div><dt>Tempat, tanggal lahir</dt><dd>{{ $student->ttl ?: '—' }}</dd></div>
                 <div><dt>No HP</dt><dd>{{ $student->no_hp ?: '—' }}</dd></div>
                 <div><dt>Sekolah asal</dt><dd>{{ $student->sekolah_asal ?: '—' }}</dd></div>

@@ -8,6 +8,74 @@
     </div>
 
     <section class="panel">
+        <div class="panel-head">
+            <div>
+                <h2>Cabang</h2>
+                <p class="helper-text">Kelola lokasi cabang yang dapat dipilih saat pendaftaran dan pengelolaan siswa.</p>
+            </div>
+        </div>
+
+        @if($errors->has('branch') || $errors->has('nama'))
+            <div class="flash error">
+                {{ $errors->first('branch') ?: $errors->first('nama') }}
+            </div>
+        @endif
+
+        <div class="table-scroll">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Nama cabang</th>
+                        <th>Siswa</th>
+                        <th>Pengguna</th>
+                        <th class="actions-col">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse($branches as $branch)
+                        <tr>
+                            <td>
+                                <form id="branch-update-{{ $branch->id }}" method="POST" action="{{ route('academic.settings.branches.update', $branch) }}">
+                                    @csrf
+                                    @method('PUT')
+                                    <input type="text" name="nama" value="{{ $branch->nama }}" maxlength="100" required aria-label="Nama cabang {{ $branch->nama }}">
+                                </form>
+                            </td>
+                            <td class="nis">{{ $branch->students_count }}</td>
+                            <td class="nis">{{ $branch->user_details_count }}</td>
+                            <td class="actions-col nowrap">
+                                <button class="btn btn-secondary btn-small" type="submit" form="branch-update-{{ $branch->id }}">Simpan</button>
+                                <form method="POST" action="{{ route('academic.settings.branches.destroy', $branch) }}" style="display:inline;" onsubmit="return confirm('Hapus cabang {{ $branch->nama }}?')">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button class="btn btn-danger btn-small" type="submit">Hapus</button>
+                                </form>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="4" class="empty">Belum ada cabang.</td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+
+        <form method="POST" action="{{ route('academic.settings.branches.store') }}" style="margin-top:12px;">
+            @csrf
+            <div class="filter-bar" style="margin-bottom:0;">
+                <div class="field">
+                    <label for="branch-nama">Tambah cabang baru</label>
+                    <input id="branch-nama" type="text" name="nama" value="{{ old('nama') }}" maxlength="100" placeholder="MITSU BATANG" required>
+                </div>
+                <div class="actions">
+                    <button class="btn" type="submit">Tambah Cabang</button>
+                </div>
+            </div>
+        </form>
+    </section>
+
+    <section class="panel">
         <form method="POST" action="{{ route('academic.settings.assessment.update') }}">
             @csrf
             <div class="panel-head">

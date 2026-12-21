@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Branch;
 use App\Models\JobAchievement;
 use App\Models\SchoolClass;
 use App\Models\Student;
@@ -18,15 +19,47 @@ class StudentTest extends TestCase
         return User::factory()->create(['role' => 'admn', 'status' => 'accepted']);
     }
 
+    private function defaultBranchId(): int
+    {
+        return (int) Branch::query()->where('nama', 'MITSU BATANG')->value('id');
+    }
+
+    private function attachUserDetail(User $user, Branch $branch): void
+    {
+        $user->userDetail()->create([
+            'branch_id' => $branch->id,
+            'tinggi_badan' => 170,
+            'berat_badan' => 60,
+            'status_pernikahan' => 'Belum menikah',
+            'golongan_darah' => 'O',
+            'agama' => 'Islam',
+            'pernah_ke_jepang' => 0,
+            'punya_paspor' => 0,
+            'tangan_utama' => 'kanan',
+            'alamat' => 'Jl. Uji No. 1',
+            'pendidikan' => [],
+            'pengalaman' => [],
+            'struktur_keluarga' => [],
+            'tujuan_ke_jepang' => 'Bekerja',
+            'tujuan_stlh_kembali' => 'Pulang',
+            'kelebihan' => 'Disiplin',
+            'kekurangan' => 'Pemalu',
+            'hobi' => 'Membaca',
+            'punya_sim_a' => 0,
+        ]);
+    }
+
     public function test_admin_can_create_student_with_official_class(): void
     {
         $class = SchoolClass::factory()->create(['nama' => 'Agustus 2026']);
+        $branchId = $this->defaultBranchId();
 
         $this->actingAs($this->admin())->post('/academic/students', [
             'nis' => 'MGB-2026-001',
             'nama' => 'Siswa Baru',
             'jenis_kelamin' => 'Laki-laki',
             'kelas_id' => $class->id,
+            'branch_id' => $branchId,
             'tanggal_masuk' => '2026-08-05',
             'status' => 'Aktif',
         ])->assertRedirect('/academic/students');
@@ -34,6 +67,7 @@ class StudentTest extends TestCase
         $this->assertDatabaseHas('students', [
             'nis' => 'MGB-2026-001',
             'kelas_id' => $class->id,
+            'branch_id' => $branchId,
         ]);
         $this->assertDatabaseHas('classes', [
             'id' => $class->id,
@@ -94,6 +128,7 @@ class StudentTest extends TestCase
             'nis' => 'MGB-2026-001',
             'nama' => 'Duplikat',
             'jenis_kelamin' => 'Perempuan',
+            'branch_id' => $this->defaultBranchId(),
             'status' => 'Aktif',
         ])->assertSessionHasErrors('nis');
     }
@@ -169,5 +204,72 @@ class StudentTest extends TestCase
         $this->actingAs($admin)
             ->post('/academic/students/'.$student->id.'/link', ['user_id' => $referral->id])
             ->assertSessionHasErrors('user_id');
+    }
+
+    public function test_linking_account_copies_branch_when_student_branch_is_empty(): void
+    {
+        $admin = $this->admin();
+        $magelang = Branch::query()->where('nama', 'MITSU MAGELANG')->firstOrFail();
+        $student = Student::factory()->create(['branch_id' => null]);
+        $account = User::factory()->create(['role' => 'stdn', 'status' => 'accepted']);
+        $this->attachUserDetail($account, $magelang);
+
+        $this->actingAs($admin)
+            ->post('/academic/students/'.$student->id.'/link', ['user_id' => $account->id])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('students', [
+            'id' => $student->id,
+            'user_id' => $account->id,
+            'branch_id' => $magelang->id,
+        ]);
+    }
+
+    public function test_linking_account_keeps_existing_student_branch(): void
+    {
+        $admin = $this->admin();
+        $batang = Branch::query()->where('nama', 'MITSU BATANG')->firstOrFail();
+        $magelang = Branch::query()->where('nama', 'MITSU MAGELANG')->firstOrFail();
+        $student = Student::factory()->create(['branch_id' => $batang->id]);
+        $account = User::factory()->create(['role' => 'stdn', 'status' => 'accepted']);
+        $this->attachUserDetail($account, $magelang);
+
+        $this->actingAs($admin)
+            ->post('/academic/students/'.$student->id.'/link', ['user_id' => $account->id])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('students', [
+            'id' => $student->id,
+            'branch_id' => $batang->id,
+        ]);
+    }
+
+    public function test_student_list_filters_by_branch(): void
+    {
+        $admin = $this->admin();
+        $batang = Branch::query()->where('nama', 'MITSU BATANG')->firstOrFail();
+        $magelang = Branch::query()->where('nama', 'MITSU MAGELANG')->firstOrFail();
+
+        Student::factory()->create(['nama' => 'Siswa Batang', 'branch_id' => $batang->id]);
+        Student::factory()->create(['nama' => 'Siswa Magelang', 'branch_id' => $magelang->id]);
+
+        $this->actingAs($admin)
+            ->get('/academic/students?branch_id='.$magelang->id)
+            ->assertOk()
+            ->assertSee('Siswa Magelang')
+            ->assertDontSee('Siswa Batang');
+    }
+
+    public function test_student_create_requires_branch(): void
+    {
+        $class = SchoolClass::factory()->create(['nama' => 'Agustus 2026']);
+
+        $this->actingAs($this->admin())->post('/academic/students', [
+            'nis' => 'MGB-2026-002',
+            'nama' => 'Tanpa Cabang',
+            'jenis_kelamin' => 'Laki-laki',
+            'kelas_id' => $class->id,
+            'status' => 'Aktif',
+        ])->assertSessionHasErrors('branch_id');
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Events\UserRegistered;
+use App\Models\Branch;
 use App\Models\User;
 use App\Models\UserDetail;
 use Exception;
@@ -68,7 +69,10 @@ class AuthController extends Controller
             return redirect('/register');
         }
 
-        return view('users.register2', ['draft' => $draft]);
+        return view('users.register2', [
+            'draft' => $draft,
+            'branches' => Branch::query()->orderBy('nama')->get(),
+        ]);
     }
 
     public function create_user(Request $req)
@@ -151,6 +155,7 @@ class AuthController extends Controller
             'gender' => ['required', Rule::in(['laki-laki', 'perempuan'])],
         ]);
         $rules = $rules + [
+            'branch_id' => ['required', 'integer', 'exists:branches,id'],
             'tinggi_badan' => 'required|numeric|integer|min:1',
             'berat_badan' => 'required|numeric|integer|min:1',
             'status_pernikahan' => 'required|string',

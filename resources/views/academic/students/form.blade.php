@@ -50,6 +50,15 @@
                     </select>
                 </div>
                 <div class="field">
+                    <label for="branch_id">Cabang</label>
+                    <select id="branch_id" name="branch_id" required @error('branch_id') aria-invalid="true" @enderror>
+                        <option value="">Pilih cabang</option>
+                        @foreach($branches as $branch)
+                            <option value="{{ $branch->id }}" @selected((string) old('branch_id', $student->branch_id) === (string) $branch->id)>{{ $branch->nama }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="field">
                     <label for="ttl">Tempat, tanggal lahir</label>
                     <input id="ttl" name="ttl" type="text" value="{{ old('ttl', $student->ttl) }}" placeholder="BATANG, 01 JANUARI 2002">
                 </div>

@@ -3,7 +3,9 @@
 namespace App\Services\Academic;
 
 use App\Enums\AssessmentCategory;
+use App\Enums\StudentStatus;
 use App\Models\AssessmentPeriod;
+use App\Models\Branch;
 use App\Models\ChapterScore;
 use App\Models\ExamScore;
 use App\Models\ExamType;
@@ -40,7 +42,7 @@ class BackupService
         $classes = SchoolClass::query()->chronological()->get();
         $periods = AssessmentPeriod::query()->orderBy('urutan')->orderBy('id')->get();
         $examTypes = ExamType::query()->with('schoolClass')->orderBy('kelas_id')->orderBy('kategori')->orderBy('urutan')->orderBy('id')->get();
-        $students = Student::query()->withTrashed()->with(['schoolClass', 'jft', 'job'])->orderBy('nis')->get();
+        $students = Student::query()->withTrashed()->with(['branch', 'schoolClass', 'jft', 'job'])->orderBy('nis')->get();
 
         $studentIds = $students->pluck('id');
 
@@ -108,6 +110,7 @@ class BackupService
                 'sekolah_asal' => $student->sekolah_asal,
                 'no_hp' => $student->no_hp,
                 'kelas' => $student->schoolClass?->nama,
+                'cabang' => $student->branch?->nama,
                 'tanggal_masuk' => $student->tanggal_masuk?->toDateString(),
                 'tanggal_lulus_job' => $student->tanggal_lulus_job?->toDateString(),
                 'status' => $student->status?->value,
@@ -786,8 +789,14 @@ class BackupService
     {
         $map = [];
         $statuses = [];
-        $existingByNis = Student::withTrashed()->get()->keyBy(fn (Student $student) => mb_strtolower(trim((string) $student->nis)));
+        $existingByNis = Student::withTrashed()->with('branch')->get()->keyBy(fn (Student $student) => mb_strtolower(trim((string) $student->nis)));
         $classNames = SchoolClass::query()->pluck('nama', 'id')->all();
+        $branchMap = Branch::query()
+            ->get(['id', 'nama'])
+            ->mapWithKeys(fn (Branch $branch): array => [mb_strtolower(trim((string) $branch->nama)) => $branch->id])
+            ->all();
+        $defaultBranchId = Branch::query()->where('nama', 'MITSU BATANG')->value('id')
+            ?? Branch::query()->orderBy('id')->value('id');
 
         foreach ($rows as $row) {
             $nis = trim((string) ($row['nis'] ?? ''));
@@ -814,6 +823,10 @@ class BackupService
             $student = $existing ?: new Student(['nis' => $nis]);
             $exists = $student->exists;
             $targetStatus = $row['status'] ?? 'Aktif';
+            $cabang = trim((string) ($row['cabang'] ?? ''));
+            $branchId = $cabang !== ''
+                ? ($branchMap[mb_strtolower($cabang)] ?? $existing?->branch_id ?? $defaultBranchId)
+                : ($existing?->branch_id ?? $defaultBranchId);
 
             $student->fill([
                 'kode_lpk' => $row['kode_lpk'] ?? null,
@@ -826,6 +839,7 @@ class BackupService
                 'sekolah_asal' => $row['sekolah_asal'] ?? null,
                 'no_hp' => $row['no_hp'] ?? null,
                 'kelas_id' => $kelas && isset($classes[$kelas]) ? $classes[$kelas]->id : null,
+                'branch_id' => $branchId,
                 'tanggal_masuk' => $row['tanggal_masuk'] ?? null,
                 'tanggal_lulus_job' => $row['tanggal_lulus_job'] ?? null,
                 'status' => $deferStatus ? 'Aktif' : $targetStatus,
@@ -865,7 +879,7 @@ class BackupService
             $status = $statuses[$student->id] ?? null;
             if ($status !== null && $student->status?->value !== $status) {
                 Student::withTrashed()->whereKey($student->id)->update(['status' => $status]);
-                $student->status = \App\Enums\StudentStatus::tryFrom($status);
+                $student->status = StudentStatus::tryFrom($status);
             }
         }
     }
@@ -1163,6 +1177,12 @@ class BackupService
             'dok_surat_izin_ortu' => $student->dok_surat_izin_ortu,
             'dok_mcu1' => $student->dok_mcu1,
         ];
+
+        $incomingCabang = trim((string) ($row['cabang'] ?? ''));
+
+        if ($incomingCabang !== '' && strcasecmp($incomingCabang, (string) ($student->branch?->nama ?? '')) !== 0) {
+            return true;
+        }
 
         foreach ($pairs as $key => $current) {
             $incoming = $row[$key] ?? null;

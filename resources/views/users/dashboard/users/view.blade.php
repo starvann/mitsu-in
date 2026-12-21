@@ -99,6 +99,7 @@
                     </div>
                     <div class="profile-section-body">
                         <div class="profile-facts">
+                            <div class="profile-fact"><span>Cabang</span><strong>{{ $userDetail->branch?->nama ?? '-' }}</strong></div>
                             <div class="profile-fact"><span>No. handphone</span><strong>{{ $user->no_hp ?? '-' }}</strong></div>
                             <div class="profile-fact"><span>Umur</span><strong>{{ $user->umur }} tahun</strong></div>
                             <div class="profile-fact"><span>Jenis kelamin</span><strong>{{ $userDetail->gender ?? '?' }}</strong></div>

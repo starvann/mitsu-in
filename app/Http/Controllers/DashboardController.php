@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Events\PaymentProofUpdated;
+use App\Models\Branch;
 use App\Models\PaymentProof;
 use App\Models\Presence;
 use App\Models\User;
@@ -77,8 +78,10 @@ class DashboardController extends Controller
 
         $keyword = trim((string) $req->input('q', ''));
         $status = (string) $req->input('status', '');
+        $branchId = (string) $req->input('branch_id', '');
 
         $users = User::query()
+            ->with('userDetail.branch')
             ->where('role', $tab)
             ->when($keyword !== '', function ($query) use ($keyword) {
                 $query->where(function ($inner) use ($keyword) {
@@ -87,6 +90,7 @@ class DashboardController extends Controller
                 });
             })
             ->when(in_array($status, ['pending', 'accepted'], true), fn ($query) => $query->where('status', $status))
+            ->when($branchId !== '', fn ($query) => $query->whereHas('userDetail', fn ($detail) => $detail->where('branch_id', $branchId)))
             ->latest('id')
             ->paginate(12)
             ->withQueryString();
@@ -102,6 +106,8 @@ class DashboardController extends Controller
             'tab' => $tab,
             'keyword' => $keyword,
             'status' => $status,
+            'branchId' => $branchId,
+            'branches' => Branch::query()->orderBy('nama')->get(),
             'counts' => $counts,
         ]);
     }
@@ -121,10 +127,12 @@ class DashboardController extends Controller
         if (Gate::none(['same', 'admin'], $user)) {
             return abort(403);
         }
+        $user->load('userDetail.branch');
         $data = [
             'user' => $user,
             'isAdmin' => Gate::allows('admin'),
             'back_url' => $this->backUrlFor($user),
+            'branches' => Branch::query()->orderBy('nama')->get(),
         ];
 
         return view('users.dashboard.users.edit', $data);
@@ -133,6 +141,7 @@ class DashboardController extends Controller
     public function view_user(User $user)
     {
         Gate::authorize('admin');
+        $user->load('userDetail.branch');
         $data = [
             'user' => $user,
             'back_url' => $this->backUrlFor($user),
@@ -210,6 +219,10 @@ class DashboardController extends Controller
             'tanggal_lahir' => ['required', Rule::date()->before(today()->subYears(16))],
             'gender' => ['required', Rule::in(['laki-laki', 'perempuan'])],
         ]));
+        if ($user->role === 'stdn') {
+            $rules['branch_id'] = ['required', 'integer', 'exists:branches,id'];
+        }
+
         $rules = array_merge($rules, [
             'tinggi_badan' => 'required|numeric|integer|min:1',
             'berat_badan' => 'required|numeric|integer|min:1',

@@ -5,6 +5,7 @@ namespace App\Services\Academic;
 use App\Enums\JobStatus;
 use App\Enums\StudentPresence;
 use App\Enums\StudentStatus;
+use App\Models\Branch;
 use App\Models\JftAchievement;
 use App\Models\JobAchievement;
 use App\Models\SchoolClass;
@@ -44,6 +45,7 @@ class StudentImportService
         'dok_ijazah' => ['ijazah terakhir', 'ijazah'],
         'dok_surat_izin_ortu' => ['surat ijin orang tua', 'surat izin orang tua', 'surat ijin ortu', 'surat izin ortu'],
         'dok_mcu1' => ['mcu 1', 'mcu1', 'mcu'],
+        'cabang' => ['cabang', 'branch', 'lokasi'],
     ];
 
     private const BULAN = [
@@ -111,6 +113,7 @@ class StudentImportService
                 'angkatan' => $this->text($item['angkatan'] ?? ''),
                 'no_urut' => $this->text($item['noUrut'] ?? $item['no_urut'] ?? ''),
                 'kelas' => $this->text($item['kelas'] ?? ''),
+                'cabang' => $this->text($item['cabang'] ?? $item['branch'] ?? ''),
                 'tanggal_masuk' => $this->toIsoDate($item['tanggalDaftar'] ?? $item['tanggal_masuk'] ?? null),
                 'tanggal_lulus_job' => $this->toIsoDate($item['tanggalLulusJob'] ?? $item['tanggal_lulus_job'] ?? null),
                 'status' => $this->normaliseStatus($item['status'] ?? ''),
@@ -209,6 +212,7 @@ class StudentImportService
                 'angkatan' => $angkatan,
                 'no_urut' => $noUrut,
                 'kelas' => $kelasEksplisit !== '' ? $kelasEksplisit : $this->kelasDariTanggal($tanggalMasuk),
+                'cabang' => $this->text($value('cabang')),
                 'tanggal_masuk' => $tanggalMasuk,
                 'tanggal_lulus_job' => $tanggalLulus,
                 'status' => $this->statusSiswaDari($keberadaan, $tanggalLulus),
@@ -325,6 +329,9 @@ class StudentImportService
                         $stats['diperbarui']++;
                     } else {
                         $data['nis'] = $row['nis'];
+                        if (empty($data['branch_id'])) {
+                            $data['branch_id'] = $this->defaultBranchId();
+                        }
                         $student = Student::create($data);
                         $stats['dibuat']++;
                     }
@@ -346,9 +353,22 @@ class StudentImportService
         $issues = [];
         $valid = [];
         $seen = [];
+        $branchMap = $this->branchMap();
 
         foreach ($rows as $row) {
             $errors = [];
+            $cabang = $this->text($row['cabang'] ?? '');
+            $row['branch_id'] = null;
+
+            if ($cabang !== '') {
+                $branchId = $branchMap[mb_strtolower($cabang)] ?? null;
+
+                if ($branchId === null) {
+                    $errors[] = 'Cabang "'.$cabang.'" tidak ditemukan.';
+                } else {
+                    $row['branch_id'] = $branchId;
+                }
+            }
 
             if ($row['nama'] === '') {
                 $errors[] = 'Nama wajib diisi.';
@@ -419,7 +439,28 @@ class StudentImportService
             $data['status_keberadaan'] = $row['status_keberadaan'];
         }
 
+        if (! empty($row['branch_id'])) {
+            $data['branch_id'] = (int) $row['branch_id'];
+        }
+
         return $data;
+    }
+
+    /**
+     * @return array<string, int>
+     */
+    private function branchMap(): array
+    {
+        return Branch::query()
+            ->get(['id', 'nama'])
+            ->mapWithKeys(fn (Branch $branch): array => [mb_strtolower(trim((string) $branch->nama)) => $branch->id])
+            ->all();
+    }
+
+    private function defaultBranchId(): ?int
+    {
+        return Branch::query()->where('nama', 'MITSU BATANG')->value('id')
+            ?? Branch::query()->orderBy('id')->value('id');
     }
 
     private function resolveClassId(?string $name): ?int

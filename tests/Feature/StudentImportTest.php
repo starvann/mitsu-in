@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Branch;
 use App\Models\SchoolClass;
 use App\Models\Student;
 use App\Models\User;
@@ -261,5 +262,67 @@ class StudentImportTest extends TestCase
             'kelas_id' => $existing->id,
         ]);
         $this->assertDatabaseMissing('classes', ['nama' => 'Juni 2026']);
+    }
+
+    public function test_import_assigns_branch_from_sheet_and_defaults_blank_to_batang(): void
+    {
+        $magelang = Branch::query()->where('nama', 'MITSU MAGELANG')->firstOrFail();
+        $batang = Branch::query()->where('nama', 'MITSU BATANG')->firstOrFail();
+
+        $csv = "Nama Lengkap,NIS,Jenis Kelamin,Tanggal Masuk LPK,Status,Cabang\n"
+            ."Siswa Magelang,BR-1,Laki-laki,2026-08-10,Masih di Indonesia,MITSU MAGELANG\n"
+            ."Siswa Default,BR-2,Perempuan,2026-08-10,Masih di Indonesia,\n";
+        $path = $this->tempFile('csv', $csv);
+
+        $service = new StudentImportService;
+        $result = $service->readFile($path, 'csv');
+        $this->assertSame([], $result['issues']);
+
+        $service->apply($result['rows'], 'add');
+
+        $this->assertDatabaseHas('students', ['nis' => 'BR-1', 'branch_id' => $magelang->id]);
+        $this->assertDatabaseHas('students', ['nis' => 'BR-2', 'branch_id' => $batang->id]);
+
+        @unlink($path);
+    }
+
+    public function test_import_reports_unknown_branch_and_preserves_existing_branch_on_blank_update(): void
+    {
+        $magelang = Branch::query()->where('nama', 'MITSU MAGELANG')->firstOrFail();
+        Student::factory()->create(['nis' => 'BR-3', 'branch_id' => $magelang->id]);
+
+        $csv = "Nama Lengkap,NIS,Jenis Kelamin,Tanggal Masuk LPK,Status,Cabang\n"
+            ."Siswa Update,BR-3,Laki-laki,2026-08-10,Masih di Indonesia,\n"
+            ."Siswa Salah Cabang,BR-4,Laki-laki,2026-08-10,Masih di Indonesia,MITSU TIDAK ADA\n";
+        $path = $this->tempFile('csv', $csv);
+
+        $service = new StudentImportService;
+        $result = $service->readFile($path, 'csv');
+
+        $this->assertCount(1, $result['rows']);
+        $this->assertCount(1, $result['issues']);
+        $this->assertStringContainsString('Cabang "MITSU TIDAK ADA" tidak ditemukan.', $result['issues'][0]['message']);
+
+        $service->apply($result['rows'], 'update');
+
+        $this->assertDatabaseHas('students', ['nis' => 'BR-3', 'branch_id' => $magelang->id]);
+        $this->assertDatabaseMissing('students', ['nis' => 'BR-4']);
+
+        @unlink($path);
+    }
+
+    public function test_export_includes_branch_column(): void
+    {
+        $magelang = Branch::query()->where('nama', 'MITSU MAGELANG')->firstOrFail();
+        Student::factory()->create(['nis' => 'BR-EXPORT', 'branch_id' => $magelang->id]);
+        $admin = $this->admin();
+
+        $response = $this->actingAs($admin)->get('/academic/students/export');
+
+        $response->assertOk();
+        $content = $response->streamedContent();
+
+        $this->assertStringContainsString('Cabang', $content);
+        $this->assertStringContainsString('MITSU MAGELANG', $content);
     }
 }

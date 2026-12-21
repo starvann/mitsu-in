@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Academic;
 
 use App\Http\Controllers\Controller;
+use App\Models\SchoolClass;
 use App\Models\Student;
 use App\Services\Academic\StudentExporter;
 use App\Services\Academic\StudentImportService;
@@ -55,7 +56,7 @@ class StudentImportController extends Controller
             'summary' => $summary,
             'token' => $token,
             'classSuggestions' => $service->suggestedClasses($result['rows']),
-            'classes' => \App\Models\SchoolClass::query()->chronological()->get(),
+            'classes' => SchoolClass::query()->chronological()->get(),
         ]);
     }
 
@@ -109,7 +110,7 @@ class StudentImportController extends Controller
     {
         Gate::authorize('staff');
 
-        $students = Student::with(['schoolClass', 'job'])->orderBy('nama')->get();
+        $students = Student::with(['branch', 'schoolClass', 'job'])->orderBy('nama')->get();
 
         if ($request->query('format') === 'xlsx') {
             return $exporter->xlsx($students);

@@ -91,6 +91,17 @@
                                     <input type="hidden" name="gender" :value="output">
                                 </div>
                             </div>
+                            @if($user->role === 'stdn')
+                                <div class="field">
+                                    <label for="branch_id">Cabang</label>
+                                    <select id="branch_id" name="branch_id" required @error('branch_id') aria-invalid="true" @enderror>
+                                        <option value="">Pilih cabang</option>
+                                        @foreach($branches as $branch)
+                                            <option value="{{ $branch->id }}" @selected((string) old('branch_id', $userDetail?->branch_id) === (string) $branch->id)>{{ $branch->nama }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                            @endif
                             <div class="field">
                                 <label for="tinggi_badan">Tinggi badan (cm)</label>
                                 <input id="tinggi_badan" name="tinggi_badan" type="text" inputmode="numeric" value="{{ old('tinggi_badan', $userDetail?->tinggi_badan) }}" required>

@@ -6,6 +6,7 @@ use App\Enums\Gender;
 use App\Enums\StudentPresence;
 use App\Enums\StudentStatus;
 use App\Http\Controllers\Controller;
+use App\Models\Branch;
 use App\Models\JobAchievement;
 use App\Models\SchoolClass;
 use App\Models\Student;
@@ -32,13 +33,14 @@ class StudentController extends Controller
         $kolom = $request->query('kolom') === 'nonaktif' ? 'nonaktif' : 'aktif';
         $terhapus = $request->boolean('terhapus');
 
-        $students = Student::with(['schoolClass', 'user', 'job', 'jft'])
+        $students = Student::with(['branch', 'schoolClass', 'user', 'job', 'jft'])
             ->when($terhapus, fn ($query) => $query->onlyTrashed())
             ->when(! $terhapus && $kolom === 'aktif', fn ($query) => $query->where('status', StudentStatus::AKTIF->value))
             ->when(! $terhapus && $kolom === 'nonaktif', fn ($query) => $query->where('status', '!=', StudentStatus::AKTIF->value))
             ->cari($keyword)
             ->when($request->input('kelas_id') === 'none', fn ($query) => $query->whereNull('kelas_id'))
             ->when($request->filled('kelas_id') && $request->input('kelas_id') !== 'none', fn ($query) => $query->where('kelas_id', $request->input('kelas_id')))
+            ->when($request->filled('branch_id'), fn ($query) => $query->where('branch_id', $request->input('branch_id')))
             ->when($request->filled('status'), fn ($query) => $query->where('status', $request->input('status')))
             ->when($request->filled('status_keberadaan'), fn ($query) => $query->where('status_keberadaan', $request->input('status_keberadaan')))
             ->when($request->filled('angkatan'), fn ($query) => $query->where('angkatan', $request->input('angkatan')))
@@ -61,6 +63,7 @@ class StudentController extends Controller
             'students' => $students,
             'documentUrls' => $documentUrls,
             'classes' => SchoolClass::chronological()->get(),
+            'branches' => Branch::query()->orderBy('nama')->get(),
             'keyword' => $keyword,
             'urutan' => $urutan,
             'kolom' => $kolom,
@@ -78,7 +81,7 @@ class StudentController extends Controller
     {
         Gate::authorize('staff');
 
-        $student->load(['schoolClass', 'user', 'job', 'jft']);
+        $student->load(['branch', 'schoolClass', 'user', 'job', 'jft']);
         $summary = $report->build($student, now()->startOfMonth());
 
         $availableAccounts = User::where('role', 'stdn')
@@ -115,6 +118,7 @@ class StudentController extends Controller
                 'nis' => $student->nis,
                 'nama' => $student->nama,
                 'kelas' => $student->namaKelas(),
+                'branch' => $student->branch?->nama,
                 'status' => $student->status?->label(),
                 'gender' => $student->jenis_kelamin?->label(),
                 'ttl' => $student->ttl,
@@ -169,6 +173,7 @@ class StudentController extends Controller
         return view('academic.students.form', [
             'student' => new Student,
             'classes' => SchoolClass::chronological()->get(),
+            'branches' => Branch::query()->orderBy('nama')->get(),
             'statuses' => StudentStatus::cases(),
             'presences' => StudentPresence::cases(),
             'genders' => Gender::cases(),
@@ -196,6 +201,7 @@ class StudentController extends Controller
         return view('academic.students.form', [
             'student' => $student,
             'classes' => SchoolClass::chronological()->get(),
+            'branches' => Branch::query()->orderBy('nama')->get(),
             'statuses' => StudentStatus::cases(),
             'presences' => StudentPresence::cases(),
             'genders' => Gender::cases(),
@@ -274,7 +280,10 @@ class StudentController extends Controller
             return back()->withErrors(['user_id' => 'Akun tersebut sudah tertaut ke siswa lain.']);
         }
 
-        $student->update(['user_id' => $user->id]);
+        $student->update([
+            'user_id' => $user->id,
+            'branch_id' => $student->branch_id ?? $user->userDetail?->branch_id,
+        ]);
 
         return back()->with('success', 'Akun berhasil ditautkan.');
     }
@@ -326,6 +335,7 @@ class StudentController extends Controller
             'sekolah_asal' => ['nullable', 'string', 'max:200'],
             'no_hp' => ['nullable', 'string', 'max:30'],
             'kelas_id' => ['nullable', 'integer', 'exists:classes,id'],
+            'branch_id' => ['required', 'integer', 'exists:branches,id'],
             'tanggal_masuk' => ['nullable', 'date'],
             'tanggal_lulus_job' => ['nullable', 'date'],
             'status' => ['required', Rule::in(array_column(StudentStatus::cases(), 'value'))],

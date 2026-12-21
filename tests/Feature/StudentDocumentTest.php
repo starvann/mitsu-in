@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Branch;
 use App\Models\SchoolClass;
 use App\Models\Student;
 use App\Models\User;
@@ -24,6 +25,11 @@ class StudentDocumentTest extends TestCase
         return User::factory()->create(['role' => 'sensei', 'status' => 'accepted']);
     }
 
+    private function defaultBranchId(): int
+    {
+        return (int) Branch::query()->where('nama', 'MITSU BATANG')->value('id');
+    }
+
     public function test_admin_uploads_private_document_and_accesses_via_signed_url_only(): void
     {
         Storage::fake('local');
@@ -35,6 +41,7 @@ class StudentDocumentTest extends TestCase
             'nama' => 'Siswa Dokumen',
             'jenis_kelamin' => 'Laki-laki',
             'kelas_id' => $class->id,
+            'branch_id' => $this->defaultBranchId(),
             'status' => 'Aktif',
             'dok_ktp' => UploadedFile::fake()->create('ktp.pdf', 50, 'application/pdf'),
         ])->assertRedirect('/academic/students');
@@ -74,6 +81,7 @@ class StudentDocumentTest extends TestCase
             'nama' => 'Siswa Dokumen Dua',
             'jenis_kelamin' => 'Perempuan',
             'kelas_id' => $class->id,
+            'branch_id' => $this->defaultBranchId(),
             'status' => 'Aktif',
             'dok_ktp' => UploadedFile::fake()->create('ktp.pdf', 50, 'application/pdf'),
         ]);
@@ -106,6 +114,7 @@ class StudentDocumentTest extends TestCase
             'nama' => 'Siswa Ganti Dok',
             'jenis_kelamin' => 'Laki-laki',
             'kelas_id' => $class->id,
+            'branch_id' => $this->defaultBranchId(),
             'status' => 'Aktif',
             'dok_ktp' => UploadedFile::fake()->create('ktp1.pdf', 50, 'application/pdf'),
         ]);
@@ -118,6 +127,7 @@ class StudentDocumentTest extends TestCase
             'nama' => 'Siswa Ganti Dok',
             'jenis_kelamin' => 'Laki-laki',
             'kelas_id' => $class->id,
+            'branch_id' => $this->defaultBranchId(),
             'status' => 'Aktif',
             'dok_ktp' => UploadedFile::fake()->create('ktp2.pdf', 50, 'application/pdf'),
         ])->assertRedirect('/academic/students/'.$student->id);

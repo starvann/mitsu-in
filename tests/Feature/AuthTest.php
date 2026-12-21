@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Branch;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -49,6 +50,8 @@ class AuthTest extends TestCase
 
     public function test_student_registration_persists_gender_and_details(): void
     {
+        $branch = Branch::query()->where('nama', 'MITSU BATANG')->firstOrFail();
+
         $response = $this->post('/register2', [
             'nama' => 'Siswa Uji',
             'email' => 'siswa.uji@example.org',
@@ -56,6 +59,7 @@ class AuthTest extends TestCase
             'kode' => 'stdn',
             'no_hp' => '081234567890',
             'tanggal_lahir' => '2000-01-01',
+            'branch_id' => $branch->id,
             'gender' => 'perempuan',
             'tinggi_badan' => 170,
             'berat_badan' => 60,
@@ -101,6 +105,50 @@ class AuthTest extends TestCase
             'status_pernikahan' => 'Belum menikah',
             'golongan_darah' => 'O',
             'alamat' => 'Jl. Uji No. 1, Banyuputih',
+            'branch_id' => $branch->id,
         ]);
+    }
+
+    public function test_student_registration_requires_valid_branch(): void
+    {
+        $this->post('/register2', [
+            'nama' => 'Siswa Uji',
+            'email' => 'siswa.uji@example.org',
+            'password' => 'P4ssword!',
+            'kode' => 'stdn',
+            'no_hp' => '081234567890',
+            'tanggal_lahir' => '2000-01-01',
+            'gender' => 'perempuan',
+            'tinggi_badan' => 170,
+            'berat_badan' => 60,
+            'status_pernikahan' => 'Belum menikah',
+            'golongan_darah' => 'O',
+            'agama' => 'Islam',
+            'pernah_ke_jepang' => 0,
+            'punya_paspor' => 0,
+            'tangan_utama' => 'kanan',
+            'alamat' => 'Jl. Uji No. 1, Banyuputih',
+            'pendidikan' => [
+                ['tahun' => 2019, 'nama_sekolah' => 'SMA Negeri 1', 'jurusan' => 'IPA'],
+            ],
+            'pengalaman' => ['Magang 6 bulan'],
+            'struktur_keluarga' => [
+                [
+                    'relasi' => 'Ayah',
+                    'nama' => 'Bapak Uji',
+                    'umur' => 50,
+                    'pekerjaan' => 'Petani',
+                    'gaji' => 'Rp3.000.000',
+                ],
+            ],
+            'tujuan_ke_jepang' => 'Bekerja di Jepang',
+            'tujuan_stlh_kembali' => 'Membangun usaha',
+            'kelebihan' => 'Disiplin',
+            'kekurangan' => 'Pemalu',
+            'hobi' => 'Membaca',
+            'punya_sim_a' => 0,
+        ])->assertSessionHasErrors('branch_id');
+
+        $this->assertDatabaseMissing('users', ['email' => 'siswa.uji@example.org']);
     }
 }

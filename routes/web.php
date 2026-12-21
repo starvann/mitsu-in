@@ -9,6 +9,7 @@ use App\Http\Controllers\Academic\AssessmentSettingController;
 use App\Http\Controllers\Academic\AttendanceController;
 use App\Http\Controllers\Academic\AttendanceSettingsController;
 use App\Http\Controllers\Academic\BackupController;
+use App\Http\Controllers\Academic\BranchController;
 use App\Http\Controllers\Academic\BrandingController;
 use App\Http\Controllers\Academic\ChapterScoreController;
 use App\Http\Controllers\Academic\ExamScoreController;
@@ -90,6 +91,9 @@ Route::middleware('auth')->group(function () {
             Route::post('/settings/backup/import', [BackupController::class, 'import'])->name('settings.backup.import');
 
             Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
+            Route::post('/settings/branches', [BranchController::class, 'store'])->name('settings.branches.store');
+            Route::put('/settings/branches/{branch}', [BranchController::class, 'update'])->name('settings.branches.update');
+            Route::delete('/settings/branches/{branch}', [BranchController::class, 'destroy'])->name('settings.branches.destroy');
             Route::post('/settings/import', [SettingsController::class, 'updateImport'])->name('settings.import.update');
             Route::post('/settings/assessment', [AssessmentSettingController::class, 'update'])->name('settings.assessment.update');
             Route::get('/settings/holidays', fn () => redirect()->route('academic.settings.index', request()->only('year')))

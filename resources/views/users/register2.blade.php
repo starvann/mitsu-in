@@ -21,7 +21,7 @@
     ];
 
     $errorSteps = [
-      1 => ['kode_ref', 'nama', 'email', 'password', 'kode', 'no_hp', 'alamat'],
+      1 => ['kode_ref', 'nama', 'email', 'password', 'kode', 'no_hp', 'alamat', 'branch_id'],
       2 => ['gambar_profil', 'gender', 'tanggal_lahir', 'tinggi_badan', 'berat_badan'],
       3 => ['status_pernikahan', 'golongan_darah', 'agama', 'tangan_utama', 'pernah_ke_jepang', 'punya_paspor'],
       4 => ['pendidikan', 'pendidikan.*', 'pengalaman', 'pengalaman.*'],
@@ -94,6 +94,16 @@
           <label class="reg2-field">
             <span>Nama Lengkap</span>
             <input type="text" name="nama" value="{{ $old('nama') }}" placeholder="Sesuai KTP atau ijazah" required @error('nama') aria-invalid="true" @enderror>
+          </label>
+
+          <label class="reg2-field">
+            <span>Cabang</span>
+            <select name="branch_id" required @error('branch_id') aria-invalid="true" @enderror>
+              <option value="">Pilih cabang</option>
+              @foreach($branches as $branch)
+                <option value="{{ $branch->id }}" @selected((string) $old('branch_id') === (string) $branch->id)>{{ $branch->nama }}</option>
+              @endforeach
+            </select>
           </label>
 
           <div class="reg2-field">
@@ -741,9 +751,22 @@
         });
       }
 
+      function selectedText(name) {
+        var field = form.querySelector('[name="' + name + '"]');
+
+        if (!field || !field.options) {
+          return '';
+        }
+
+        var option = field.options[field.selectedIndex];
+
+        return option ? option.textContent.trim() : '';
+      }
+
       function buildSummary() {
         var items = [
           ['Nama', value('nama')],
+          ['Cabang', selectedText('branch_id')],
           ['Email', value('email')],
           ['No. HP', value('no_hp')],
           ['Kode referral', value('kode_ref') || '—'],

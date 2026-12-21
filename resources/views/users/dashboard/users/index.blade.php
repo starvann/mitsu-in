@@ -40,6 +40,17 @@
                     <option value="pending" @selected($status === 'pending')>Proses daftar ulang</option>
                 </select>
             </div>
+            @if($tab === 'stdn')
+                <div class="field">
+                    <label for="branch_id">Cabang</label>
+                    <select id="branch_id" name="branch_id">
+                        <option value="">Semua cabang</option>
+                        @foreach($branches as $branch)
+                            <option value="{{ $branch->id }}" @selected((string) $branchId === (string) $branch->id)>{{ $branch->nama }}</option>
+                        @endforeach
+                    </select>
+                </div>
+            @endif
             <div class="actions">
                 <button class="btn" type="submit">Terapkan</button>
                 <a class="btn btn-secondary" href="{{ route('dashboard.users', ['tab' => $tab]) }}">Reset</a>
@@ -58,6 +69,7 @@
                         <tr>
                             <th>Pengguna</th>
                             <th>Email</th>
+                            <th>Cabang</th>
                             <th class="center-col">Status</th>
                             <th>Tanggal daftar</th>
                             <th class="actions-col">Aksi</th>
@@ -77,6 +89,7 @@
                                     </div>
                                 </td>
                                 <td class="nowrap">{{ $user->email }}</td>
+                                <td class="nowrap">{{ $user->userDetail?->branch?->nama ?? '—' }}</td>
                                 <td class="center-col nowrap">
                                     <span class="badge {{ $user->status === 'accepted' ? 'badge-ok' : 'badge-warn' }}">
                                         {{ $user->status === 'accepted' ? 'Terdaftar' : 'Proses daftar ulang' }}
@@ -90,7 +103,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="5" class="empty">Tidak ada user yang cocok dengan filter.</td>
+                                <td colspan="6" class="empty">Tidak ada user yang cocok dengan filter.</td>
                             </tr>
                         @endforelse
                     </tbody>

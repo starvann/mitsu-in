@@ -2,8 +2,9 @@
 
 namespace App\Http\Controllers\Academic;
 
-use App\Http\Controllers\Controller;
 use App\Enums\AssessmentCategory;
+use App\Http\Controllers\Controller;
+use App\Models\Branch;
 use App\Services\Academic\AssessmentSettingService;
 use App\Services\Academic\AttendanceSettingsService;
 use App\Services\Academic\HolidayService;
@@ -35,6 +36,10 @@ class SettingsController extends Controller
             'importSettings' => $importSettings->settings(),
             'assessmentSettings' => $assessmentSettings->settings(),
             'assessmentCategories' => AssessmentCategory::cases(),
+            'branches' => Branch::query()
+                ->withCount(['students', 'userDetails'])
+                ->orderBy('nama')
+                ->get(),
         ]);
     }
 

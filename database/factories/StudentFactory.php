@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Models\Branch;
 use App\Models\Student;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -18,6 +19,8 @@ class StudentFactory extends Factory
             'nis' => fake()->unique()->numerify('TST-####-###'),
             'nama' => fake()->name(),
             'jenis_kelamin' => fake()->randomElement(['Laki-laki', 'Perempuan']),
+            'branch_id' => fn () => Branch::query()->where('nama', 'MITSU BATANG')->value('id')
+                ?? Branch::factory()->create()->id,
             'status' => 'Aktif',
         ];
     }

@@ -11,7 +11,7 @@ class StudentExporter
         'No', 'Nama Lengkap', 'Pas Foto', 'NIS', 'Kelas', 'Jenis Kelamin', 'No Telpon',
         'KTP', 'Akta', 'Ijazah Terakhir', 'Surat Ijin Orang Tua', 'MCU 1',
         'Tempat Tangal Lahir', 'Alamat', 'Tanggal Masuk LPK', 'Tanggal Lulus Job',
-        'Job', 'Status', 'LPK', 'THUN', 'NO URUT',
+        'Job', 'Status', 'LPK', 'THUN', 'NO URUT', 'Cabang',
     ];
 
     public function csv(Collection $students): StreamedResponse
@@ -90,6 +90,7 @@ class StudentExporter
             $student->kode_lpk,
             $student->angkatan,
             $student->no_urut,
+            $student->branch?->nama,
         ];
     }
 
@@ -101,7 +102,7 @@ class StudentExporter
         return [
             1, 'CONTOH SISWA', '', 'MGB-2026-001', 'Agustus 2026', 'Laki-laki', '081234567890',
             '', '', '', '', '', 'BATANG, 01 JANUARI 2005', 'Alamat contoh',
-            '2026-08-05', '', 'Perikanan', 'Masih di Indonesia', 'MGB', '2026', '001',
+            '2026-08-05', '', 'Perikanan', 'Masih di Indonesia', 'MGB', '2026', '001', 'MITSU BATANG',
         ];
     }
 }
