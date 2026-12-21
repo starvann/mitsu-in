@@ -21,7 +21,7 @@ class StudentTest extends TestCase
 
     private function defaultBranchId(): int
     {
-        return (int) Branch::query()->where('nama', 'MITSU BATANG')->value('id');
+        return (int) Branch::query()->where('nama', 'MITSU Batang')->value('id');
     }
 
     private function attachUserDetail(User $user, Branch $branch): void
@@ -209,7 +209,7 @@ class StudentTest extends TestCase
     public function test_linking_account_copies_branch_when_student_branch_is_empty(): void
     {
         $admin = $this->admin();
-        $magelang = Branch::query()->where('nama', 'MITSU MAGELANG')->firstOrFail();
+        $magelang = Branch::query()->where('nama', 'MITSU Magelang')->firstOrFail();
         $student = Student::factory()->create(['branch_id' => null]);
         $account = User::factory()->create(['role' => 'stdn', 'status' => 'accepted']);
         $this->attachUserDetail($account, $magelang);
@@ -228,8 +228,8 @@ class StudentTest extends TestCase
     public function test_linking_account_keeps_existing_student_branch(): void
     {
         $admin = $this->admin();
-        $batang = Branch::query()->where('nama', 'MITSU BATANG')->firstOrFail();
-        $magelang = Branch::query()->where('nama', 'MITSU MAGELANG')->firstOrFail();
+        $batang = Branch::query()->where('nama', 'MITSU Batang')->firstOrFail();
+        $magelang = Branch::query()->where('nama', 'MITSU Magelang')->firstOrFail();
         $student = Student::factory()->create(['branch_id' => $batang->id]);
         $account = User::factory()->create(['role' => 'stdn', 'status' => 'accepted']);
         $this->attachUserDetail($account, $magelang);
@@ -247,8 +247,8 @@ class StudentTest extends TestCase
     public function test_student_list_filters_by_branch(): void
     {
         $admin = $this->admin();
-        $batang = Branch::query()->where('nama', 'MITSU BATANG')->firstOrFail();
-        $magelang = Branch::query()->where('nama', 'MITSU MAGELANG')->firstOrFail();
+        $batang = Branch::query()->where('nama', 'MITSU Batang')->firstOrFail();
+        $magelang = Branch::query()->where('nama', 'MITSU Magelang')->firstOrFail();
 
         Student::factory()->create(['nama' => 'Siswa Batang', 'branch_id' => $batang->id]);
         Student::factory()->create(['nama' => 'Siswa Magelang', 'branch_id' => $magelang->id]);

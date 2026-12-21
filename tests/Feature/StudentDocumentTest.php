@@ -27,7 +27,7 @@ class StudentDocumentTest extends TestCase
 
     private function defaultBranchId(): int
     {
-        return (int) Branch::query()->where('nama', 'MITSU BATANG')->value('id');
+        return (int) Branch::query()->where('nama', 'MITSU Batang')->value('id');
     }
 
     public function test_admin_uploads_private_document_and_accesses_via_signed_url_only(): void

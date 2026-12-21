@@ -68,8 +68,8 @@ class BranchTest extends TestCase
         $this->actingAs($this->admin())
             ->get('/academic/settings')
             ->assertOk()
-            ->assertSee('MITSU BATANG')
-            ->assertSee('MITSU MAGELANG');
+            ->assertSee('MITSU Batang')
+            ->assertSee('MITSU Magelang');
     }
 
     public function test_admin_can_create_rename_and_delete_unused_branch(): void
@@ -80,13 +80,13 @@ class BranchTest extends TestCase
             ->post('/academic/settings/branches', ['nama' => 'mitsu semarang'])
             ->assertRedirect();
 
-        $branch = Branch::query()->where('nama', 'MITSU SEMARANG')->firstOrFail();
+        $branch = Branch::query()->where('nama', 'mitsu semarang')->firstOrFail();
 
         $this->actingAs($admin)
-            ->put('/academic/settings/branches/'.$branch->id, ['nama' => 'mitsu solo'])
+            ->put('/academic/settings/branches/'.$branch->id, ['nama' => 'Mitsu Solo'])
             ->assertRedirect();
 
-        $this->assertDatabaseHas('branches', ['id' => $branch->id, 'nama' => 'MITSU SOLO']);
+        $this->assertDatabaseHas('branches', ['id' => $branch->id, 'nama' => 'Mitsu Solo']);
 
         $this->actingAs($admin)
             ->delete('/academic/settings/branches/'.$branch->id)
@@ -95,17 +95,40 @@ class BranchTest extends TestCase
         $this->assertDatabaseMissing('branches', ['id' => $branch->id]);
     }
 
+    public function test_rename_only_changes_capitalization(): void
+    {
+        $admin = $this->admin();
+        $branch = Branch::query()->where('nama', 'MITSU Batang')->firstOrFail();
+
+        $this->actingAs($admin)
+            ->put('/academic/settings/branches/'.$branch->id, ['nama' => 'MITSU Batang'])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('branches', [
+            'id' => $branch->id,
+            'nama' => 'MITSU Batang',
+        ]);
+    }
+
     public function test_branch_name_must_be_unique_case_insensitively(): void
     {
-        $this->actingAs($this->admin())
+        $admin = $this->admin();
+        $magelang = Branch::query()->where('nama', 'MITSU Magelang')->firstOrFail();
+
+        $this->actingAs($admin)
             ->post('/academic/settings/branches', ['nama' => 'mitsu batang'])
+            ->assertSessionHasErrors('nama');
+
+        $this->actingAs($admin)
+            ->put('/academic/settings/branches/'.$magelang->id, ['nama' => 'mitsu batang'])
             ->assertSessionHasErrors('nama');
     }
 
     public function test_branch_in_use_cannot_be_deleted(): void
     {
         $admin = $this->admin();
-        $magelang = Branch::query()->where('nama', 'MITSU MAGELANG')->firstOrFail();
+        $magelang = Branch::query()->where('nama', 'MITSU Magelang')->firstOrFail();
         Student::factory()->create(['branch_id' => $magelang->id]);
 
         $this->actingAs($admin)
@@ -118,8 +141,8 @@ class BranchTest extends TestCase
     public function test_last_branch_cannot_be_deleted(): void
     {
         $admin = $this->admin();
-        $batang = Branch::query()->where('nama', 'MITSU BATANG')->firstOrFail();
-        $magelang = Branch::query()->where('nama', 'MITSU MAGELANG')->firstOrFail();
+        $batang = Branch::query()->where('nama', 'MITSU Batang')->firstOrFail();
+        $magelang = Branch::query()->where('nama', 'MITSU Magelang')->firstOrFail();
 
         $this->actingAs($admin)
             ->delete('/academic/settings/branches/'.$magelang->id)
@@ -135,7 +158,7 @@ class BranchTest extends TestCase
     public function test_sensei_cannot_manage_branches(): void
     {
         $sensei = User::factory()->create(['role' => 'sensei', 'status' => 'accepted']);
-        $branch = Branch::query()->where('nama', 'MITSU MAGELANG')->firstOrFail();
+        $branch = Branch::query()->where('nama', 'MITSU Magelang')->firstOrFail();
 
         $this->actingAs($sensei)
             ->post('/academic/settings/branches', ['nama' => 'MITSU BARU'])
@@ -153,8 +176,8 @@ class BranchTest extends TestCase
     public function test_user_list_filters_by_branch_and_shows_branch(): void
     {
         $admin = $this->admin();
-        $batang = Branch::query()->where('nama', 'MITSU BATANG')->firstOrFail();
-        $magelang = Branch::query()->where('nama', 'MITSU MAGELANG')->firstOrFail();
+        $batang = Branch::query()->where('nama', 'MITSU Batang')->firstOrFail();
+        $magelang = Branch::query()->where('nama', 'MITSU Magelang')->firstOrFail();
 
         $magelangAccount = $this->createStudentAccount($magelang);
         $batangAccount = $this->createStudentAccount($batang);
@@ -164,32 +187,32 @@ class BranchTest extends TestCase
             ->assertOk()
             ->assertSee($magelangAccount->nama)
             ->assertDontSee($batangAccount->nama)
-            ->assertSee('MITSU MAGELANG');
+            ->assertSee('MITSU Magelang');
     }
 
     public function test_user_detail_displays_branch(): void
     {
         $admin = $this->admin();
-        $magelang = Branch::query()->where('nama', 'MITSU MAGELANG')->firstOrFail();
+        $magelang = Branch::query()->where('nama', 'MITSU Magelang')->firstOrFail();
         $account = $this->createStudentAccount($magelang);
 
         $this->actingAs($admin)
             ->get('/dashboard/view-user/'.$account->id)
             ->assertOk()
-            ->assertSee('MITSU MAGELANG');
+            ->assertSee('MITSU Magelang');
     }
 
     public function test_admin_can_update_student_branch_via_user_edit(): void
     {
         $admin = $this->admin();
-        $batang = Branch::query()->where('nama', 'MITSU BATANG')->firstOrFail();
-        $magelang = Branch::query()->where('nama', 'MITSU MAGELANG')->firstOrFail();
+        $batang = Branch::query()->where('nama', 'MITSU Batang')->firstOrFail();
+        $magelang = Branch::query()->where('nama', 'MITSU Magelang')->firstOrFail();
         $account = $this->createStudentAccount($batang);
 
         $this->actingAs($admin)
             ->get('/dashboard/edit-user/'.$account->id)
             ->assertOk()
-            ->assertSee('MITSU BATANG');
+            ->assertSee('MITSU Batang');
 
         $payload = array_merge($this->userDetailPayload($magelang), [
             'status' => 'accepted',

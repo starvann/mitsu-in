@@ -19,8 +19,8 @@ return new class extends Migration
         });
 
         DB::table('branches')->insert([
-            ['nama' => 'MITSU BATANG', 'created_at' => now(), 'updated_at' => now()],
-            ['nama' => 'MITSU MAGELANG', 'created_at' => now(), 'updated_at' => now()],
+            ['nama' => 'MITSU Batang', 'created_at' => now(), 'updated_at' => now()],
+            ['nama' => 'MITSU Magelang', 'created_at' => now(), 'updated_at' => now()],
         ]);
     }
 

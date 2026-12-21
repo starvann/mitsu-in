@@ -266,11 +266,11 @@ class StudentImportTest extends TestCase
 
     public function test_import_assigns_branch_from_sheet_and_defaults_blank_to_batang(): void
     {
-        $magelang = Branch::query()->where('nama', 'MITSU MAGELANG')->firstOrFail();
-        $batang = Branch::query()->where('nama', 'MITSU BATANG')->firstOrFail();
+        $magelang = Branch::query()->where('nama', 'MITSU Magelang')->firstOrFail();
+        $batang = Branch::query()->where('nama', 'MITSU Batang')->firstOrFail();
 
         $csv = "Nama Lengkap,NIS,Jenis Kelamin,Tanggal Masuk LPK,Status,Cabang\n"
-            ."Siswa Magelang,BR-1,Laki-laki,2026-08-10,Masih di Indonesia,MITSU MAGELANG\n"
+            ."Siswa Magelang,BR-1,Laki-laki,2026-08-10,Masih di Indonesia,MITSU Magelang\n"
             ."Siswa Default,BR-2,Perempuan,2026-08-10,Masih di Indonesia,\n";
         $path = $this->tempFile('csv', $csv);
 
@@ -288,7 +288,7 @@ class StudentImportTest extends TestCase
 
     public function test_import_reports_unknown_branch_and_preserves_existing_branch_on_blank_update(): void
     {
-        $magelang = Branch::query()->where('nama', 'MITSU MAGELANG')->firstOrFail();
+        $magelang = Branch::query()->where('nama', 'MITSU Magelang')->firstOrFail();
         Student::factory()->create(['nis' => 'BR-3', 'branch_id' => $magelang->id]);
 
         $csv = "Nama Lengkap,NIS,Jenis Kelamin,Tanggal Masuk LPK,Status,Cabang\n"
@@ -313,7 +313,7 @@ class StudentImportTest extends TestCase
 
     public function test_export_includes_branch_column(): void
     {
-        $magelang = Branch::query()->where('nama', 'MITSU MAGELANG')->firstOrFail();
+        $magelang = Branch::query()->where('nama', 'MITSU Magelang')->firstOrFail();
         Student::factory()->create(['nis' => 'BR-EXPORT', 'branch_id' => $magelang->id]);
         $admin = $this->admin();
 
@@ -323,6 +323,6 @@ class StudentImportTest extends TestCase
         $content = $response->streamedContent();
 
         $this->assertStringContainsString('Cabang', $content);
-        $this->assertStringContainsString('MITSU MAGELANG', $content);
+        $this->assertStringContainsString('MITSU Magelang', $content);
     }
 }

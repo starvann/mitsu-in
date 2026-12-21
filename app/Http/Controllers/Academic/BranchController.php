@@ -53,7 +53,7 @@ class BranchController extends Controller
     private function validatedName(Request $request, ?Branch $branch = null): string
     {
         $request->merge([
-            'nama' => mb_strtoupper(trim((string) $request->input('nama'))),
+            'nama' => trim((string) $request->input('nama')),
         ]);
 
         $data = $request->validate([

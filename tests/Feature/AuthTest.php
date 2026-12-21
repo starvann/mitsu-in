@@ -50,7 +50,7 @@ class AuthTest extends TestCase
 
     public function test_student_registration_persists_gender_and_details(): void
     {
-        $branch = Branch::query()->where('nama', 'MITSU BATANG')->firstOrFail();
+        $branch = Branch::query()->where('nama', 'MITSU Batang')->firstOrFail();
 
         $response = $this->post('/register2', [
             'nama' => 'Siswa Uji',
