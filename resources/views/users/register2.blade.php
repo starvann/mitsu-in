@@ -761,7 +761,7 @@
         summaryEl.innerHTML =
           '<div class="reg2-summary-photo' + (photoSrc ? '' : ' is-empty') + '">' +
             '<img src="' + escapeHtml(photoSrc) + '" alt="Pratinjau foto profil">' +
-            '<div><b>Foto profil</b><strong>' + escapeHtml(photoName || 'Belum dipilih') + '</strong></div>' +
+            '<div><b>Foto profil</b></div>' +
           '</div>' +
           '<dl>' + items.map(function (item) {
             return '<div><dt>' + escapeHtml(item[0]) + '</dt><dd>' + escapeHtml(item[1] || '—') + '</dd></div>';
