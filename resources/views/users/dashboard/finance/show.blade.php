@@ -102,12 +102,14 @@
                             </button>
                         </form>
                     </div>
-                    <div class="profile-fact">
-                        <span>Tahap 2</span>
-                        <strong>
-                            {{ $summary['fee_stage_2_paid'] ? 'Sudah dibayar' : 'Belum dibayar' }}
-                            · {{ $summary['fee_stage_2_eligible'] ? 'Layak' : 'Belum layak' }}
-                        </strong>
+                    <div class="payment-fee-card">
+                        <div class="profile-fact">
+                            <span>Tahap 2</span>
+                            <strong>
+                                {{ $summary['fee_stage_2_paid'] ? 'Sudah dibayar' : 'Belum dibayar' }}
+                                · {{ $summary['fee_stage_2_eligible'] ? 'Layak' : 'Belum layak' }}
+                            </strong>
+                        </div>
                         <form method="POST" action="{{ route('dashboard.finance.fee.toggle', [$student, 2]) }}">
                             @csrf
                             <input type="hidden" name="paid" value="{{ $summary['fee_stage_2_paid'] ? 0 : 1 }}">

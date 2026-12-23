@@ -50,7 +50,7 @@
                     <thead>
                         <tr>
                             <th>Siswa</th>
-                            <th>Paket Rp4.000.000</th>
+                            <th>Paket Pendaftaran</th>
                             <th>Pelunasan Tahap 2</th>
                             <th class="center-col">Lolos Job</th>
                             <th class="center-col">Arsip</th>

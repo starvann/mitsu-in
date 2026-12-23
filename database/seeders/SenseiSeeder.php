@@ -4,25 +4,20 @@ namespace Database\Seeders;
 
 use App\Models\User;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Hash;
 
 class SenseiSeeder extends Seeder
 {
     public function run(): void
     {
-        $email = env('SENSEI_EMAIL');
-        $password = env('SENSEI_PASSWORD');
-
-        if (! $email || ! $password) {
-            $this->command?->warn('SENSEI_EMAIL/SENSEI_PASSWORD belum diisi; akun sensei dilewati.');
-
-            return;
-        }
+        $email = env('SENSEI_EMAIL') ?: 'sensei@mitsu-in.local';
+        $password = env('SENSEI_PASSWORD') ?: 'Sensei123!';
 
         User::updateOrCreate(
             ['email' => $email],
             [
                 'nama' => env('SENSEI_NAME', 'Sensei'),
-                'password' => $password,
+                'password' => Hash::make($password),
                 'role' => 'sensei',
                 'status' => 'accepted',
                 'no_hp' => env('SENSEI_PHONE', '080011113333'),

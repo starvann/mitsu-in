@@ -62,54 +62,35 @@ class AppServiceProvider extends ServiceProvider
         });
 
         Student::saved(function (Student $student) {
-            if ($student->user_id) {
-                $user = User::find($student->user_id);
-                if ($user) {
-                    app(StudentFinanceService::class)->syncArchive($user);
-                }
+            if ($student->wasRecentlyCreated) {
+                return;
             }
-        });
-        Student::deleted(function (Student $student) {
-            if ($student->user_id) {
-                $user = User::find($student->user_id);
-                if ($user) {
-                    app(StudentFinanceService::class)->syncArchive($user);
-                }
+            if ($student->wasChanged(['pelunasan_amount', 'fee_stage_1_paid_at', 'fee_stage_2_paid_at', 'referrer_id', 'status', 'tanggal_lulus_job'])) {
+                app(StudentFinanceService::class)->syncArchive($student);
             }
         });
         JobAchievement::saved(function (JobAchievement $job) {
-            $student = Student::withTrashed()->find($job->student_id);
-            if ($student?->user_id) {
-                $user = User::find($student->user_id);
-                if ($user) {
-                    app(StudentFinanceService::class)->syncArchive($user);
-                }
+            $student = Student::withTrashed()->withoutGlobalScope(Student::VISIBILITY_SCOPE)->find($job->student_id);
+            if ($student) {
+                app(StudentFinanceService::class)->syncArchive($student);
             }
         });
         JobAchievement::deleted(function (JobAchievement $job) {
-            $student = Student::withTrashed()->find($job->student_id);
-            if ($student?->user_id) {
-                $user = User::find($student->user_id);
-                if ($user) {
-                    app(StudentFinanceService::class)->syncArchive($user);
-                }
+            $student = Student::withTrashed()->withoutGlobalScope(Student::VISIBILITY_SCOPE)->find($job->student_id);
+            if ($student) {
+                app(StudentFinanceService::class)->syncArchive($student);
             }
         });
         StudentPayment::saved(function (StudentPayment $payment) {
-            $user = User::find($payment->user_id);
-            if ($user) {
-                app(StudentFinanceService::class)->syncArchive($user);
+            $student = Student::withTrashed()->withoutGlobalScope(Student::VISIBILITY_SCOPE)->find($payment->student_id);
+            if ($student) {
+                app(StudentFinanceService::class)->syncArchive($student);
             }
         });
         StudentPayment::deleted(function (StudentPayment $payment) {
-            $user = User::find($payment->user_id);
-            if ($user) {
-                app(StudentFinanceService::class)->syncArchive($user);
-            }
-        });
-        User::updated(function (User $user) {
-            if ($user->wasChanged(['pelunasan_amount', 'fee_stage_1_paid_at', 'fee_stage_2_paid_at', 'referrer_id'])) {
-                app(StudentFinanceService::class)->syncArchive($user);
+            $student = Student::withTrashed()->withoutGlobalScope(Student::VISIBILITY_SCOPE)->find($payment->student_id);
+            if ($student) {
+                app(StudentFinanceService::class)->syncArchive($student);
             }
         });
 

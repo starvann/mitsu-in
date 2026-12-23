@@ -239,7 +239,7 @@ class StudentImportService
         $nises = array_values(array_filter(array_column($rows, 'nis')));
         $existing = $nises === []
             ? []
-            : Student::withTrashed()->whereIn('nis', $nises)->pluck('nis')->all();
+            : Student::withTrashed()->withoutGlobalScope(Student::VISIBILITY_SCOPE)->whereIn('nis', $nises)->pluck('nis')->all();
         $existing = array_flip($existing);
 
         $baru = 0;
@@ -303,7 +303,7 @@ class StudentImportService
         DB::transaction(function () use ($rows, $mode, &$stats) {
             foreach ($rows as $row) {
                 try {
-                    $student = Student::withTrashed()->where('nis', $row['nis'])->first();
+                    $student = Student::withTrashed()->withoutGlobalScope(Student::VISIBILITY_SCOPE)->where('nis', $row['nis'])->first();
 
                     if ($student && $student->trashed()) {
                         $student->restore();

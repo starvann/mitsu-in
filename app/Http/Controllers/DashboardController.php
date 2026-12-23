@@ -19,6 +19,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
+use Illuminate\Validation\ValidationException;
 
 class DashboardController extends Controller
 {
@@ -64,8 +65,8 @@ class DashboardController extends Controller
                     ];
                 });
 
-            $activeRefUsers = $refUsers->filter(fn (array $row): bool => $row['user']->archived_at === null)->values();
-            $archivedRefUsers = $refUsers->filter(fn (array $row): bool => $row['user']->archived_at !== null)->values();
+            $activeRefUsers = $refUsers->filter(fn (array $row): bool => $row['student']->archived_at === null)->values();
+            $archivedRefUsers = $refUsers->filter(fn (array $row): bool => $row['student']->archived_at !== null)->values();
             $visibleRefUsers = $archived ? $archivedRefUsers : $activeRefUsers;
             $paidCount = $activeRefUsers->where('paid', true)->count();
 
@@ -148,7 +149,6 @@ class DashboardController extends Controller
             ->withQueryString();
 
         $counts = User::query()
-            ->whereNull('archived_at')
             ->selectRaw('role, count(*) as total')
             ->groupBy('role')
             ->pluck('total', 'role');

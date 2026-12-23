@@ -70,29 +70,32 @@ class StudentFinanceService
         ];
     }
 
-    public function jobPassed(User $user): bool
+    public function jobPassed(Student $student): bool
     {
-        $student = $user->relationLoaded('studentProfile')
-            ? $user->studentProfile
-            : $user->studentProfile()->with('job')->first();
-
-        if (! $student) {
-            return false;
+        if ($student->status === StudentStatus::LOLOS_JOB) {
+            return true;
         }
 
-        return $student->status === StudentStatus::LOLOS_JOB
-            || $student->job?->status === JobStatus::LOLOS_JOB;
+        $job = $student->relationLoaded('job') ? $student->job : $student->job()->first();
+
+        return $job?->status === JobStatus::LOLOS_JOB;
     }
 
-    public function recordPayment(User $user, string $type, int $amount, string $paidAt, ?string $note = null, ?int $recordedBy = null): StudentPayment
+    public function recordPayment(Student $student, string $type, int $amount, string $paidAt, ?string $note = null, ?int $recordedBy = null): StudentPayment
     {
-        if ($type === StudentPayment::TYPE_PELUNASAN && ! $this->jobPassed($user)) {
+        if (! in_array($type, [StudentPayment::TYPE_PENDAFTARAN, StudentPayment::TYPE_LANJUTAN, StudentPayment::TYPE_PELUNASAN], true)) {
+            throw ValidationException::withMessages([
+                'type' => 'Jenis pembayaran tidak valid.',
+            ]);
+        }
+
+        if ($type === StudentPayment::TYPE_PELUNASAN && ! $this->jobPassed($student)) {
             throw ValidationException::withMessages([
                 'type' => 'Pelunasan tahap 2 hanya dapat dicatat setelah siswa lolos job.',
             ]);
         }
 
-        $payment = $user->payments()->create([
+        $payment = $student->payments()->create([
             'type' => $type,
             'amount' => $amount,
             'paid_at' => $paidAt,
@@ -171,9 +174,17 @@ class StudentFinanceService
             }
         }
         $field = $stage === 1 ? 'fee_stage_1_paid_at' : 'fee_stage_2_paid_at';
-        $user->update([$field => $paid ? now() : null]);
-        $this->syncArchive($user->fresh());
+        $student->update([$field => $paid ? now() : null]);
+        $this->syncArchive($student->fresh());
 
         return true;
+    }
+
+    private function acceptLinkedAccount(Student $student): void
+    {
+        $user = $student->user;
+        if ($user && $user->status !== 'accepted') {
+            $user->update(['status' => 'accepted']);
+        }
     }
 }

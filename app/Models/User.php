@@ -75,24 +75,9 @@ class User extends Authenticatable
         return $this->hasOne(PaymentProof::class);
     }
 
-    public function payments()
-    {
-        return $this->hasMany(StudentPayment::class);
-    }
-
-    public function referrer()
-    {
-        return $this->belongsTo(User::class, 'referrer_id');
-    }
-
-    public function referrals()
-    {
-        return $this->hasMany(User::class, 'referrer_id');
-    }
-
     public function studentProfile()
     {
-        return $this->hasOne(Student::class)->withTrashed();
+        return $this->hasOne(Student::class)->withTrashed()->withoutGlobalScope(Student::VISIBILITY_SCOPE);
     }
 
     public function isAdminRole(): bool
@@ -145,10 +130,6 @@ class User extends Authenticatable
         return [
             'password' => 'hashed',
             'tanggal_lahir' => 'date',
-            'pelunasan_amount' => 'integer',
-            'fee_stage_1_paid_at' => 'datetime',
-            'fee_stage_2_paid_at' => 'datetime',
-            'archived_at' => 'datetime',
         ];
     }
 }

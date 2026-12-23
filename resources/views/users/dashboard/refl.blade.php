@@ -72,7 +72,7 @@
                         </thead>
                         <tbody>
                             @forelse($refUsers as $row)
-                                @php($ref = $row['user'])
+                                @php($ref = $row['student'])
                                 <tr>
                                     <td>
                                         <div class="ref-cell">

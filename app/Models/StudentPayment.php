@@ -20,9 +20,9 @@ class StudentPayment extends Model
         'paid_at' => 'date',
     ];
 
-    public function user(): BelongsTo
+    public function student(): BelongsTo
     {
-        return $this->belongsTo(User::class);
+        return $this->belongsTo(Student::class)->withTrashed();
     }
 
     public function recorder(): BelongsTo

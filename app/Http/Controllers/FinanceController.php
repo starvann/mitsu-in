@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Student;
 use App\Models\StudentPayment;
-use App\Models\User;
 use App\Services\StudentFinanceService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;

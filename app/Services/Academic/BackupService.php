@@ -42,7 +42,7 @@ class BackupService
         $classes = SchoolClass::query()->chronological()->get();
         $periods = AssessmentPeriod::query()->orderBy('urutan')->orderBy('id')->get();
         $examTypes = ExamType::query()->with('schoolClass')->orderBy('kelas_id')->orderBy('kategori')->orderBy('urutan')->orderBy('id')->get();
-        $students = Student::query()->withTrashed()->with(['branch', 'schoolClass', 'jft', 'job'])->orderBy('nis')->get();
+        $students = Student::query()->withTrashed()->withoutGlobalScope(Student::VISIBILITY_SCOPE)->with(['branch', 'schoolClass', 'jft', 'job'])->orderBy('nis')->get();
 
         $studentIds = $students->pluck('id');
 
@@ -377,7 +377,7 @@ class BackupService
     {
         $this->assertPayload($payload);
 
-        $existing = Student::withTrashed()->get()->keyBy(fn (Student $student) => mb_strtolower(trim((string) $student->nis)));
+        $existing = Student::withTrashed()->withoutGlobalScope(Student::VISIBILITY_SCOPE)->get()->keyBy(fn (Student $student) => mb_strtolower(trim((string) $student->nis)));
         $classNames = SchoolClass::query()->pluck('nama', 'id')->all();
         $rows = [];
         $counts = ['baru' => 0, 'identik' => 0, 'konflik' => 0];
@@ -789,7 +789,7 @@ class BackupService
     {
         $map = [];
         $statuses = [];
-        $existingByNis = Student::withTrashed()->with('branch')->get()->keyBy(fn (Student $student) => mb_strtolower(trim((string) $student->nis)));
+        $existingByNis = Student::withTrashed()->withoutGlobalScope(Student::VISIBILITY_SCOPE)->with('branch')->get()->keyBy(fn (Student $student) => mb_strtolower(trim((string) $student->nis)));
         $classNames = SchoolClass::query()->pluck('nama', 'id')->all();
         $branchMap = Branch::query()
             ->get(['id', 'nama'])
@@ -878,7 +878,7 @@ class BackupService
         foreach ($students as $student) {
             $status = $statuses[$student->id] ?? null;
             if ($status !== null && $student->status?->value !== $status) {
-                Student::withTrashed()->whereKey($student->id)->update(['status' => $status]);
+                Student::withTrashed()->withoutGlobalScope(Student::VISIBILITY_SCOPE)->whereKey($student->id)->update(['status' => $status]);
                 $student->status = StudentStatus::tryFrom($status);
             }
         }

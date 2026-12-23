@@ -1,4 +1,4 @@
-<x-base :title="'Dokumen — '.$user->nama" body-class="academic-app" no-main>
+<x-base :title="'Dokumen — '.$student->nama" body-class="academic-app" no-main>
     <x-slot:head>
         @vite(['resources/css/academic-ui.css'])
     </x-slot:head>
