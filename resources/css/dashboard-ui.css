@@ -28,11 +28,11 @@
     --color-cream-deep: #f1e6d6;
     --color-cream-soft: #f6f2ee;
     --color-cream-line: #e4d9c6;
-    --color-pink: #dc3e54;
-    --color-pink-dark: #c22f45;
-    --color-pink-action: #c22f45;
-    --color-pink-action-hover: #a62639;
-    --color-pink-soft: #fbe4e6;
+    --color-pink: #24265b;
+    --color-pink-dark: #1e224a;
+    --color-pink-action: #24265b;
+    --color-pink-action-hover: #1e224a;
+    --color-pink-soft: #eceaf7;
     --color-ink: #2c2a45;
     --color-muted: #6f6c86;
     --color-ok: #2f7d4f;
@@ -507,7 +507,7 @@ form .izin-submit[type="submit"] {
     outline: none;
     background: #fff;
     border-color: var(--pink);
-    box-shadow: 0 0 0 3px rgba(220, 62, 84, .13);
+    box-shadow: 0 0 0 3px rgba(36, 38, 91, .18);
 }
 
 /* ponytail: legacy/ui.css imported first flips original order (Student section preceded Academic shell), so equal-specificity .field rules that originally won must be re-asserted here. Drop when legacy import goes (Phase 4). */
@@ -528,7 +528,7 @@ form .izin-submit[type="submit"] {
 .izin-fields input:focus,
 .izin-fields select:focus,
 .izin-fields textarea:focus {
-    box-shadow: 0 0 0 3px rgba(220, 62, 84, .12);
+    box-shadow: 0 0 0 3px rgba(36, 38, 91, .16);
 }
 
 .upload-drop {
@@ -550,7 +550,7 @@ form .izin-submit[type="submit"] {
 .upload-drop:hover,
 .upload-drop.is-dragging {
     border-color: var(--pink);
-    background: #fbf0e4;
+    background: #f2f1fb;
 }
 
 .upload-drop input[type="file"] {
@@ -652,7 +652,7 @@ form .izin-submit[type="submit"] {
 }
 
 #presenceRing #percentageCircle {
-    filter: drop-shadow(0 0 10px rgba(220, 62, 84, .35));
+    filter: drop-shadow(0 0 10px rgba(36, 38, 91, .35));
 }
 
 #presenceRing #percentageCircle circle:first-child {
@@ -909,7 +909,7 @@ body.student-app.chpasswd {
 .chpasswd-form input:focus,
 .chpasswd-form .field input:focus {
     outline: none;
-    box-shadow: 0 0 0 4px rgba(220, 62, 84, .35);
+    box-shadow: 0 0 0 4px rgba(36, 38, 91, .35);
 }
 
 .chpasswd-form .ui-form-error {
@@ -990,7 +990,7 @@ body.student-app.chpasswd {
 
 .home-tile:hover {
     transform: translateY(-2px);
-    border-color: rgba(220, 62, 84, .45);
+    border-color: rgba(36, 38, 91, .45);
     box-shadow: 0 14px 30px rgba(36, 38, 91, .12);
 }
 
@@ -1801,7 +1801,7 @@ body.student-app.chpasswd {
 .repeat-remove {
     flex: 0 0 auto;
     padding: 9px 16px;
-    border: 1px solid #f3c6cc;
+    border: 1px solid #cfd5ee;
     border-radius: 9px;
     background: var(--pink-soft);
     color: var(--pink-dark);
@@ -1812,7 +1812,7 @@ body.student-app.chpasswd {
 }
 
 .repeat-remove:hover {
-    background: #f9d3d7;
+    background: #dfe2f4;
 }
 
 .profile-photo-preview {

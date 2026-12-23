@@ -11,9 +11,9 @@
 @source "../views/users/register.blade.php";
 
 :root {
-  --auth-red: #da374b;
-  --auth-red-bright: #f4454f;
-  --auth-navy: #39519b;
+  --auth-red: #24265b;
+  --auth-red-bright: #24265b;
+  --auth-navy: #24265b;
   --auth-ink: #41415f;
   --auth-muted: #7b8794;
   --auth-field-bg: #f2f7f8;
@@ -173,7 +173,7 @@
 
 .btn-auth--red {
   background: var(--auth-red);
-  box-shadow: 0 12px 26px rgba(218, 55, 75, .18);
+  box-shadow: 0 12px 26px rgba(36, 38, 91, .18);
 }
 
 .btn-auth--blue {

@@ -3,12 +3,12 @@
    via @vite, so the :root palette/body rules below cannot leak to other pages. */
 
 :root {
-  --navy: #2f3166;
+  --navy: #24265b;
   --card: #f4edda;
   --card2: #ece3cd;
   --ink: #2f3158;
   --lab: #3a4a9a;
-  --red: #dd4155;
+  --red: #a62639;
   --mut: #7d7b8c;
   --line: #cfc3a6;
   --pill: #fff0c2;
@@ -154,7 +154,7 @@ body {
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  background: var(--red);
+  background: var(--navy);
 }
 
 .cnt {
@@ -294,7 +294,7 @@ body {
 }
 
 .cp:hover {
-  color: var(--red);
+  color: var(--navy);
 }
 
 .qr {
@@ -384,7 +384,7 @@ body {
 
 .dz:hover,
 .dz.drag {
-  border-color: var(--red);
+  border-color: var(--navy);
 }
 
 .dz.err {
@@ -406,7 +406,7 @@ body {
   flex: none;
   font: 500 20px var(--f);
   font-style: normal;
-  color: var(--red);
+  color: var(--navy);
 }
 
 .dz span {
@@ -418,7 +418,7 @@ body {
 }
 
 .dz span b {
-  color: var(--red);
+  color: var(--navy);
 }
 
 .dz span small {
@@ -449,7 +449,7 @@ body {
   padding: 0;
   border: 0;
   border-radius: 4px;
-  background: var(--red);
+  background: var(--navy);
   color: #fff;
   font: 600 15px var(--f);
   cursor: pointer;
@@ -457,7 +457,7 @@ body {
 }
 
 .btn:hover {
-  background: #c8344a;
+  background: #1e224a;
 }
 
 .btn[disabled] {

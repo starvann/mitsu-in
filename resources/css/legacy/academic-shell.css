@@ -942,7 +942,7 @@ body.academic-app {
 .ui-search-select-trigger:hover,
 .ui-search-select.is-open .ui-search-select-trigger {
     border-color: var(--pink-action);
-    box-shadow: 0 0 0 3px rgba(218, 55, 91, .12);
+    box-shadow: 0 0 0 3px rgba(36, 38, 91, .16);
 }
 
 .ui-search-select-trigger.is-placeholder {
@@ -1038,7 +1038,7 @@ body.academic-app {
 .field textarea:focus {
     outline: none;
     border-color: var(--pink);
-    box-shadow: 0 0 0 3px rgba(220, 62, 84, .12);
+    box-shadow: 0 0 0 3px rgba(36, 38, 91, .16);
 }
 
 .field textarea {
@@ -1215,7 +1215,7 @@ details.row-editor > div {
     border: 0;
     border-radius: 7px;
     background: transparent;
-    color: #4b0a0a;
+    color: #24265b;
     font: inherit;
     font-size: 13px;
     font-weight: 600;
@@ -1398,7 +1398,7 @@ details.row-editor > div {
 .grade-input:focus {
     outline: none;
     border-color: var(--pink);
-    box-shadow: 0 0 0 2px rgba(220, 62, 84, .12);
+    box-shadow: 0 0 0 2px rgba(36, 38, 91, .16);
 }
 
 .grade-input:disabled {
@@ -1697,7 +1697,7 @@ details.row-editor > div {
 }
 
 .bar-fill.bar-danger {
-    background: var(--pink);
+    background: var(--danger);
 }
 
 .bar-value {

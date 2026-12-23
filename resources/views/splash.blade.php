@@ -11,13 +11,13 @@
         rel="stylesheet">
     <style>
         :root {
-            --red: #b01526;
-            --kanji-fill: rgba(110, 0, 18, .10);
-            --kanji-line: rgba(90, 0, 14, .14);
+            --red: #24265b;
+            --kanji-fill: rgba(20, 22, 60, .10);
+            --kanji-line: rgba(20, 22, 60, .16);
             --on-red: #fff;
             --bg: #faf6f1;
-            --fg: #1d1517;
-            --muted: #6d5f62;
+            --fg: #1c1d35;
+            --muted: #6b6d86;
             --radius: 999px;
             --ease-io: cubic-bezier(.76, 0, .24, 1);
             --ease-out: cubic-bezier(.16, 1, .3, 1);
@@ -30,17 +30,17 @@
 
         @media (prefers-color-scheme: dark) {
             :root:not([data-theme="light"]) {
-                --bg: #17100f;
-                --fg: #f6ece8;
-                --muted: #b3a39f;
+                --bg: #141633;
+                --fg: #f1f0fa;
+                --muted: #b3b4d1;
                 color-scheme: dark;
             }
         }
 
         :root[data-theme="dark"] {
-            --bg: #17100f;
-            --fg: #f6ece8;
-            --muted: #b3a39f;
+            --bg: #141633;
+            --fg: #f1f0fa;
+            --muted: #b3b4d1;
             color-scheme: dark;
         }
 
@@ -524,7 +524,7 @@
                         opacity: 0
                     }], o);
                 } else {
-                    // Morph: panel merah menyusut jadi lingkaran, lalu lingkaran itu meluncur ke atas.
+                    // Morph: panel navy menyusut jadi lingkaran, lalu lingkaran itu meluncur ke atas.
                     var C = function(r) {
                         return "circle(" + r + " at 50% 50%)";
                     };
@@ -562,7 +562,7 @@
                         duration: d,
                         fill: "forwards"
                     });
-                    // Isi splash (teks, kanji, HUD) memudar duluan, jadi lingkarannya polos merah.
+                    // Isi splash (teks, kanji, HUD) memudar duluan, jadi lingkarannya polos navy.
                     Array.prototype.forEach.call(splash.querySelectorAll(".splash__bg, .stage, .hud, .bar"),
                         function(el) {
                             el.animate([{

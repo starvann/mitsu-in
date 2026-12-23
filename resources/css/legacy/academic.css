@@ -4,7 +4,7 @@
    ========================================================= */
 
 .academic-nav {
-    background: #700000;
+    background: #24265b;
     color: #fff;
     position: sticky;
     top: 0;
@@ -144,7 +144,7 @@
     padding: 7px 12px;
     border-radius: 10px;
     background: #fff;
-    color: #700000 !important;
+    color: #24265b !important;
     font-size: 12px;
     font-weight: 700;
     text-decoration: none;
@@ -244,14 +244,14 @@
 }
 
 .academic-more-menu a {
-    color: #4b0a0a;
+    color: #24265b;
     padding: 7px 10px;
 }
 
 .academic-more-menu a:hover,
 .academic-more-menu a.active {
     background: #f4ecdc;
-    color: #700000;
+    color: #24265b;
 }
 
 @media (max-width: 480px) {
@@ -288,7 +288,7 @@
 .academic-wrap h1,
 .academic-wrap h2,
 .academic-wrap h3 {
-    color: #4b0a0a;
+    color: #24265b;
     margin: 0;
 }
 
@@ -301,7 +301,7 @@
 }
 
 .academic-wrap a {
-    color: #8a1414;
+    color: #24265b;
 }
 
 .academic-wrap a.ui-btn-primary,
@@ -382,7 +382,7 @@
 
 .stat-value {
     font-size: 26px;
-    color: #700000;
+    color: #24265b;
 }
 
 .panel {
@@ -490,9 +490,9 @@
     align-items: center;
     justify-content: center;
     gap: 6px;
-    background: #700000;
+    background: #24265b;
     color: #fff;
-    border: 1px solid #700000;
+    border: 1px solid #24265b;
     border-radius: 8px;
     padding: 9px 14px;
     font-size: 14px;
@@ -510,7 +510,7 @@
 
 .btn-secondary {
     background: #fff;
-    color: #700000 !important;
+    color: #24265b !important;
     border-color: #d8cbb1;
 }
 
@@ -691,7 +691,7 @@ details.row-editor {
 }
 
 details.row-editor summary {
-    color: #8a1414;
+    color: #24265b;
     cursor: pointer;
     font-size: 13px;
 }
@@ -724,12 +724,12 @@ details.row-editor > div {
     font-size: 14px;
     text-decoration: none;
     background: #fff;
-    color: #700000;
+    color: #24265b;
 }
 
 .pagination .active {
-    background: #700000;
-    border-color: #700000;
+    background: #24265b;
+    border-color: #24265b;
     color: #fff;
 }
 
@@ -785,8 +785,8 @@ details.row-editor > div {
 }
 
 .tab.active {
-    background: #700000;
-    border-color: #700000;
+    background: #24265b;
+    border-color: #24265b;
     color: #fff !important;
 }
 
@@ -850,8 +850,8 @@ details.row-editor > div {
 
 .grade-input:focus {
     outline: none;
-    border-color: #700000;
-    box-shadow: 0 0 0 2px rgba(112, 0, 0, .12);
+    border-color: #24265b;
+    box-shadow: 0 0 0 2px rgba(36, 38, 91, .18);
 }
 
 .grade-input:disabled {
@@ -932,7 +932,7 @@ details.row-editor > div {
     display: block;
     height: 100%;
     min-width: 2px;
-    background: #9c2222;
+    background: #24265b;
     border-radius: 999px;
 }
 

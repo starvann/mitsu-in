@@ -1,6 +1,6 @@
 /* =========================================================
    Mitsu-in — UI redesign layer
-   Palette: navy / cream / pink-red from mitsu-in-ui-redesign
+   Palette: navy / cream with red accents from mitsu-in-ui-redesign
    Loaded after style-v1.css and academic.css.
    ========================================================= */
 
@@ -15,11 +15,11 @@
     --cream-deep: #f1e6d6;
     --cream-soft: #f6f2ee;
     --cream-line: #e4d9c6;
-    --pink: #dc3e54;
-    --pink-dark: #c22f45;
-    --pink-action: #c22f45;
-    --pink-action-hover: #a62639;
-    --pink-soft: #fbe4e6;
+    --pink: #24265b;
+    --pink-dark: #1e224a;
+    --pink-action: #24265b;
+    --pink-action-hover: #1e224a;
+    --pink-soft: #eceaf7;
     --ink: #2c2a45;
     --muted: #6f6c86;
     --ok: #2f7d4f;
@@ -106,7 +106,7 @@
 .ui-tab:focus-visible,
 .bar-row-click:focus-visible,
 .ui-icon-btn:focus-visible {
-    outline: 3px solid rgba(220, 62, 84, .35);
+    outline: 3px solid rgba(36, 38, 91, .35);
     outline-offset: 2px;
 }
 
