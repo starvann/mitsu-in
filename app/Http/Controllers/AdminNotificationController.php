@@ -12,7 +12,7 @@ class AdminNotificationController extends Controller
 {
     public function index(Request $request)
     {
-        Gate::authorize('admin');
+        Gate::authorize('admin_area');
         $admin = User::find(Auth::id());
         $unreadCount = $admin->unreadNotifications()->count();
         $etag = md5(implode('|', [
@@ -33,7 +33,7 @@ class AdminNotificationController extends Controller
 
     public function mark_as_read(string $id)
     {
-        Gate::authorize('admin');
+        Gate::authorize('admin_area');
         abort_unless(Str::isUuid($id), 404);
 
         $admin = User::find(Auth::id());

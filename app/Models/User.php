@@ -16,6 +16,41 @@ class User extends Authenticatable
 {
     use HasFactory, Notifiable;
 
+    public const ROLE_SUPERADMIN = 'superadmin';
+
+    public const ROLE_AKADEMIK = 'admin_akademik';
+
+    public const ROLE_MARKETING = 'admin_marketing';
+
+    public const ROLE_FINANCE = 'admin_finance';
+
+    public const ROLE_JOBPLACEMENT = 'admin_jobplacement';
+
+    public const ROLE_STUDENT = 'stdn';
+
+    public const ROLE_REFERRER = 'refl';
+
+    public const ROLE_SENSEI = 'sensei';
+
+    public const ADMIN_ROLES = [
+        self::ROLE_SUPERADMIN,
+        self::ROLE_AKADEMIK,
+        self::ROLE_MARKETING,
+        self::ROLE_FINANCE,
+        self::ROLE_JOBPLACEMENT,
+    ];
+
+    public const ROLE_LABELS = [
+        self::ROLE_SUPERADMIN => 'Superadmin',
+        self::ROLE_AKADEMIK => 'Admin Akademik',
+        self::ROLE_MARKETING => 'Admin Marketing',
+        self::ROLE_FINANCE => 'Admin Finance',
+        self::ROLE_JOBPLACEMENT => 'Admin Jobplacement',
+        self::ROLE_STUDENT => 'Siswa',
+        self::ROLE_REFERRER => 'Referrer',
+        self::ROLE_SENSEI => 'Sensei',
+    ];
+
     protected $guarded = [
         'id',
     ];
@@ -40,9 +75,34 @@ class User extends Authenticatable
         return $this->hasOne(PaymentProof::class);
     }
 
+    public function payments()
+    {
+        return $this->hasMany(StudentPayment::class);
+    }
+
+    public function referrer()
+    {
+        return $this->belongsTo(User::class, 'referrer_id');
+    }
+
+    public function referrals()
+    {
+        return $this->hasMany(User::class, 'referrer_id');
+    }
+
     public function studentProfile()
     {
         return $this->hasOne(Student::class)->withTrashed();
+    }
+
+    public function isAdminRole(): bool
+    {
+        return in_array($this->role, self::ADMIN_ROLES, true);
+    }
+
+    public function roleLabel(): string
+    {
+        return self::ROLE_LABELS[$this->role] ?? ucfirst((string) $this->role);
     }
 
     public function umur(): Attribute
@@ -85,6 +145,10 @@ class User extends Authenticatable
         return [
             'password' => 'hashed',
             'tanggal_lahir' => 'date',
+            'pelunasan_amount' => 'integer',
+            'fee_stage_1_paid_at' => 'datetime',
+            'fee_stage_2_paid_at' => 'datetime',
+            'archived_at' => 'datetime',
         ];
     }
 }

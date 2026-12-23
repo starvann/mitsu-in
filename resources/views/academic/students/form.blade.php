@@ -78,14 +78,19 @@
                     <label for="tanggal_masuk">Tanggal masuk LPK</label>
                     <input id="tanggal_masuk" name="tanggal_masuk" type="date" value="{{ old('tanggal_masuk', $student->tanggal_masuk?->format('Y-m-d')) }}">
                 </div>
-                <div class="field">
-                    <label for="tanggal_lulus_job">Tanggal lulus job</label>
-                    <input id="tanggal_lulus_job" name="tanggal_lulus_job" type="date" value="{{ old('tanggal_lulus_job', $student->tanggal_lulus_job?->format('Y-m-d')) }}">
-                </div>
+                @can('jobplacement')
+                    <div class="field">
+                        <label for="tanggal_lulus_job">Tanggal lulus job</label>
+                        <input id="tanggal_lulus_job" name="tanggal_lulus_job" type="date" value="{{ old('tanggal_lulus_job', $student->tanggal_lulus_job?->format('Y-m-d')) }}">
+                    </div>
+                @endcan
                 <div class="field">
                     <label for="status">Status siswa</label>
                     <select id="status" name="status" required>
                         @foreach($statuses as $status)
+                            @if($status->value === 'Lolos Job' && ! Gate::allows('jobplacement'))
+                                @continue
+                            @endif
                             <option value="{{ $status->value }}" @selected($statusValue === $status->value)>{{ $status->label() }}</option>
                         @endforeach
                     </select>

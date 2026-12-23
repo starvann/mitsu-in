@@ -43,46 +43,92 @@
             <div class="ref-code">{{ $user->kode_ref_saya }}</div>
         </section>
 
-        <section class="panel">
-            <div class="panel-head">
-                <h2>Pendaftar dari referral</h2>
-                <span class="badge">{{ $refUsers->count() }} orang</span>
-            </div>
+        <div class="tab-bar">
+            <a class="tab {{ ! $archived ? 'active' : '' }}" href="{{ url('dashboard') }}">
+                Aktif <span class="tab-count">{{ $activeCount }}</span>
+            </a>
+            <a class="tab {{ $archived ? 'active' : '' }}" href="{{ url('dashboard?arsip=1') }}">
+                Arsip <span class="tab-count">{{ $archivedCount }}</span>
+            </a>
+        </div>
 
-            <div class="table-scroll">
-                <table class="data-table">
-                    <thead>
-                        <tr>
-                            <th>Pengguna</th>
-                            <th class="center-col">Status</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @forelse($refUsers as $ref)
+        <div class="ref-dashboard-grid">
+            <section class="panel ref-table-card">
+                <div class="panel-head">
+                    <h2>{{ $archived ? 'Pendaftar terarsip' : 'Pendaftar dari referral' }}</h2>
+                    <span class="badge">{{ $refUsers->count() }} siswa {{ $archived ? 'terarsip' : 'aktif' }}</span>
+                </div>
+
+                <div class="table-scroll">
+                    <table class="data-table">
+                        <thead>
                             <tr>
-                                <td>
-                                    <div class="ref-cell">
-                                        @php($photo = $ref->photo_url)
-                                        <img src="{{ $photo }}" alt="">
-                                        <strong>{{ $ref->nama }}</strong>
-                                    </div>
-                                </td>
-                                <td class="center-col">
-                                    <span class="badge {{ $ref->status === 'accepted' ? 'badge-ok' : 'badge-warn' }}">
-                                        {{ $ref->status === 'accepted' ? 'Terdaftar' : 'Proses daftar ulang' }}
-                                    </span>
-                                </td>
+                                <th>Nama</th>
+                                <th>Tanggal masuk</th>
+                                <th class="center-col">Status tahap 1</th>
+                                <th class="center-col">Status tahap 2</th>
+                                <th class="center-col">Indikator pencairan</th>
                             </tr>
-                        @empty
-                            <tr>
-                                <td colspan="2" class="empty">Belum ada yang memakai kode referralmu.</td>
-                            </tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
-        </section>
+                        </thead>
+                        <tbody>
+                            @forelse($refUsers as $row)
+                                @php($ref = $row['user'])
+                                <tr>
+                                    <td>
+                                        <div class="ref-cell">
+                                            <img src="{{ $ref->photo_url }}" alt="">
+                                            <strong>{{ $ref->nama }}</strong>
+                                        </div>
+                                    </td>
+                                    <td class="nowrap">{{ $row['joined_at']?->format('d/m/Y') ?? '—' }}</td>
+                                    <td class="center-col">
+                                        <span class="badge {{ $row['stage_1_paid'] ? 'badge-ok' : 'badge-warn' }}">
+                                            {{ $row['stage_1_paid'] ? 'Sudah dibayar' : 'Belum dibayar' }}
+                                        </span>
+                                    </td>
+                                    <td class="center-col">
+                                        <span class="badge {{ $row['stage_2_paid'] ? 'badge-ok' : 'badge-warn' }}">
+                                            {{ $row['stage_2_paid'] ? 'Sudah dibayar' : 'Belum dibayar' }}
+                                        </span>
+                                    </td>
+                                    <td class="center-col">
+                                        <span class="badge {{ $row['pencairan'] === 'Selesai' ? 'badge-ok' : ($row['pencairan'] === 'Bisa dicairkan' ? 'badge-warn' : '') }}">
+                                            {{ $row['pencairan'] }}
+                                        </span>
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="5" class="empty">
+                                        {{ $archived ? 'Belum ada siswa terarsip dari referralmu.' : 'Belum ada siswa aktif yang memakai kode referralmu.' }}
+                                    </td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="panel ref-summary-card">
+                <div class="panel-head">
+                    <h2>Ringkasan</h2>
+                </div>
+                <div class="ref-summary-list">
+                    <div class="ref-summary-item">
+                        <span>Jumlah pengguna kode referral</span>
+                        <strong>{{ $summary['referrals'] }}</strong>
+                    </div>
+                    <div class="ref-summary-item">
+                        <span>Sudah membayar</span>
+                        <strong>{{ $summary['paid'] }}</strong>
+                    </div>
+                    <div class="ref-summary-item">
+                        <span>Belum membayar</span>
+                        <strong>{{ $summary['unpaid'] }}</strong>
+                    </div>
+                </div>
+                <p class="helper-text">Sudah membayar berarti paket Rp4.000.000 dan pelunasan tahap 2 sudah lunas. Siswa terarsip tidak dihitung.</p>
+            </section>
+        </div>
     </div>
 </x-base>
-</content>
-</invoke>

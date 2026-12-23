@@ -32,18 +32,20 @@
                     <span class="academic-brand-sub">{{ $branding['app_subname'] }}</span>
                 @endif
             </span>
-            @can('admin')
-                <span class="academic-role">Admin</span>
-            @else
-                <span class="academic-role">Sensei</span>
-            @endcan
+            <span class="academic-role">{{ auth()->user()->roleLabel() }}</span>
         </a>
 
         <div class="academic-nav-actions">
             @can('admin')
                 <a class="academic-cta" href="{{ route('academic.students.create') }}">Tambah Siswa</a>
+            @endcan
+            @can('superadmin')
                 <button type="button" class="academic-icon-action" onclick="document.getElementById('branding-dialog').showModal()" aria-label="Edit branding" title="Edit branding"><img src="{{ url('assets/icons/key-round.svg') }}" alt=""></button>
+            @endcan
+            @can('admin')
                 <a class="academic-icon-action" href="{{ route('academic.settings.backup.export') }}" aria-label="Ekspor backup Mitsu-in" title="Ekspor backup Mitsu-in"><img src="{{ url('assets/icons/download.svg') }}" alt=""></a>
+            @endcan
+            @can('superadmin')
                 <a class="academic-icon-action" href="{{ route('academic.settings.index') }}" aria-label="Pengaturan" title="Pengaturan"><img src="{{ url('assets/icons/settings.svg') }}" alt=""></a>
             @endcan
             <a class="academic-back" href="{{ url('dashboard') }}">Kembali</a>
@@ -64,6 +66,8 @@
                     @can('admin')
                         <a href="{{ route('academic.students.import.form') }}" class="{{ request()->routeIs('academic.students.import.*') ? 'active' : '' }}">Impor</a>
                         <a href="{{ route('academic.settings.backup') }}" class="{{ request()->routeIs('academic.settings.backup*') ? 'active' : '' }}">Backup</a>
+                    @endcan
+                    @can('superadmin')
                         <a href="{{ route('academic.settings.index') }}" class="{{ request()->routeIs('academic.settings.index') ? 'active' : '' }}">Pengaturan</a>
                     @endcan
                 </div>
@@ -72,6 +76,6 @@
     </nav>
 </header>
 
-@can('admin')
+@can('superadmin')
     @include('academic.partials.branding-dialog')
 @endcan

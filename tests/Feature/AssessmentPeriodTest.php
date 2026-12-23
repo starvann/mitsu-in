@@ -2,9 +2,9 @@
 
 namespace Tests\Feature;
 
-use App\Models\AssessmentPeriod;
 use App\Models\ArchivedChapterScore;
 use App\Models\ArchivedExamScore;
+use App\Models\AssessmentPeriod;
 use App\Models\SchoolClass;
 use App\Models\Student;
 use App\Models\User;
@@ -17,7 +17,7 @@ class AssessmentPeriodTest extends TestCase
 
     private function admin(): User
     {
-        return User::factory()->create(['role' => 'admn', 'status' => 'accepted']);
+        return User::factory()->create(['role' => 'superadmin', 'status' => 'accepted']);
     }
 
     private function sensei(): User

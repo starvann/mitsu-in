@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Services\Academic\AssessmentConfigService;
 use App\Services\Academic\AssessmentExcelService;
 use App\Services\Academic\XlsxReader;
+use App\Services\Academic\XlsxWriter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Tests\TestCase;
@@ -21,7 +22,7 @@ class AssessmentExcelTest extends TestCase
 
     private function admin(): User
     {
-        return User::factory()->create(['role' => 'admn', 'status' => 'accepted']);
+        return User::factory()->create(['role' => 'superadmin', 'status' => 'accepted']);
     }
 
     private function sensei(): User
@@ -81,7 +82,7 @@ class AssessmentExcelTest extends TestCase
         $this->assertSame(['XLS-001', 'Siswa Excel', '88.5'], $matrix[1]);
 
         $path = tempnam(sys_get_temp_dir(), 'nilai_').'.xlsx';
-        $writer = app(\App\Services\Academic\XlsxWriter::class);
+        $writer = app(XlsxWriter::class);
         file_put_contents($path, $writer->build($matrix, 'Shiken'));
         $rows = (new XlsxReader)->rows($path);
         $this->assertSame($matrix, $rows);

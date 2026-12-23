@@ -14,7 +14,7 @@ class AssessmentSettingController extends Controller
 {
     public function update(Request $request, AssessmentSettingService $settings): RedirectResponse
     {
-        Gate::authorize('admin');
+        Gate::authorize('superadmin');
 
         $rules = [
             'rumus' => ['nullable', 'string', 'max:500'],

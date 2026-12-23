@@ -13,7 +13,7 @@ class AttendanceSettingsController extends Controller
 {
     public function update(Request $request, AttendanceSettingsService $settings): RedirectResponse
     {
-        Gate::authorize('admin');
+        Gate::authorize('superadmin');
 
         $data = $request->validate([
             'time' => ['required', 'date_format:H:i'],
@@ -32,7 +32,7 @@ class AttendanceSettingsController extends Controller
 
     public function dryRun(AttendanceSettingsService $settings, AutoAlphaService $autoAlpha): RedirectResponse
     {
-        Gate::authorize('admin');
+        Gate::authorize('superadmin');
 
         $time = $settings->settings()['auto_alpha']['time'];
         $now = now();

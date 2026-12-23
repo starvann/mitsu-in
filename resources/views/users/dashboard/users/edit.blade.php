@@ -91,7 +91,7 @@
                                     <input type="hidden" name="gender" :value="output">
                                 </div>
                             </div>
-                            @if($user->role === 'stdn')
+                            @if(in_array($user->role, ['stdn', 'refl'], true))
                                 <div class="field">
                                     <label for="branch_id">Cabang</label>
                                     <select id="branch_id" name="branch_id" required @error('branch_id') aria-invalid="true" @enderror>
@@ -128,18 +128,34 @@
                                         <input type="hidden" name="status" :value="output">
                                     </div>
                                 </div>
-                                @php $roleVal = old('role', $user->role); @endphp
-                                <div class="field">
-                                    <label>Role</label>
-                                    <div class="chip-field" x-data="chipField({ options: @js([['value' => 'stdn', 'label' => 'Siswa'], ['value' => 'refl', 'label' => 'Referral'], ['value' => 'admn', 'label' => 'Admin'], ['value' => 'sensei', 'label' => 'Sensei']]), multiple: false, value: @js($roleVal) })">
-                                        <div class="chip-options">
-                                            <template x-for="opt in options" :key="opt.value">
-                                                <button type="button" class="chip" :class="{ 'is-active': is(opt.value) }" @click="toggle(opt.value)" x-text="opt.label"></button>
-                                            </template>
+                                @if($canEditRole ?? false)
+                                    @php $roleVal = old('role', $user->role); @endphp
+                                    <div class="field">
+                                        <label>Role</label>
+                                        <div class="chip-field" x-data="chipField({ options: @js([['value' => 'stdn', 'label' => 'Siswa'], ['value' => 'refl', 'label' => 'Referrer'], ['value' => 'superadmin', 'label' => 'Superadmin'], ['value' => 'admin_akademik', 'label' => 'Admin Akademik'], ['value' => 'admin_marketing', 'label' => 'Admin Marketing'], ['value' => 'admin_finance', 'label' => 'Admin Finance'], ['value' => 'admin_jobplacement', 'label' => 'Admin Jobplacement'], ['value' => 'sensei', 'label' => 'Sensei']]), multiple: false, value: @js($roleVal) })">
+                                            <div class="chip-options">
+                                                <template x-for="opt in options" :key="opt.value">
+                                                    <button type="button" class="chip" :class="{ 'is-active': is(opt.value) }" @click="toggle(opt.value)" x-text="opt.label"></button>
+                                                </template>
+                                            </div>
+                                            <input type="hidden" name="role" :value="output">
                                         </div>
-                                        <input type="hidden" name="role" :value="output">
                                     </div>
-                                </div>
+                                @endif
+                                @if(($canEditReferrerType ?? false) && $user->role === 'refl')
+                                    @php $refTypeVal = old('referrer_type', $user->referrer_type ?? 'perorangan'); @endphp
+                                    <div class="field">
+                                        <label>Kategori Referrer</label>
+                                        <div class="chip-field" x-data="chipField({ options: @js([['value' => 'perorangan', 'label' => 'Perorangan'], ['value' => 'sekolah', 'label' => 'Sekolah']]), multiple: false, value: @js($refTypeVal) })">
+                                            <div class="chip-options">
+                                                <template x-for="opt in options" :key="opt.value">
+                                                    <button type="button" class="chip" :class="{ 'is-active': is(opt.value) }" @click="toggle(opt.value)" x-text="opt.label"></button>
+                                                </template>
+                                            </div>
+                                            <input type="hidden" name="referrer_type" :value="output">
+                                        </div>
+                                    </div>
+                                @endif
                             @endif
                         </div>
                     </div>

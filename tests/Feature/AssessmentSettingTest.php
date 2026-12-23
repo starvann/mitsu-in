@@ -15,7 +15,7 @@ class AssessmentSettingTest extends TestCase
 
     private function admin(): User
     {
-        return User::factory()->create(['role' => 'admn', 'status' => 'accepted']);
+        return User::factory()->create(['role' => 'superadmin', 'status' => 'accepted']);
     }
 
     public function test_admin_can_open_settings_and_defaults_have_no_limits_or_thresholds(): void

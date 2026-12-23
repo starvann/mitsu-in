@@ -12,14 +12,14 @@ class BrandingController extends Controller
 {
     public function edit(): RedirectResponse
     {
-        Gate::authorize('admin');
+        Gate::authorize('superadmin');
 
         return redirect()->route('academic.dashboard');
     }
 
     public function update(Request $request, BrandingService $branding): RedirectResponse
     {
-        Gate::authorize('admin');
+        Gate::authorize('superadmin');
 
         $data = $request->validate([
             'app_name' => ['required', 'string', 'max:80'],
@@ -50,7 +50,7 @@ class BrandingController extends Controller
 
     public function reset(BrandingService $branding): RedirectResponse
     {
-        Gate::authorize('admin');
+        Gate::authorize('superadmin');
 
         $branding->reset();
 

@@ -8,14 +8,24 @@
                     光
                 @endif
             </span>
-            <span>{{ $branding['app_name'] }} <small>{{ auth()->user()->role === 'admn' ? 'Panel Admin' : 'Panel Sensei' }}</small></span>
+            <span>{{ $branding['app_name'] }} <small>{{ auth()->user()->roleLabel() }}</small></span>
         </a>
 
+        @php($navRole = auth()->user()->role)
         <div class="academic-links">
-            @if(auth()->user()->role === 'admn')
+            @if(in_array($navRole, ['superadmin', 'admin_marketing'], true))
                 <a href="{{ url('dashboard/users') }}" class="{{ request()->is('dashboard/users') || request()->is('dashboard/students') || request()->is('dashboard/referrals') || request()->is('dashboard/admins') ? 'active' : '' }}">Kelola User</a>
+            @endif
+            @if(in_array($navRole, ['superadmin', 'admin_akademik'], true))
                 <a href="{{ url('academic') }}" class="{{ request()->is('academic*') ? 'active' : '' }}">Akademik</a>
-            @else
+            @endif
+            @if(in_array($navRole, ['superadmin', 'admin_finance'], true))
+                <a href="{{ route('dashboard.finance.index') }}" class="{{ request()->is('dashboard/finance*') ? 'active' : '' }}">Pembayaran</a>
+            @endif
+            @if(in_array($navRole, ['superadmin', 'admin_jobplacement'], true))
+                <a href="{{ route('dashboard.jobplacement.index') }}" class="{{ request()->is('dashboard/jobplacement*') ? 'active' : '' }}">Status Job</a>
+            @endif
+            @if($navRole === 'sensei')
                 <a href="{{ url('academic') }}" class="{{ request()->is('academic') ? 'active' : '' }}">Dashboard Akademik</a>
                 <a href="{{ url('academic/students') }}" class="{{ request()->is('academic/students*') ? 'active' : '' }}">Data Siswa</a>
                 <a href="{{ url('academic/classes') }}" class="{{ request()->is('academic/classes*') ? 'active' : '' }}">Kelas</a>

@@ -2,7 +2,14 @@
     <div class="page-head">
         <div>
             <h1>Backup Akademik</h1>
-            <p>Ekspor data akademik lengkap atau format yang kompatibel dengan Sispensi, lalu pulihkan kapan saja.</p>
+            <p>
+                Ekspor data akademik lengkap atau format yang kompatibel dengan Sispensi.
+                @can('superadmin')
+                    Superadmin juga dapat memulihkan backup kapan saja.
+                @else
+                    Restore dan impor backup hanya dapat dilakukan oleh superadmin.
+                @endcan
+            </p>
         </div>
         <a class="btn btn-secondary" href="{{ route('academic.dashboard') }}">Kembali ke Dashboard</a>
     </div>
@@ -70,25 +77,28 @@
             <p class="helper-text">Backup tidak berisi akun, password, sesi, atau berkas bukti fisik. Simpan berkas di tempat aman.</p>
         </section>
 
-        <section class="panel">
-            <div class="panel-head">
-                <h2>Pratinjau migrasi backup</h2>
-            </div>
-            <form method="POST" action="{{ route('academic.settings.backup.preview') }}" enctype="multipart/form-data">
-                @csrf
-                <div class="field field-wide">
-                    <label for="file">Berkas backup JSON</label>
-                    <input id="file" name="file" type="file" accept=".json,application/json" required>
-                    <p class="helper-text">Menerima format <code>mitsu-in-backup</code> versi 2 dan versi 1 (dimigrasi ke struktur per kelas).</p>
+        @can('superadmin')
+            <section class="panel">
+                <div class="panel-head">
+                    <h2>Pratinjau migrasi backup</h2>
                 </div>
-                <div class="form-actions">
-                    <button class="btn" type="submit">Pratinjau</button>
-                </div>
-            </form>
-        </section>
+                <form method="POST" action="{{ route('academic.settings.backup.preview') }}" enctype="multipart/form-data">
+                    @csrf
+                    <div class="field field-wide">
+                        <label for="file">Berkas backup JSON</label>
+                        <input id="file" name="file" type="file" accept=".json,application/json" required>
+                        <p class="helper-text">Menerima format <code>mitsu-in-backup</code> versi 2 dan versi 1 (dimigrasi ke struktur per kelas).</p>
+                    </div>
+                    <div class="form-actions">
+                        <button class="btn" type="submit">Pratinjau</button>
+                    </div>
+                </form>
+            </section>
+        @endcan
     </div>
 
-    @isset($backupPreview)
+    @can('superadmin')
+        @isset($backupPreview)
         <section class="panel">
             <div class="panel-head">
                 <h2>Hasil pratinjau (versi {{ $backupPreview['version'] }})</h2>
@@ -150,25 +160,26 @@
                 </div>
             </form>
         </section>
-    @endisset
+        @endisset
 
-    @unless(isset($backupPreview))
-        <section class="panel">
-            <div class="panel-head">
-                <h2>Restore langsung</h2>
-            </div>
-            <form method="POST" action="{{ route('academic.settings.backup.import') }}" enctype="multipart/form-data"
-                  onsubmit="return confirm('Pulihkan backup ini? Data yang cocok akan diperbarui, bukan dihapus.')">
-                @csrf
-                <div class="field field-wide">
-                    <label for="file-direct">Berkas backup JSON</label>
-                    <input id="file-direct" name="file" type="file" accept=".json,application/json" required>
-                    <p class="helper-text">Disarankan memakai Pratinjau di atas agar klasifikasi baru/identik/konflik terlihat lebih dulu.</p>
+        @unless(isset($backupPreview))
+            <section class="panel">
+                <div class="panel-head">
+                    <h2>Restore langsung</h2>
                 </div>
-                <div class="form-actions">
-                    <button class="btn" type="submit">Jalankan Restore</button>
-                </div>
-            </form>
-        </section>
-    @endunless
+                <form method="POST" action="{{ route('academic.settings.backup.import') }}" enctype="multipart/form-data"
+                      onsubmit="return confirm('Pulihkan backup ini? Data yang cocok akan diperbarui, bukan dihapus.')">
+                    @csrf
+                    <div class="field field-wide">
+                        <label for="file-direct">Berkas backup JSON</label>
+                        <input id="file-direct" name="file" type="file" accept=".json,application/json" required>
+                        <p class="helper-text">Disarankan memakai Pratinjau di atas agar klasifikasi baru/identik/konflik terlihat lebih dulu.</p>
+                    </div>
+                    <div class="form-actions">
+                        <button class="btn" type="submit">Jalankan Restore</button>
+                    </div>
+                </form>
+            </section>
+        @endunless
+    @endcan
 </x-academic>

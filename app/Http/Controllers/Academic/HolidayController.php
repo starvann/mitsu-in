@@ -12,7 +12,7 @@ class HolidayController extends Controller
 {
     public function sync(Request $request, HolidayService $holidays): RedirectResponse
     {
-        Gate::authorize('admin');
+        Gate::authorize('superadmin');
 
         $data = $request->validate([
             'year' => ['required', 'integer', 'between:2000,2100'],

@@ -16,7 +16,7 @@ class LegacyMigrationTest extends TestCase
 
     public function test_admin_can_run_sispensi_migration_multiple_times_by_default(): void
     {
-        $admin = User::factory()->create(['role' => 'admn', 'status' => 'accepted']);
+        $admin = User::factory()->create(['role' => 'superadmin', 'status' => 'accepted']);
 
         $first = UploadedFile::fake()->createWithContent('backup.json', json_encode([
             'activeStudents' => [[
@@ -54,7 +54,7 @@ class LegacyMigrationTest extends TestCase
 
     public function test_admin_cannot_reimport_when_switch_is_disabled(): void
     {
-        $admin = User::factory()->create(['role' => 'admn', 'status' => 'accepted']);
+        $admin = User::factory()->create(['role' => 'superadmin', 'status' => 'accepted']);
         app(LegacyMigrationSettingsService::class)->updateAllowsReimport(false);
 
         $first = UploadedFile::fake()->createWithContent('backup.json', json_encode([
@@ -82,7 +82,7 @@ class LegacyMigrationTest extends TestCase
 
     public function test_migration_page_shows_locked_state_and_history(): void
     {
-        $admin = User::factory()->create(['role' => 'admn', 'status' => 'accepted']);
+        $admin = User::factory()->create(['role' => 'superadmin', 'status' => 'accepted']);
         app(LegacyMigrationSettingsService::class)->updateAllowsReimport(false);
 
         $file = UploadedFile::fake()->createWithContent('backup.json', json_encode([

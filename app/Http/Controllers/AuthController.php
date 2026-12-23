@@ -84,23 +84,37 @@ class AuthController extends Controller
             'password' => ['required', 'string', Password::min(8)->mixedCase()->numbers()->symbols()],
             'password_confirm' => 'required|same:password',
             'kode' => 'required|string',
+            'referrer_type' => 'nullable|in:perorangan,sekolah',
             'no_hp' => 'required|string|digits_between:9,16',
             'tanggal_lahir' => ['required', Rule::date()->before(today()->subYears(17))],
         ]);
-        if (! in_array($data['kode'], ['admn', 'stdn', 'refl'])) {
+        if (! in_array($data['kode'], ['stdn', 'refl'], true)) {
             return redirect('/register')->withErrors(['kode' => 'Kode tidak valid.']);
         }
-        if ($data['kode'] === 'admn' or $data['kode'] === 'refl') {
+        if ($data['kode'] === 'refl') {
             $data['role'] = $data['kode'];
             unset($data['kode']);
             unset($data['password_confirm']);
             // if role is referral set unique ref code
             if ($data['role'] == 'refl') {
+                $data['referrer_type'] = $data['referrer_type'] ?? 'perorangan';
+                if ($data['referrer_type'] === 'sekolah') {
+                    $schoolExists = User::query()
+                        ->where('role', 'refl')
+                        ->where('referrer_type', 'sekolah')
+                        ->whereRaw('LOWER(TRIM(nama)) = ?', [mb_strtolower(trim($data['nama']))])
+                        ->exists();
+                    if ($schoolExists) {
+                        return back()->withInput()->withErrors(['nama' => 'Sekolah ini sudah memiliki akun referrer.']);
+                    }
+                }
                 $data['kode_ref_saya'] = Str::random(8);
                 while (User::where('kode_ref_saya', $data['kode_ref_saya'])->exists()) {
                     $data['kode_ref_saya'] = Str::random(8);
                 }
                 $data['status'] = 'accepted';
+            } else {
+                unset($data['referrer_type']);
             }
             if ($req->hasFile('gambar_profil')) {
                 $data['gambar_profil'] = $req->file('gambar_profil')->store('profiles');
@@ -149,7 +163,7 @@ class AuthController extends Controller
             'email' => 'required|email|unique:users,email',
             'password' => ['required', 'string', Password::min(8)->mixedCase()->numbers()->symbols()],
             'kode' => 'required|string',
-            'kode_ref' => 'nullable|string|max:8|exists:users,kode_ref_saya',
+            'kode_ref' => ['nullable', 'string', 'max:8', Rule::exists('users', 'kode_ref_saya')->where('role', 'refl')],
             'no_hp' => 'required|string|digits_between:9,16',
             'tanggal_lahir' => ['required', Rule::date()->before(today()->subYears(16))],
             'gender' => ['required', Rule::in(['laki-laki', 'perempuan'])],
@@ -191,12 +205,17 @@ class AuthController extends Controller
         if (! $is_any_field_filled) {
             unset($userDetailData['relasi_di_jepang']);
         }
-        if (! in_array($baseUserData['kode'], ['admn', 'stdn', 'refl'])) {
+        if (! in_array($baseUserData['kode'], ['stdn'], true)) {
             return redirect('/register');
         }
-        // set role
+        // set role and stable referrer relation
         $baseUserData['role'] = $baseUserData['kode'];
         unset($baseUserData['kode']);
+        if (! empty($baseUserData['kode_ref'])) {
+            $baseUserData['referrer_id'] = User::where('kode_ref_saya', $baseUserData['kode_ref'])
+                ->where('role', 'refl')
+                ->value('id');
+        }
         $idxs = [];
         foreach ($userDetailData['pengalaman'] as $i => $exp) {
             if (! is_string($exp)) {

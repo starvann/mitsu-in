@@ -2,7 +2,7 @@
     <div class="page-head">
         <div>
             <h1>Capaian JFT & Job</h1>
-            <p>JFT: 0–250 poin. Kategori A2 bila ≥ 200, A2.1 bila ≥ 175, A1 bila ≥ 145. Status job dan status siswa tidak saling mengubah otomatis.</p>
+            <p>JFT: 0–250 poin. Kategori A2 bila ≥ 200, A2.1 bila ≥ 175, A1 bila ≥ 145. Status siswa otomatis menjadi Lolos Job bila status job Lolos Job.</p>
         </div>
         <div class="actions">
             <a class="btn btn-secondary" href="{{ route('academic.reports.class', ['kelas_id' => $kelasId]) }}">Rekap Kelas</a>
@@ -155,6 +155,7 @@
                         </div>
                     </section>
 
+                    @can('jobplacement')
                     <section class="achievement-section achievement-job">
                         <div class="achievement-section-head">
                             <h3>Data Job &amp; Penyaluran Kerja ke Jepang</h3>
@@ -190,6 +191,7 @@
                             </div>
                         </div>
                     </section>
+                    @endcan
                 </div>
                 <div class="ui-dialog-foot">
                     <button type="button" class="btn btn-secondary" onclick="this.closest('dialog').close()">Batal</button>

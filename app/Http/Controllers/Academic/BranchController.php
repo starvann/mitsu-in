@@ -14,7 +14,7 @@ class BranchController extends Controller
 {
     public function store(Request $request): RedirectResponse
     {
-        Gate::authorize('admin');
+        Gate::authorize('superadmin');
 
         Branch::create(['nama' => $this->validatedName($request)]);
 
@@ -23,7 +23,7 @@ class BranchController extends Controller
 
     public function update(Request $request, Branch $branch): RedirectResponse
     {
-        Gate::authorize('admin');
+        Gate::authorize('superadmin');
 
         $branch->update(['nama' => $this->validatedName($request, $branch)]);
 
@@ -32,7 +32,7 @@ class BranchController extends Controller
 
     public function destroy(Branch $branch): RedirectResponse
     {
-        Gate::authorize('admin');
+        Gate::authorize('superadmin');
 
         if (Branch::query()->count() <= 1) {
             return back()->withErrors(['branch' => 'Minimal satu cabang harus tersedia.']);

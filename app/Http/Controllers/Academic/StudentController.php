@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Academic;
 
 use App\Enums\Gender;
+use App\Enums\JobStatus;
 use App\Enums\StudentPresence;
 use App\Enums\StudentStatus;
 use App\Http\Controllers\Controller;
@@ -248,7 +249,7 @@ class StudentController extends Controller
 
     public function document(Student $student, string $field): StreamedResponse
     {
-        Gate::authorize('admin');
+        Gate::authorize('student_documents');
 
         abort_unless(array_key_exists($field, Student::DOCUMENT_FIELDS), 404);
 
@@ -350,6 +351,18 @@ class StudentController extends Controller
         }
 
         $data = $request->validate($rules);
+
+        if (! Gate::allows('jobplacement')) {
+            unset($data['tanggal_lulus_job']);
+            $jobPassed = $student?->job?->status === JobStatus::LOLOS_JOB;
+
+            if ($jobPassed) {
+                $data['status'] = StudentStatus::LOLOS_JOB->value;
+            } elseif (($data['status'] ?? null) === StudentStatus::LOLOS_JOB->value
+                && $student?->status !== StudentStatus::LOLOS_JOB) {
+                $data['status'] = $student?->status?->value ?? StudentStatus::AKTIF->value;
+            }
+        }
 
         if (($data['status'] ?? null) === StudentStatus::AKTIF->value && empty($data['kelas_id'])) {
             throw ValidationException::withMessages([

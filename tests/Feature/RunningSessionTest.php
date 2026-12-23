@@ -20,7 +20,7 @@ class RunningSessionTest extends TestCase
 
     public function test_running_page_renders_and_shows_speed_badge(): void
     {
-        $admin = User::factory()->create(['role' => 'admn', 'status' => 'accepted']);
+        $admin = User::factory()->create(['role' => 'superadmin', 'status' => 'accepted']);
         $class = SchoolClass::factory()->create();
         $student = Student::factory()->create(['kelas_id' => $class->id, 'nama' => 'Pelari Cepat']);
 

@@ -47,5 +47,3 @@
         @endif
     </div>
 </x-base>
-</content>
-</invoke>

@@ -23,7 +23,7 @@ class SettingsController extends Controller
         LegacyMigrationSettingsService $importSettings,
         AssessmentSettingService $assessmentSettings,
     ): View {
-        Gate::authorize('admin');
+        Gate::authorize('superadmin');
 
         $year = (int) $request->query('year', now()->year);
 
@@ -45,7 +45,7 @@ class SettingsController extends Controller
 
     public function updateImport(Request $request, LegacyMigrationSettingsService $settings): RedirectResponse
     {
-        Gate::authorize('admin');
+        Gate::authorize('superadmin');
 
         $request->validate([
             'allow_reimport' => ['nullable', 'boolean'],

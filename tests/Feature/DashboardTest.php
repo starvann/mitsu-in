@@ -18,7 +18,7 @@ class DashboardTest extends TestCase
 
     public function test_staff_can_open_dashboard_with_filtered_kpis(): void
     {
-        $admin = User::factory()->create(['role' => 'admn', 'status' => 'accepted']);
+        $admin = User::factory()->create(['role' => 'superadmin', 'status' => 'accepted']);
         $classA = SchoolClass::factory()->create(['nama' => 'Kelas A']);
         $classB = SchoolClass::factory()->create(['nama' => 'Kelas B']);
         $studentA = Student::factory()->create(['kelas_id' => $classA->id]);
@@ -59,7 +59,7 @@ class DashboardTest extends TestCase
 
     public function test_dashboard_builds_registration_and_lolos_job_charts(): void
     {
-        $admin = User::factory()->create(['role' => 'admn', 'status' => 'accepted']);
+        $admin = User::factory()->create(['role' => 'superadmin', 'status' => 'accepted']);
 
         Student::factory()->create([
             'tanggal_masuk' => '2026-01-15',

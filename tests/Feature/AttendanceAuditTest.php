@@ -16,7 +16,7 @@ class AttendanceAuditTest extends TestCase
 
     private function admin(): User
     {
-        return User::factory()->create(['role' => 'admn', 'status' => 'accepted']);
+        return User::factory()->create(['role' => 'superadmin', 'status' => 'accepted']);
     }
 
     public function test_daily_upsert_and_delete_are_logged(): void

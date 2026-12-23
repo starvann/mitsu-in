@@ -19,7 +19,7 @@ class NotifyAdminOfUpdatedPaymentProof
      */
     public function handle(PaymentProofUpdated $event): void
     {
-        $admins = User::where('role', 'admn')->get();
+        $admins = User::where('role', User::ROLE_MARKETING)->get();
         Notification::send($admins, new NotificationsPaymentProofUpdated($event->user));
     }
 }

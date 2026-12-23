@@ -5,7 +5,7 @@
 
     @php
         $userDetail = $user->userDetail;
-        $roleLabel = ['admn' => 'Admin', 'refl' => 'Referrer', 'sensei' => 'Sensei'][$user->role] ?? 'Siswa';
+        $roleLabel = $user->roleLabel();
         $isStudent = $user->role === 'stdn';
     @endphp
 
@@ -18,10 +18,15 @@
                 <div class="profile-side-name">{{ $user->nama }}</div>
                 <nav class="profile-side-nav">
                     <a class="profile-side-link" href="{{ $back_url }}">Kembali</a>
-                    <a class="profile-side-link" href="{{ url('dashboard/edit-user/'.$user->id) }}">Edit Profil</a>
+                    @if($canManageUser ?? true)
+                        <a class="profile-side-link" href="{{ url('dashboard/edit-user/'.$user->id) }}">Edit Profil</a>
+                    @endif
                     @if($isStudent)
                         <a class="profile-side-link" href="{{ url('dashboard/presences/'.$user->id) }}">Presensi</a>
                         <a class="profile-side-link" href="{{ url('view-payment/'.$user->id) }}">Bukti Pembayaran</a>
+                        @if(in_array(auth()->user()->role, ['superadmin', 'admin_marketing'], true))
+                            <a class="profile-side-link" href="{{ route('dashboard.marketing.documents', $user) }}">Dokumen Siswa</a>
+                        @endif
                     @endif
                 </nav>
             </div>
@@ -52,21 +57,25 @@
                 <div class="profile-facts">
                     <div class="profile-fact">
                         <span>Status</span>
-                        <form action="{{ url('/dashboard/edit-user/'.$user->id) }}" method="post" id="edit-user">
-                            @csrf
-                            @method('PUT')
-                            <input type="hidden" name="stat_only" value="true">
-                            <select name="status" onchange="document.getElementById('edit-user').submit()">
-                                <option value="pending" @selected($user->status == 'pending')>Proses daftar ulang</option>
-                                <option value="accepted" @selected($user->status != 'pending')>Terdaftar</option>
-                            </select>
-                        </form>
+                        @if($canManageStatus ?? false)
+                            <form action="{{ url('/dashboard/edit-user/'.$user->id) }}" method="post" id="edit-user">
+                                @csrf
+                                @method('PUT')
+                                <input type="hidden" name="stat_only" value="true">
+                                <select name="status" onchange="document.getElementById('edit-user').submit()">
+                                    <option value="pending" @selected($user->status == 'pending')>Proses daftar ulang</option>
+                                    <option value="accepted" @selected($user->status != 'pending')>Terdaftar</option>
+                                </select>
+                            </form>
+                        @else
+                            <strong>{{ $user->status === 'accepted' ? 'Terdaftar' : 'Proses daftar ulang' }}</strong>
+                        @endif
                     </div>
                     <div class="profile-fact">
                         <span>Role</span>
                         <strong>{{ $roleLabel }}</strong>
                     </div>
-                    @if($user->role !== 'admn')
+                    @if(! $user->isAdminRole())
                         <div class="profile-fact">
                             <span>Kode referral</span>
                             <strong>
@@ -240,13 +249,15 @@
                 </section>
             @endisset
 
-            <div class="profile-form-actions">
-                <form action="{{ url('/dashboard/del-user/'.$user->id) }}" method="post">
-                    @csrf
-                    @method('DELETE')
-                    <button class="btn btn-danger" type="submit" onclick="return confirm('Hapus user ini? Tindakan tidak dapat dibatalkan.')">Hapus user</button>
-                </form>
-            </div>
+            @can('superadmin')
+                <div class="profile-form-actions">
+                    <form action="{{ url('/dashboard/del-user/'.$user->id) }}" method="post">
+                        @csrf
+                        @method('DELETE')
+                        <button class="btn btn-danger" type="submit" onclick="return confirm('Hapus user ini? Tindakan tidak dapat dibatalkan.')">Hapus user</button>
+                    </form>
+                </div>
+            @endcan
         </div>
     </div>
 
@@ -272,5 +283,3 @@
         }
     </script>
 </x-base>
-</content>
-</invoke>

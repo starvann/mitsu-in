@@ -13,7 +13,7 @@ class NotificationTest extends TestCase
 
     public function test_index_returns_notifications_and_honours_etag(): void
     {
-        $admin = User::factory()->create(['role' => 'admn', 'status' => 'accepted']);
+        $admin = User::factory()->create(['role' => 'superadmin', 'status' => 'accepted']);
         $admin->notify(new NewUserRegistered(User::factory()->create()));
 
         $response = $this->actingAs($admin)
@@ -32,7 +32,7 @@ class NotificationTest extends TestCase
 
     public function test_mark_as_read_validates_uuid_and_marks_notification(): void
     {
-        $admin = User::factory()->create(['role' => 'admn', 'status' => 'accepted']);
+        $admin = User::factory()->create(['role' => 'superadmin', 'status' => 'accepted']);
         $admin->notify(new NewUserRegistered(User::factory()->create()));
         $notification = $admin->notifications()->firstOrFail();
 

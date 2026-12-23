@@ -35,7 +35,7 @@ class RoleAccessTest extends TestCase
 
     public function test_admin_can_open_academic_dashboard(): void
     {
-        $admin = User::factory()->create(['role' => 'admn', 'status' => 'accepted']);
+        $admin = User::factory()->create(['role' => 'superadmin', 'status' => 'accepted']);
 
         $this->actingAs($admin)->get('/academic')->assertOk();
     }
@@ -58,7 +58,7 @@ class RoleAccessTest extends TestCase
 
     public function test_admin_can_open_academic_pages(): void
     {
-        $admin = User::factory()->create(['role' => 'admn', 'status' => 'accepted']);
+        $admin = User::factory()->create(['role' => 'superadmin', 'status' => 'accepted']);
         $class = SchoolClass::factory()->create();
         $student = Student::factory()->create(['kelas_id' => $class->id]);
 
@@ -82,7 +82,7 @@ class RoleAccessTest extends TestCase
 
     public function test_admin_and_sensei_can_open_assessment_pages(): void
     {
-        $admin = User::factory()->create(['role' => 'admn', 'status' => 'accepted']);
+        $admin = User::factory()->create(['role' => 'superadmin', 'status' => 'accepted']);
         $sensei = User::factory()->create(['role' => 'sensei', 'status' => 'accepted']);
         $class = SchoolClass::factory()->create(['nama' => 'Agustus 2026']);
         Student::factory()->create(['kelas_id' => $class->id]);

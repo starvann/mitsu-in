@@ -20,7 +20,7 @@ class ExamTypeTest extends TestCase
 
     private function admin(): User
     {
-        return User::factory()->create(['role' => 'admn', 'status' => 'accepted']);
+        return User::factory()->create(['role' => 'superadmin', 'status' => 'accepted']);
     }
 
     private function sensei(): User

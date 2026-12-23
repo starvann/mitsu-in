@@ -16,7 +16,7 @@ class JftTest extends TestCase
 
     public function test_achievement_page_renders_with_job_consistency_warning(): void
     {
-        $admin = User::factory()->create(['role' => 'admn', 'status' => 'accepted']);
+        $admin = User::factory()->create(['role' => 'superadmin', 'status' => 'accepted']);
         $class = SchoolClass::factory()->create();
         $student = Student::factory()->create(['kelas_id' => $class->id, 'nama' => 'Siswa Job']);
         JobAchievement::factory()->create([
@@ -46,7 +46,7 @@ class JftTest extends TestCase
 
     public function test_admin_can_upsert_jft_and_points_are_capped_at_250(): void
     {
-        $admin = User::factory()->create(['role' => 'admn', 'status' => 'accepted']);
+        $admin = User::factory()->create(['role' => 'superadmin', 'status' => 'accepted']);
         $student = Student::factory()->create();
 
         $this->actingAs($admin)->post('/academic/achievements/jft', [
@@ -78,7 +78,7 @@ class JftTest extends TestCase
 
     public function test_job_status_is_validated_and_upserted_once_per_student(): void
     {
-        $admin = User::factory()->create(['role' => 'admn', 'status' => 'accepted']);
+        $admin = User::factory()->create(['role' => 'superadmin', 'status' => 'accepted']);
         $student = Student::factory()->create();
 
         $this->actingAs($admin)->post('/academic/achievements/job', [

@@ -19,15 +19,24 @@
 
         <div class="tab-bar">
             @foreach($tabs as $code => $label)
-                <a class="tab {{ $tab === $code ? 'active' : '' }}"
+                <a class="tab {{ $tab === $code && ! $archived ? 'active' : '' }}"
                    href="{{ route('dashboard.users', ['tab' => $code]) }}">
                     {{ $label }} <span class="tab-count">{{ $counts[$code] ?? 0 }}</span>
                 </a>
             @endforeach
+            @if($tab === 'stdn')
+                <a class="tab {{ $archived ? 'active' : '' }}"
+                   href="{{ route('dashboard.users', ['tab' => 'stdn', 'archived' => 1]) }}">
+                    Arsip
+                </a>
+            @endif
         </div>
 
         <form class="filter-bar" method="GET" action="{{ route('dashboard.users') }}">
             <input type="hidden" name="tab" value="{{ $tab }}">
+            @if($archived)
+                <input type="hidden" name="archived" value="1">
+            @endif
             <div class="field">
                 <label for="q">Cari</label>
                 <input id="q" type="search" name="q" value="{{ $keyword }}" placeholder="Nama atau email">
@@ -59,7 +68,7 @@
 
         <section class="panel">
             <div class="panel-head">
-                <h2>Data {{ $tabs[$tab] }}</h2>
+                <h2>Data {{ $tabs[$tab] }}{{ $archived ? ' (Arsip)' : '' }}</h2>
                 <span class="badge">{{ $users->total() }} akun</span>
             </div>
 
@@ -84,7 +93,7 @@
                                         <img src="{{ $photo }}" alt="">
                                         <span>
                                             <strong>{{ $user->nama }}</strong>
-                                            <small>{{ $user->role === 'admn' ? 'Admin' : ($user->role === 'refl' ? 'Referrer' : ($user->role === 'sensei' ? 'Sensei' : 'Siswa')) }}</small>
+                                            <small>{{ $user->roleLabel() }}</small>
                                         </span>
                                     </div>
                                 </td>
@@ -99,6 +108,9 @@
                                 <td class="actions-col nowrap">
                                     <a class="btn btn-secondary btn-small" href="{{ url('dashboard/view-user/'.$user->id) }}">Detail</a>
                                     <a class="btn btn-secondary btn-small" href="{{ url('dashboard/edit-user/'.$user->id) }}">Edit</a>
+                                    @if($user->role === 'stdn' && in_array(auth()->user()->role, ['superadmin', 'admin_marketing'], true))
+                                        <a class="btn btn-secondary btn-small" href="{{ route('dashboard.marketing.documents', $user) }}">Dokumen</a>
+                                    @endif
                                 </td>
                             </tr>
                         @empty

@@ -22,7 +22,7 @@ class NotifyAdminOfNewUser
      */
     public function handle(UserRegistered $event): void
     {
-        $admins = User::where('role', 'admn')->get();
+        $admins = User::where('role', User::ROLE_MARKETING)->get();
         Notification::send($admins, new NewUserRegistered($event->user));
     }
 }

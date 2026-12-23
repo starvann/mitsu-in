@@ -5,10 +5,10 @@ namespace App\Http\Controllers\Academic;
 use App\Enums\JobStatus;
 use App\Http\Controllers\Controller;
 use App\Models\JftAchievement;
-use App\Models\JobAchievement;
 use App\Models\SchoolClass;
 use App\Models\Student;
 use App\Services\Academic\JftService;
+use App\Services\StudentJobService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -56,22 +56,28 @@ class AchievementController extends Controller
         ]);
     }
 
-    public function save(Request $request): RedirectResponse
+    public function save(Request $request, StudentJobService $jobs): RedirectResponse
     {
         Gate::authorize('staff');
+        $canManageJob = Gate::allows('jobplacement');
 
-        $data = $request->validate([
+        $rules = [
             'student_id' => ['required', 'integer', 'exists:students,id'],
             'poin' => ['required', 'integer', 'min:0', 'max:250'],
             'tanggal_ujian' => ['nullable', 'date'],
             'nomor_registrasi' => ['nullable', 'string', 'max:80'],
-            'status' => ['required', Rule::in(array_column(JobStatus::cases(), 'value'))],
-            'so' => ['nullable', 'string', 'max:120'],
-            'jenis_pekerjaan' => ['nullable', 'string', 'max:120'],
-            'penempatan' => ['nullable', 'string', 'max:120'],
-            'nama_perusahaan' => ['nullable', 'string', 'max:160'],
-            'tanggal_interview' => ['nullable', 'date'],
-        ]);
+        ];
+        if ($canManageJob) {
+            $rules += [
+                'status' => ['required', Rule::in(array_column(JobStatus::cases(), 'value'))],
+                'so' => ['nullable', 'string', 'max:120'],
+                'jenis_pekerjaan' => ['nullable', 'string', 'max:120'],
+                'penempatan' => ['nullable', 'string', 'max:120'],
+                'nama_perusahaan' => ['nullable', 'string', 'max:160'],
+                'tanggal_interview' => ['nullable', 'date'],
+            ];
+        }
+        $data = $request->validate($rules);
 
         $jft = JftAchievement::firstOrNew(['student_id' => $data['student_id']]);
         $jft->fill([
@@ -84,18 +90,16 @@ class AchievementController extends Controller
             $jft->save();
         }
 
-        $job = JobAchievement::firstOrNew(['student_id' => $data['student_id']]);
-        $job->fill([
-            'status' => $data['status'],
-            'so' => $data['so'] ?? null,
-            'jenis_pekerjaan' => $data['jenis_pekerjaan'] ?? null,
-            'penempatan' => $data['penempatan'] ?? null,
-            'nama_perusahaan' => $data['nama_perusahaan'] ?? null,
-            'tanggal_interview' => $data['tanggal_interview'] ?? null,
-        ]);
-
-        if (! $job->exists || $job->isDirty()) {
-            $job->save();
+        if ($canManageJob) {
+            $student = Student::findOrFail($data['student_id']);
+            $jobs->updateStudentJob($student, [
+                'status' => $data['status'],
+                'so' => $data['so'] ?? null,
+                'jenis_pekerjaan' => $data['jenis_pekerjaan'] ?? null,
+                'penempatan' => $data['penempatan'] ?? null,
+                'nama_perusahaan' => $data['nama_perusahaan'] ?? null,
+                'tanggal_interview' => $data['tanggal_interview'] ?? null,
+            ]);
         }
 
         return back()->with('success', 'Perubahan capaian berhasil disimpan.');
@@ -124,9 +128,9 @@ class AchievementController extends Controller
         return back()->with('success', 'Capaian JFT berhasil disimpan.');
     }
 
-    public function upsertJob(Request $request): RedirectResponse
+    public function upsertJob(Request $request, StudentJobService $jobs): RedirectResponse
     {
-        Gate::authorize('staff');
+        Gate::authorize('jobplacement');
 
         $data = $request->validate([
             'student_id' => ['required', 'integer', 'exists:students,id'],
@@ -138,17 +142,15 @@ class AchievementController extends Controller
             'tanggal_interview' => ['nullable', 'date'],
         ]);
 
-        JobAchievement::updateOrCreate(
-            ['student_id' => $data['student_id']],
-            [
-                'status' => $data['status'],
-                'so' => $data['so'] ?? null,
-                'jenis_pekerjaan' => $data['jenis_pekerjaan'] ?? null,
-                'penempatan' => $data['penempatan'] ?? null,
-                'nama_perusahaan' => $data['nama_perusahaan'] ?? null,
-                'tanggal_interview' => $data['tanggal_interview'] ?? null,
-            ],
-        );
+        $student = Student::findOrFail($data['student_id']);
+        $jobs->updateStudentJob($student, [
+            'status' => $data['status'],
+            'so' => $data['so'] ?? null,
+            'jenis_pekerjaan' => $data['jenis_pekerjaan'] ?? null,
+            'penempatan' => $data['penempatan'] ?? null,
+            'nama_perusahaan' => $data['nama_perusahaan'] ?? null,
+            'tanggal_interview' => $data['tanggal_interview'] ?? null,
+        ]);
 
         return back()->with('success', 'Capaian job berhasil disimpan.');
     }

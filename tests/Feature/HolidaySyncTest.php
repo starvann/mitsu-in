@@ -36,7 +36,7 @@ class HolidaySyncTest extends TestCase
 
     public function test_legacy_settings_url_redirects_to_new_page(): void
     {
-        $admin = User::factory()->create(['role' => 'admn', 'status' => 'accepted']);
+        $admin = User::factory()->create(['role' => 'superadmin', 'status' => 'accepted']);
 
         $this->actingAs($admin)
             ->get('/academic/settings/holidays?year=2026')
@@ -45,7 +45,7 @@ class HolidaySyncTest extends TestCase
 
     public function test_page_lists_holidays_and_sync_endpoint_stores_them(): void
     {
-        $admin = User::factory()->create(['role' => 'admn', 'status' => 'accepted']);
+        $admin = User::factory()->create(['role' => 'superadmin', 'status' => 'accepted']);
         Holiday::factory()->create(['date' => '2026-01-01', 'name' => 'Tahun Baru']);
 
         $this->actingAs($admin)
@@ -87,7 +87,7 @@ class HolidaySyncTest extends TestCase
 
     public function test_settings_page_saves_auto_alpha_and_runs_dry_run(): void
     {
-        $admin = User::factory()->create(['role' => 'admn', 'status' => 'accepted']);
+        $admin = User::factory()->create(['role' => 'superadmin', 'status' => 'accepted']);
 
         $this->actingAs($admin)
             ->get('/academic/settings')
@@ -115,7 +115,7 @@ class HolidaySyncTest extends TestCase
 
     public function test_settings_page_saves_import_reimport_switch(): void
     {
-        $admin = User::factory()->create(['role' => 'admn', 'status' => 'accepted']);
+        $admin = User::factory()->create(['role' => 'superadmin', 'status' => 'accepted']);
         $settings = app(LegacyMigrationSettingsService::class);
 
         $this->actingAs($admin)
@@ -135,7 +135,7 @@ class HolidaySyncTest extends TestCase
 
     public function test_dry_run_targets_today_or_yesterday_by_schedule_time(): void
     {
-        $admin = User::factory()->create(['role' => 'admn', 'status' => 'accepted']);
+        $admin = User::factory()->create(['role' => 'superadmin', 'status' => 'accepted']);
         app(AttendanceSettingsService::class)->updateAutoAlpha([
             'enabled' => true,
             'time' => '06:00',

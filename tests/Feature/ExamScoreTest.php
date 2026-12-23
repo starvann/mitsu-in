@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\ExamScore;
 use App\Models\ExamType;
 use App\Models\GradeChangeLog;
 use App\Models\SchoolClass;
@@ -19,7 +18,7 @@ class ExamScoreTest extends TestCase
 
     private function admin(): User
     {
-        return User::factory()->create(['role' => 'admn', 'status' => 'accepted']);
+        return User::factory()->create(['role' => 'superadmin', 'status' => 'accepted']);
     }
 
     private function sensei(): User

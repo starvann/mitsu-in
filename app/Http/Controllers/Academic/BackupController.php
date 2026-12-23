@@ -57,7 +57,7 @@ class BackupController extends Controller
 
     public function preview(Request $request, BackupService $backup)
     {
-        Gate::authorize('admin');
+        Gate::authorize('superadmin');
 
         $request->validate([
             'file' => ['required', 'file', 'max:51200'],
@@ -83,7 +83,7 @@ class BackupController extends Controller
 
     public function import(Request $request, BackupService $backup): RedirectResponse
     {
-        Gate::authorize('admin');
+        Gate::authorize('superadmin');
 
         $request->validate([
             'file' => ['nullable', 'required_without:token', 'file', 'max:51200'],

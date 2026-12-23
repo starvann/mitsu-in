@@ -126,7 +126,7 @@
         </div>
     </form>
 
-    <section class="panel" x-data="studentDirectory({ isAdmin: @js(auth()->user()?->role === 'admn') })">
+    <section class="panel" x-data="studentDirectory({ isAdmin: @js(auth()->user()?->isAdminRole()) })">
         <div class="panel-head">
             <h2>{{ $terhapus ? 'Siswa terhapus' : ($kolom === 'aktif' ? 'Siswa aktif' : 'Siswa non-aktif / lolos job') }}</h2>
             <div class="students-panel-tools">

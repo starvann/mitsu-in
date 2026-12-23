@@ -99,6 +99,15 @@
               <span class="field__label">Kode</span>
               <input type="text" name="kode" id="kode" placeholder="Masukkan kode yang diberikan petugas..." @error('kode') aria-invalid="true" @enderror value="{{ old('kode') ?? 'stdn' }}" required>
             </label>
+            <div id="referrerTypeField" @if(old('kode') !== 'refl') hidden @endif>
+                <label class="field">
+                    <span class="field__label">Kategori Referrer (isi jika kode refl)</span>
+                    <select name="referrer_type" id="referrer_type">
+                        <option value="perorangan" @selected(old('referrer_type') === 'perorangan')>Perorangan</option>
+                        <option value="sekolah" @selected(old('referrer_type') === 'sekolah')>Sekolah</option>
+                    </select>
+                </label>
+            </div>
             <button type="submit" class="btn-auth btn-auth--blue">Daftar</button>
             <button type="button" class="register-back" id="registerBack">Kembali</button>
           </div>
@@ -120,7 +129,14 @@
       var indicators = steps.querySelectorAll('.register-step');
       var next = document.getElementById('registerNext');
       var back = document.getElementById('registerBack');
+      var kodeInput = document.getElementById('kode');
+      var referrerTypeField = document.getElementById('referrerTypeField');
       var current = parseInt(form.dataset.initialStep, 10) || 1;
+
+      function syncReferrerType() {
+        if (!kodeInput || !referrerTypeField) { return; }
+        referrerTypeField.hidden = kodeInput.value.trim().toLowerCase() !== 'refl';
+      }
 
       function setStep(step) {
         current = step;
@@ -163,7 +179,13 @@
         });
       });
 
+      if (kodeInput) {
+        kodeInput.addEventListener('input', syncReferrerType);
+        kodeInput.addEventListener('change', syncReferrerType);
+      }
+
       setStep(current);
+      syncReferrerType();
     })();
   </script>
 </x-base>

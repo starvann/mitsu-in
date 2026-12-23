@@ -8,6 +8,7 @@ use App\Models\PaymentProof;
 use App\Models\Presence;
 use App\Models\User;
 use App\Services\PublicFileService;
+use App\Services\StudentFinanceService;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -15,6 +16,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 
@@ -22,12 +24,12 @@ class DashboardController extends Controller
 {
     public function index(Request $req)
     {
-        $role = Auth::user()->role;
-        if (Auth::user()->status == 'pending') {
+        $user = Auth::user();
+        if ($user->status == 'pending') {
             return redirect('pending');
         }
-        if ($role == 'admn') {
-            if (Auth::user()->status == 'pending') {
+        if ($user->isAdminRole()) {
+            if ($user->status == 'pending') {
                 Auth::logout();
                 $req->session()->invalidate();
                 $req->session()->regenerateToken();
@@ -36,11 +38,50 @@ class DashboardController extends Controller
             }
 
             return view('users.dashboard.admn');
-        } elseif ($role == 'refl') {
-            $refUsers = User::select(['nama', 'gambar_profil', 'status'])->where('kode_ref', Auth::user()->kode_ref_saya)->get();
+        } elseif ($user->role === 'refl') {
+            $finance = app(StudentFinanceService::class);
+            $archived = $req->boolean('arsip') || $req->boolean('archived');
+            $refUsers = User::query()
+                ->select(['id', 'nama', 'gambar_profil', 'status', 'created_at', 'archived_at', 'pelunasan_amount', 'fee_stage_1_paid_at', 'fee_stage_2_paid_at'])
+                ->where('role', 'stdn')
+                ->where(function ($query) use ($user) {
+                    $query->where('referrer_id', $user->id)
+                        ->orWhere('kode_ref', $user->kode_ref_saya);
+                })
+                ->with(['payments', 'studentProfile.job'])
+                ->orderByDesc('created_at')
+                ->get()
+                ->map(function (User $ref) use ($finance) {
+                    $summary = $finance->summary($ref);
 
-            return view('users.dashboard.refl', ['refUsers' => $refUsers, 'user' => Auth::user()]);
-        } elseif ($role == 'sensei') {
+                    return [
+                        'user' => $ref,
+                        'joined_at' => $ref->created_at,
+                        'stage_1_paid' => $summary['fee_stage_1_paid'],
+                        'stage_2_paid' => $summary['fee_stage_2_paid'],
+                        'pencairan' => $summary['pencairan'],
+                        'paid' => $summary['total_complete'],
+                    ];
+                });
+
+            $activeRefUsers = $refUsers->filter(fn (array $row): bool => $row['user']->archived_at === null)->values();
+            $archivedRefUsers = $refUsers->filter(fn (array $row): bool => $row['user']->archived_at !== null)->values();
+            $visibleRefUsers = $archived ? $archivedRefUsers : $activeRefUsers;
+            $paidCount = $activeRefUsers->where('paid', true)->count();
+
+            return view('users.dashboard.refl', [
+                'refUsers' => $visibleRefUsers,
+                'user' => $user,
+                'archived' => $archived,
+                'activeCount' => $activeRefUsers->count(),
+                'archivedCount' => $archivedRefUsers->count(),
+                'summary' => [
+                    'referrals' => $activeRefUsers->count(),
+                    'paid' => $paidCount,
+                    'unpaid' => $activeRefUsers->count() - $paidCount,
+                ],
+            ]);
+        } elseif ($user->role === 'sensei') {
             return view('users.dashboard.sensei');
         } else {
             $token = PresenceController::get_presence_token(Auth::id());
@@ -57,16 +98,25 @@ class DashboardController extends Controller
     // users
     public const USER_TABS = [
         'stdn' => 'Siswa',
-        'refl' => 'Referral',
-        'admn' => 'Admin',
+        'refl' => 'Referrer',
+        'superadmin' => 'Superadmin',
+        'admin_akademik' => 'Admin Akademik',
+        'admin_marketing' => 'Admin Marketing',
+        'admin_finance' => 'Admin Finance',
+        'admin_jobplacement' => 'Admin Jobplacement',
         'sensei' => 'Sensei',
     ];
 
     public function users_index(Request $req)
     {
+        Gate::authorize('admin_area');
+
         $tab = (string) $req->input('tab', 'stdn');
         if (! array_key_exists($tab, self::USER_TABS)) {
             $tab = 'stdn';
+        }
+        if (Auth::user()->role === User::ROLE_MARKETING) {
+            $tab = User::ROLE_STUDENT;
         }
 
         return $this->render_users($req, $tab);
@@ -74,15 +124,17 @@ class DashboardController extends Controller
 
     private function render_users(Request $req, string $tab)
     {
-        Gate::authorize('admin');
+        Gate::authorize('admin_area');
 
         $keyword = trim((string) $req->input('q', ''));
         $status = (string) $req->input('status', '');
         $branchId = (string) $req->input('branch_id', '');
+        $archived = $req->boolean('archived') || $req->boolean('arsip');
 
         $users = User::query()
             ->with('userDetail.branch')
             ->where('role', $tab)
+            ->when($archived, fn ($query) => $query->whereNotNull('archived_at'), fn ($query) => $query->whereNull('archived_at'))
             ->when($keyword !== '', function ($query) use ($keyword) {
                 $query->where(function ($inner) use ($keyword) {
                     $inner->where('nama', 'like', "%{$keyword}%")
@@ -96,17 +148,23 @@ class DashboardController extends Controller
             ->withQueryString();
 
         $counts = User::query()
+            ->whereNull('archived_at')
             ->selectRaw('role, count(*) as total')
             ->groupBy('role')
             ->pluck('total', 'role');
 
+        $tabs = Auth::user()->role === User::ROLE_MARKETING
+            ? [User::ROLE_STUDENT => self::USER_TABS[User::ROLE_STUDENT]]
+            : self::USER_TABS;
+
         return view('users.dashboard.users.index', [
             'users' => $users,
-            'tabs' => self::USER_TABS,
+            'tabs' => $tabs,
             'tab' => $tab,
             'keyword' => $keyword,
             'status' => $status,
             'branchId' => $branchId,
+            'archived' => $archived,
             'branches' => Branch::query()->orderBy('nama')->get(),
             'counts' => $counts,
         ]);
@@ -117,20 +175,45 @@ class DashboardController extends Controller
         return match ($user->role) {
             'stdn' => url('dashboard/users').'?tab=stdn',
             'refl' => url('dashboard/users').'?tab=refl',
+            'superadmin' => url('dashboard/users').'?tab=superadmin',
+            'admin_akademik' => url('dashboard/users').'?tab=admin_akademik',
+            'admin_marketing' => url('dashboard/users').'?tab=admin_marketing',
+            'admin_finance' => url('dashboard/users').'?tab=admin_finance',
+            'admin_jobplacement' => url('dashboard/users').'?tab=admin_jobplacement',
             'sensei' => url('dashboard/users').'?tab=sensei',
-            default => url('dashboard/users').'?tab=admn',
+            default => url('dashboard/users').'?tab=stdn',
         };
+    }
+
+    private function canManageUser(User $actor, User $target): bool
+    {
+        if ($actor->status !== 'accepted') {
+            return false;
+        }
+        if ($actor->id === $target->id) {
+            return true;
+        }
+        if ($actor->role === User::ROLE_SUPERADMIN) {
+            return true;
+        }
+        if ($actor->role === User::ROLE_MARKETING) {
+            return $target->role === User::ROLE_STUDENT;
+        }
+
+        return false;
     }
 
     public function edit_user(User $user)
     {
-        if (Gate::none(['same', 'admin'], $user)) {
-            return abort(403);
-        }
+        abort_unless($this->canManageUser(Auth::user(), $user), 403);
+        $actor = Auth::user();
         $user->load('userDetail.branch');
+        $canManageStatus = in_array($actor->role, [User::ROLE_SUPERADMIN, User::ROLE_MARKETING], true);
         $data = [
             'user' => $user,
-            'isAdmin' => Gate::allows('admin'),
+            'isAdmin' => $canManageStatus,
+            'canEditRole' => $actor->role === User::ROLE_SUPERADMIN,
+            'canEditReferrerType' => $actor->role === User::ROLE_SUPERADMIN,
             'back_url' => $this->backUrlFor($user),
             'branches' => Branch::query()->orderBy('nama')->get(),
         ];
@@ -140,24 +223,48 @@ class DashboardController extends Controller
 
     public function view_user(User $user)
     {
-        Gate::authorize('admin');
+        abort_unless($this->canViewUser(Auth::user(), $user), 403);
         $user->load('userDetail.branch');
         $data = [
             'user' => $user,
             'back_url' => $this->backUrlFor($user),
+            'canManageUser' => $this->canManageUser(Auth::user(), $user),
+            'canManageStatus' => in_array(Auth::user()->role, [User::ROLE_SUPERADMIN, User::ROLE_MARKETING], true)
+                && $this->canManageUser(Auth::user(), $user),
         ];
         if ($user->kode_ref != null) {
-            $data['referrer_id'] = User::where('kode_ref_saya', $user->kode_ref)->first()->id;
-        } elseif ($user->role == 'refl') {
-            $data['ref_users_count'] = User::where('kode_ref', $user->kode_ref_saya)->count();
+            $data['referrer_id'] = User::where('kode_ref_saya', $user->kode_ref)->first()?->id;
+        } elseif ($user->role === 'refl') {
+            $data['ref_users_count'] = User::where('role', User::ROLE_STUDENT)
+                ->where(function ($query) use ($user) {
+                    $query->where('referrer_id', $user->id)
+                        ->orWhere('kode_ref', $user->kode_ref_saya);
+                })
+                ->whereNull('archived_at')
+                ->count();
         }
 
         return view('users.dashboard.users.view', $data);
     }
 
+    private function canViewUser(User $actor, User $target): bool
+    {
+        if ($actor->id === $target->id) {
+            return true;
+        }
+        if ($actor->status !== 'accepted' || ! $actor->isAdminRole()) {
+            return false;
+        }
+        if ($actor->role === User::ROLE_MARKETING) {
+            return $target->role === User::ROLE_STUDENT;
+        }
+
+        return true;
+    }
+
     public function delete_user(User $user)
     {
-        Gate::authorize('admin');
+        Gate::authorize('superadmin');
         $files = app(PublicFileService::class);
         foreach ($user->presences()->pluck('doc_xtra') as $file) {
             $files->delete($file);
@@ -176,10 +283,13 @@ class DashboardController extends Controller
 
     public function update_user(Request $req, User $user)
     {
-        if (Gate::none(['same', 'admin'], $user)) {
-            return abort(403);
-        }
-        if ($req->has('stat_only') and Gate::allows('admin')) {
+        abort_unless($this->canManageUser(Auth::user(), $user), 403);
+        $actor = Auth::user();
+        $canManageStatus = in_array($actor->role, [User::ROLE_SUPERADMIN, User::ROLE_MARKETING], true);
+        $canManageRole = $actor->role === User::ROLE_SUPERADMIN;
+
+        if ($req->has('stat_only')) {
+            abort_unless($canManageStatus, 403);
             $data = $req->validate([
                 'status' => ['required', Rule::in(['pending', 'accepted'])],
             ]);
@@ -187,13 +297,15 @@ class DashboardController extends Controller
 
             return redirect("dashboard/view-user/$user->id")->with('success', 'Berhasil update!');
         }
+
         $rules = [];
         $baseRules = [];
-        if (Gate::allows('admin')) {
-            $baseRules = [
-                'status' => ['required', Rule::in(['pending', 'accepted'])],
-                'role' => ['required', Rule::in(['stdn', 'refl', 'admn', 'sensei'])],
-            ];
+        if ($canManageStatus) {
+            $baseRules['status'] = ['sometimes', 'required', Rule::in(['pending', 'accepted'])];
+        }
+        if ($canManageRole) {
+            $baseRules['role'] = ['sometimes', 'required', Rule::in(array_keys(User::ROLE_LABELS))];
+            $baseRules['referrer_type'] = ['nullable', Rule::in(['perorangan', 'sekolah'])];
         }
         $is_any_field_filled = ! empty($req->input('relasi_di_jepang.nama')) or ! empty($req->input('relasi_di_jepang.hubungan'))
         or ! empty($req->input('relasi_di_jepang.usia')) or ! empty($req->input('relasi_di_jepang.pekerjaan'))
@@ -219,74 +331,35 @@ class DashboardController extends Controller
             'tanggal_lahir' => ['required', Rule::date()->before(today()->subYears(16))],
             'gender' => ['required', Rule::in(['laki-laki', 'perempuan'])],
         ]));
-        if ($user->role === 'stdn') {
-            $rules['branch_id'] = ['required', 'integer', 'exists:branches,id'];
-        }
-
-        $rules = array_merge($rules, [
-            'tinggi_badan' => 'required|numeric|integer|min:1',
-            'berat_badan' => 'required|numeric|integer|min:1',
-            'status_pernikahan' => 'required|string',
-            'golongan_darah' => 'required|max:2|alpha:ascii|uppercase',
-            'agama' => 'required|string|max:32',
-            'pernah_ke_jepang' => 'required|boolean',
-            'punya_paspor' => 'required|boolean',
-            'tangan_utama' => ['required', Rule::in(['kanan', 'kiri', 'keduanya'])],
-            'alamat' => 'required|string|min:9|max:512',
-            'pendidikan' => 'required|array',
-            'pendidikan.*.tahun' => 'required|numeric|integer|digits:4',
-            'pendidikan.*.nama_sekolah' => 'required|string|min:4',
-            'pendidikan.*.jurusan' => 'required|string',
-            'pengalaman' => 'required|array|list',
-            'struktur_keluarga' => 'required|array',
-            'struktur_keluarga.*.relasi' => 'required|string|min:3',
-            'struktur_keluarga.*.nama' => 'required|string|min:3',
-            'struktur_keluarga.*.umur' => 'required|numeric|integer|max_digits:3',
-            'struktur_keluarga.*.pekerjaan' => 'required|string|min:3',
-            'struktur_keluarga.*.gaji' => 'required|string',
-            'tujuan_ke_jepang' => 'required|max:256',
-            'tujuan_stlh_kembali' => 'required|max:256',
-            'kelebihan' => 'required|max:256',
-            'kekurangan' => 'required|max:256',
-            'hobi' => 'required|max:256',
-            'sertif_jlpt' => 'nullable|string',
-            'punya_sim_a' => 'required|boolean',
-            'sertif_lain' => 'nullable|max:256',
-            'relasi_di_jepang' => 'nullable',
-            'catatan_extra' => 'nullable|max:512',
-        ]);
-        $userDetailData = $req->validate($rules);
-        if (! $is_any_field_filled) {
-            $userDetailData['relasi_di_jepang'] = [];
-        }
-        $idxs = [];
-        foreach ($userDetailData['pengalaman'] as $i => $exp) {
-            if (! is_string($exp)) {
-                $idxs[] = $i;
-
-                continue;
-            }
-            if (strlen($exp) === 0) {
-                $idxs[] = $i;
-
-                continue;
-            }
-        }
-        foreach ($idxs as $i) {
-            unset($userDetailData['pengalaman'][$i]);
-        }
-        if (count($userDetailData['pengalaman']) === 0) {
-            $userDetailData['pengalaman'] = [];
-        }
-        // upload profile picture if exists
         if ($req->hasFile('gambar_profil')) {
             $baseUserData['gambar_profil'] = $req->file('gambar_profil')->store('profiles');
+        } else {
+            unset($baseUserData['gambar_profil']);
+        }
+        $targetRole = $baseUserData['role'] ?? $user->role;
+        if ($targetRole === User::ROLE_REFERRER) {
+            if ($canManageRole) {
+                $baseUserData['referrer_type'] = $baseUserData['referrer_type'] ?? $user->referrer_type ?? 'perorangan';
+            } else {
+                unset($baseUserData['referrer_type']);
+            }
+            if (empty($user->kode_ref_saya)) {
+                $code = Str::random(8);
+                while (User::where('kode_ref_saya', $code)->exists()) {
+                    $code = Str::random(8);
+                }
+                $baseUserData['kode_ref_saya'] = $code;
+            }
+        } else {
+            unset($baseUserData['referrer_type']);
+        }
+
+        $userDetailData = $this->validateUserDetail($req, $rules, $targetRole, $is_any_field_filled);
+        if ($req->hasFile('gambar_profil')) {
             $oldPhoto = $user->photoPath();
             if ($oldPhoto !== 'profiles/default.webp') {
                 app(PublicFileService::class)->delete($oldPhoto);
             }
-        } else {
-            unset($baseUserData['gambar_profil']);
         }
         $userDetailData['status_pernikahan'] = str($userDetailData['status_pernikahan'])->ucfirst();
         try {
@@ -294,17 +367,81 @@ class DashboardController extends Controller
             $user->update($baseUserData);
             $user->userDetail()->update($userDetailData);
             DB::commit();
-            if (Gate::allows('admin')) {
+            if (Gate::allows('admin_area')) {
                 return redirect('/dashboard/view-user/'.$user->id)->with('success', 'Berhasil update!');
             }
 
             return redirect('dashboard');
         } catch (Exception $e) {
             DB::rollBack();
-            Log::error('Failed to update user.', $e->getMessage().'|Trace: '.$e->getTraceAsString());
+            Log::error('Failed to update user.', ['error' => $e->getMessage(), 'trace' => $e->getTraceAsString()]);
 
             return redirect()->back()->withErrors(['Gagal mengubah data pengguna']);
         }
+    }
+
+    /**
+     * @param  array<string, mixed>  $extraRules
+     * @return array<string, mixed>
+     */
+    private function validateUserDetail(Request $req, array $extraRules, string $role, bool $hasJapanRelative): array
+    {
+        $rules = $extraRules;
+        if (in_array($role, [User::ROLE_STUDENT, User::ROLE_REFERRER], true)) {
+            $rules['branch_id'] = ['required', 'integer', 'exists:branches,id'];
+        }
+
+        $rules = array_merge($rules, [
+            'tinggi_badan' => 'sometimes|required|numeric|integer|min:1',
+            'berat_badan' => 'sometimes|required|numeric|integer|min:1',
+            'status_pernikahan' => 'sometimes|required|string',
+            'golongan_darah' => 'sometimes|required|max:2|alpha:ascii|uppercase',
+            'agama' => 'sometimes|required|string|max:32',
+            'pernah_ke_jepang' => 'sometimes|required|boolean',
+            'punya_paspor' => 'sometimes|required|boolean',
+            'tangan_utama' => ['sometimes', 'required', Rule::in(['kanan', 'kiri', 'keduanya'])],
+            'alamat' => 'sometimes|required|string|min:9|max:512',
+            'pendidikan' => 'sometimes|required|array',
+            'pendidikan.*.tahun' => 'required|numeric|integer|digits:4',
+            'pendidikan.*.nama_sekolah' => 'required|string|min:4',
+            'pendidikan.*.jurusan' => 'required|string',
+            'pengalaman' => 'sometimes|nullable|array|list',
+            'struktur_keluarga' => 'sometimes|required|array',
+            'struktur_keluarga.*.relasi' => 'required|string|min:3',
+            'struktur_keluarga.*.nama' => 'required|string|min:3',
+            'struktur_keluarga.*.umur' => 'required|numeric|integer|max_digits:3',
+            'struktur_keluarga.*.pekerjaan' => 'required|string|min:3',
+            'struktur_keluarga.*.gaji' => 'required|string',
+            'tujuan_ke_jepang' => 'sometimes|required|max:256',
+            'tujuan_stlh_kembali' => 'sometimes|required|max:256',
+            'kelebihan' => 'sometimes|required|max:256',
+            'kekurangan' => 'sometimes|required|max:256',
+            'hobi' => 'sometimes|required|max:256',
+            'sertif_jlpt' => 'nullable|string',
+            'punya_sim_a' => 'sometimes|required|boolean',
+            'sertif_lain' => 'nullable|max:256',
+            'relasi_di_jepang' => 'nullable',
+            'catatan_extra' => 'nullable|max:512',
+        ]);
+        $userDetailData = $req->validate($rules);
+        if (! $hasJapanRelative) {
+            $userDetailData['relasi_di_jepang'] = [];
+        }
+        $idxs = [];
+        foreach ($userDetailData['pengalaman'] ?? [] as $i => $exp) {
+            if (! is_string($exp) || strlen($exp) === 0) {
+                $idxs[] = $i;
+            }
+        }
+        foreach ($idxs as $i) {
+            unset($userDetailData['pengalaman'][$i]);
+        }
+        if (isset($userDetailData['pengalaman']) && count($userDetailData['pengalaman']) === 0) {
+            $userDetailData['pengalaman'] = [];
+        }
+        unset($userDetailData['status'], $userDetailData['role'], $userDetailData['referrer_type']);
+
+        return $userDetailData;
     }
 
     public function edit_password(User $user)
@@ -339,7 +476,7 @@ class DashboardController extends Controller
         if ($user->status == 'accepted') {
             return redirect()->intended('dashboard');
         }
-        if ($user->role == 'admn') {
+        if ($user->isAdminRole()) {
             Auth::logout();
             $req->session()->invalidate();
             $req->session()->regenerateToken();
@@ -352,7 +489,16 @@ class DashboardController extends Controller
 
     public function view_payment(User $user)
     {
-        return view('users.payment-proof.view', ['user' => $user->load('paymentProof')]);
+        $actor = Auth::user();
+        abort_unless(
+            $actor->id === $user->id || ($actor->isAdminRole() && $actor->status === 'accepted'),
+            403,
+        );
+
+        return view('users.payment-proof.view', [
+            'user' => $user->load(['paymentProof', 'payments']),
+            'summary' => app(StudentFinanceService::class)->summary($user),
+        ]);
     }
 
     public function pending_confirm(Request $req)

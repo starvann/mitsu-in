@@ -16,7 +16,7 @@ class ViolationTest extends TestCase
 
     public function test_violation_page_renders_with_discipline_summary(): void
     {
-        $admin = User::factory()->create(['role' => 'admn', 'status' => 'accepted']);
+        $admin = User::factory()->create(['role' => 'superadmin', 'status' => 'accepted']);
         $student = Student::factory()->create(['nama' => 'Siswa Disiplin']);
         ViolationType::factory()->create(['nama' => 'Terlambat', 'poin' => 15]);
         Violation::factory()->create(['student_id' => $student->id, 'poin' => 30]);
@@ -74,7 +74,7 @@ class ViolationTest extends TestCase
     public function test_only_admin_can_delete_violations(): void
     {
         $sensei = User::factory()->create(['role' => 'sensei', 'status' => 'accepted']);
-        $admin = User::factory()->create(['role' => 'admn', 'status' => 'accepted']);
+        $admin = User::factory()->create(['role' => 'superadmin', 'status' => 'accepted']);
         $student = Student::factory()->create();
 
         $violation = Violation::factory()->create([
@@ -145,7 +145,7 @@ class ViolationTest extends TestCase
     public function test_only_admin_can_manage_violation_types(): void
     {
         $sensei = User::factory()->create(['role' => 'sensei', 'status' => 'accepted']);
-        $admin = User::factory()->create(['role' => 'admn', 'status' => 'accepted']);
+        $admin = User::factory()->create(['role' => 'superadmin', 'status' => 'accepted']);
 
         $this->actingAs($sensei)->post('/academic/violations/types', [
             'nama' => 'Terlambat',
@@ -176,7 +176,7 @@ class ViolationTest extends TestCase
 
     public function test_violation_type_name_must_be_unique_and_points_within_range(): void
     {
-        $admin = User::factory()->create(['role' => 'admn', 'status' => 'accepted']);
+        $admin = User::factory()->create(['role' => 'superadmin', 'status' => 'accepted']);
         ViolationType::factory()->create(['nama' => 'Terlambat']);
 
         $this->actingAs($admin)->post('/academic/violations/types', [

@@ -27,6 +27,9 @@ use App\Http\Controllers\Academic\ViolationTypeController;
 use App\Http\Controllers\AdminNotificationController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\FinanceController;
+use App\Http\Controllers\JobplacementController;
+use App\Http\Controllers\MarketingController;
 use App\Http\Controllers\PresenceController;
 use App\Services\Academic\StudentExporter;
 use Illuminate\Support\Facades\Route;
@@ -66,6 +69,25 @@ Route::middleware('auth')->group(function () {
     Route::delete('/dashboard/del-user/{user}', [DashboardController::class, 'delete_user']);
     Route::get('/dashboard/edit-user/{user}', [DashboardController::class, 'edit_user']);
     Route::put('/dashboard/edit-user/{user}', [DashboardController::class, 'update_user']);
+    // Marketing
+    Route::middleware('role:superadmin,admin_marketing')->group(function () {
+        Route::get('/dashboard/marketing/documents/{user}', [MarketingController::class, 'documents'])->name('dashboard.marketing.documents');
+        Route::post('/dashboard/marketing/documents/{user}', [MarketingController::class, 'updateDocuments'])->name('dashboard.marketing.documents.update');
+        Route::post('/dashboard/marketing/verify-payment/{user}', [MarketingController::class, 'verifyPayment'])->name('dashboard.marketing.verify-payment');
+    });
+    // Finance
+    Route::middleware('role:superadmin,admin_finance')->group(function () {
+        Route::get('/dashboard/finance', [FinanceController::class, 'index'])->name('dashboard.finance.index');
+        Route::get('/dashboard/finance/{user}', [FinanceController::class, 'show'])->name('dashboard.finance.show');
+        Route::post('/dashboard/finance/{user}/payments', [FinanceController::class, 'recordPayment'])->name('dashboard.finance.payments.store');
+        Route::post('/dashboard/finance/{user}/pelunasan', [FinanceController::class, 'setPelunasan'])->name('dashboard.finance.pelunasan.update');
+        Route::post('/dashboard/finance/{user}/fee/{stage}', [FinanceController::class, 'toggleFee'])->name('dashboard.finance.fee.toggle');
+    });
+    // Jobplacement
+    Route::middleware('role:superadmin,admin_jobplacement')->group(function () {
+        Route::get('/dashboard/jobplacement', [JobplacementController::class, 'index'])->name('dashboard.jobplacement.index');
+        Route::post('/dashboard/jobplacement/{student}', [JobplacementController::class, 'update'])->name('dashboard.jobplacement.update');
+    });
     // Presence
     Route::post('/presence', [PresenceController::class, 'store_presence']);
     Route::get('/presence/percentage/{user}', [PresenceController::class, 'get_presence_data']);
@@ -77,16 +99,19 @@ Route::middleware('auth')->group(function () {
     // Academic
     Route::prefix('academic')->name('academic.')->group(function () {
         Route::get('/', [AcademicDashboardController::class, 'index'])
-            ->middleware('role:admn,sensei')->name('dashboard');
+            ->middleware('role:superadmin,admin_akademik,sensei')->name('dashboard');
 
-        Route::middleware('role:admn')->group(function () {
+        Route::middleware('role:superadmin,admin_akademik')->group(function () {
+            Route::get('/settings/backup', [BackupController::class, 'index'])->name('settings.backup');
+            Route::get('/settings/backup/export', [BackupController::class, 'exportMitsu'])->name('settings.backup.export');
+            Route::get('/settings/backup/export-sispensi', [BackupController::class, 'exportSispensi'])->name('settings.backup.export-sispensi');
+        });
+
+        Route::middleware('role:superadmin')->group(function () {
             Route::get('/settings/branding', [BrandingController::class, 'edit'])->name('settings.branding');
             Route::put('/settings/branding', [BrandingController::class, 'update'])->name('settings.branding.update');
             Route::post('/settings/branding/reset', [BrandingController::class, 'reset'])->name('settings.branding.reset');
 
-            Route::get('/settings/backup', [BackupController::class, 'index'])->name('settings.backup');
-            Route::get('/settings/backup/export', [BackupController::class, 'exportMitsu'])->name('settings.backup.export');
-            Route::get('/settings/backup/export-sispensi', [BackupController::class, 'exportSispensi'])->name('settings.backup.export-sispensi');
             Route::post('/settings/backup/preview', [BackupController::class, 'preview'])->name('settings.backup.preview');
             Route::post('/settings/backup/import', [BackupController::class, 'import'])->name('settings.backup.import');
 
@@ -103,90 +128,90 @@ Route::middleware('auth')->group(function () {
             Route::post('/settings/attendance/dry-run', [AttendanceSettingsController::class, 'dryRun'])->name('settings.attendance.dry-run');
         });
         Route::get('/classes', [SchoolClassController::class, 'index'])
-            ->middleware('role:admn,sensei')->name('classes.index');
+            ->middleware('role:superadmin,admin_akademik,sensei')->name('classes.index');
         Route::get('/periods', [AssessmentPeriodController::class, 'index'])
-            ->middleware('role:admn,sensei')->name('periods.index');
+            ->middleware('role:superadmin,admin_akademik,sensei')->name('periods.index');
         Route::get('/exam-types', [ExamTypeController::class, 'index'])
-            ->middleware('role:admn,sensei')->name('exam-types.index');
+            ->middleware('role:superadmin,admin_akademik,sensei')->name('exam-types.index');
         Route::get('/assessments', [AssessmentController::class, 'index'])
-            ->middleware('role:admn,sensei')->name('assessments.index');
+            ->middleware('role:superadmin,admin_akademik,sensei')->name('assessments.index');
         Route::post('/assessments/exam-score', [ExamScoreController::class, 'upsert'])
-            ->middleware('role:admn,sensei')->name('assessments.exam-score.upsert');
+            ->middleware('role:superadmin,admin_akademik,sensei')->name('assessments.exam-score.upsert');
         Route::post('/assessments/chapter-score', [ChapterScoreController::class, 'upsert'])
-            ->middleware('role:admn,sensei')->name('assessments.chapter-score.upsert');
+            ->middleware('role:superadmin,admin_akademik,sensei')->name('assessments.chapter-score.upsert');
         Route::get('/assessments/history', [AssessmentController::class, 'history'])
-            ->middleware('role:admn')->name('assessments.history');
+            ->middleware('role:superadmin,admin_akademik')->name('assessments.history');
         Route::get('/assessments/export', [AssessmentExcelController::class, 'export'])
-            ->middleware('role:admn,sensei')->name('assessments.export');
+            ->middleware('role:superadmin,admin_akademik,sensei')->name('assessments.export');
         Route::get('/assessments/import/template', [AssessmentExcelController::class, 'template'])
-            ->middleware('role:admn,sensei')->name('assessments.import.template');
+            ->middleware('role:superadmin,admin_akademik,sensei')->name('assessments.import.template');
         Route::post('/assessments/import/preview', [AssessmentExcelController::class, 'preview'])
-            ->middleware('role:admn,sensei')->name('assessments.import.preview');
+            ->middleware('role:superadmin,admin_akademik,sensei')->name('assessments.import.preview');
         Route::post('/assessments/import', [AssessmentExcelController::class, 'store'])
-            ->middleware('role:admn,sensei')->name('assessments.import.store');
+            ->middleware('role:superadmin,admin_akademik,sensei')->name('assessments.import.store');
 
         // Kehadiran
         Route::get('/attendances', [AttendanceController::class, 'index'])
-            ->middleware('role:admn,sensei')->name('attendances.index');
+            ->middleware('role:superadmin,admin_akademik,sensei')->name('attendances.index');
         Route::post('/attendances', [AttendanceController::class, 'upsert'])
-            ->middleware('role:admn,sensei')->name('attendances.upsert');
+            ->middleware('role:superadmin,admin_akademik,sensei')->name('attendances.upsert');
         Route::get('/attendances/monthly', [AttendanceController::class, 'monthly'])
-            ->middleware('role:admn,sensei')->name('attendances.monthly');
+            ->middleware('role:superadmin,admin_akademik,sensei')->name('attendances.monthly');
         Route::post('/attendances/monthly/snapshot', [AttendanceController::class, 'snapshot'])
-            ->middleware('role:admn')->name('attendances.monthly.snapshot');
+            ->middleware('role:superadmin,admin_akademik')->name('attendances.monthly.snapshot');
         Route::post('/attendances/monthly/restore', [AttendanceController::class, 'restore'])
-            ->middleware('role:admn')->name('attendances.monthly.restore');
+            ->middleware('role:superadmin,admin_akademik')->name('attendances.monthly.restore');
         Route::post('/attendances/monthly/bulk-manual', [AttendanceController::class, 'bulkManual'])
-            ->middleware('role:admn')->name('attendances.monthly.bulk-manual');
+            ->middleware('role:superadmin,admin_akademik')->name('attendances.monthly.bulk-manual');
         Route::post('/attendances/monthly/bulk-auto', [AttendanceController::class, 'bulkAuto'])
-            ->middleware('role:admn')->name('attendances.monthly.bulk-auto');
+            ->middleware('role:superadmin,admin_akademik')->name('attendances.monthly.bulk-auto');
         Route::post('/attendances/monthly', [AttendanceController::class, 'saveMonthly'])
-            ->middleware('role:admn')->name('attendances.monthly.save');
+            ->middleware('role:superadmin,admin_akademik')->name('attendances.monthly.save');
         Route::delete('/attendances/{attendance}', [AttendanceController::class, 'destroy'])
-            ->middleware('role:admn')->name('attendances.destroy');
+            ->middleware('role:superadmin,admin_akademik')->name('attendances.destroy');
 
         // Kedisiplinan
         Route::get('/violations', [ViolationController::class, 'index'])
-            ->middleware('role:admn,sensei')->name('violations.index');
+            ->middleware('role:superadmin,admin_akademik,sensei')->name('violations.index');
         Route::get('/violations/{violation}/evidence', [ViolationController::class, 'evidence'])
-            ->middleware(['role:admn,sensei', 'signed'])->name('violations.evidence');
+            ->middleware(['role:superadmin,admin_akademik,sensei', 'signed'])->name('violations.evidence');
         Route::post('/violations', [ViolationController::class, 'store'])
-            ->middleware('role:admn,sensei')->name('violations.store');
+            ->middleware('role:superadmin,admin_akademik,sensei')->name('violations.store');
         Route::put('/violations/{violation}', [ViolationController::class, 'update'])
-            ->middleware('role:admn,sensei')->name('violations.update');
+            ->middleware('role:superadmin,admin_akademik,sensei')->name('violations.update');
         Route::delete('/violations/{violation}', [ViolationController::class, 'destroy'])
-            ->middleware('role:admn')->name('violations.destroy');
+            ->middleware('role:superadmin,admin_akademik')->name('violations.destroy');
 
         Route::post('/violations/types', [ViolationTypeController::class, 'store'])
-            ->middleware('role:admn')->name('violations.types.store');
+            ->middleware('role:superadmin,admin_akademik')->name('violations.types.store');
         Route::put('/violations/types/{violationType}', [ViolationTypeController::class, 'update'])
-            ->middleware('role:admn')->name('violations.types.update');
+            ->middleware('role:superadmin,admin_akademik')->name('violations.types.update');
         Route::post('/violations/types/{violationType}/toggle', [ViolationTypeController::class, 'toggle'])
-            ->middleware('role:admn')->name('violations.types.toggle');
+            ->middleware('role:superadmin,admin_akademik')->name('violations.types.toggle');
 
         // Tes fisik lari
         Route::get('/running', [RunningSessionController::class, 'index'])
-            ->middleware('role:admn,sensei')->name('running.index');
+            ->middleware('role:superadmin,admin_akademik,sensei')->name('running.index');
         Route::post('/running', [RunningSessionController::class, 'store'])
-            ->middleware('role:admn,sensei')->name('running.store');
+            ->middleware('role:superadmin,admin_akademik,sensei')->name('running.store');
         Route::post('/running/weeks', [RunningSessionController::class, 'saveWeeks'])
-            ->middleware('role:admn,sensei')->name('running.weeks');
+            ->middleware('role:superadmin,admin_akademik,sensei')->name('running.weeks');
         Route::put('/running/{running}', [RunningSessionController::class, 'update'])
-            ->middleware('role:admn,sensei')->name('running.update');
+            ->middleware('role:superadmin,admin_akademik,sensei')->name('running.update');
         Route::delete('/running/{running}', [RunningSessionController::class, 'destroy'])
-            ->middleware('role:admn,sensei')->name('running.destroy');
+            ->middleware('role:superadmin,admin_akademik,sensei')->name('running.destroy');
 
         // Capaian JFT dan job
         Route::get('/achievements', [AchievementController::class, 'index'])
-            ->middleware('role:admn,sensei')->name('achievements.index');
+            ->middleware('role:superadmin,admin_akademik,sensei')->name('achievements.index');
         Route::post('/achievements', [AchievementController::class, 'save'])
-            ->middleware('role:admn,sensei')->name('achievements.save');
+            ->middleware('role:superadmin,admin_akademik,sensei')->name('achievements.save');
         Route::post('/achievements/jft', [AchievementController::class, 'upsertJft'])
-            ->middleware('role:admn,sensei')->name('achievements.jft');
+            ->middleware('role:superadmin,admin_akademik,sensei')->name('achievements.jft');
         Route::post('/achievements/job', [AchievementController::class, 'upsertJob'])
-            ->middleware('role:admn,sensei')->name('achievements.job');
+            ->middleware('role:superadmin,admin_jobplacement')->name('achievements.job');
 
-        Route::middleware('role:admn')->group(function () {
+        Route::middleware('role:superadmin,admin_akademik')->group(function () {
             Route::post('/periods', [AssessmentPeriodController::class, 'store'])->name('periods.store');
             Route::put('/periods/{period}', [AssessmentPeriodController::class, 'update'])->name('periods.update');
             Route::delete('/periods/{period}', [AssessmentPeriodController::class, 'destroy'])->name('periods.destroy');
@@ -199,7 +224,7 @@ Route::middleware('auth')->group(function () {
             Route::delete('/exam-types/{examType}', [ExamTypeController::class, 'destroy'])->name('exam-types.destroy');
         });
 
-        Route::middleware('role:admn')->group(function () {
+        Route::middleware('role:superadmin,admin_akademik')->group(function () {
             Route::post('/classes/{class}/status', [SchoolClassController::class, 'updateStatus'])->name('classes.status.update');
             Route::post('/classes/{class}/copy-config', [SchoolClassController::class, 'copyConfig'])->name('classes.copy-config');
             Route::post('/classes', [SchoolClassController::class, 'store'])->name('classes.store');
@@ -215,21 +240,22 @@ Route::middleware('auth')->group(function () {
             Route::get('/students/template.xlsx', fn (StudentExporter $exporter) => $exporter->excelTemplate())->name('students.template.xlsx');
             Route::get('/students/migration', [LegacyMigrationController::class, 'form'])->name('students.migration.form');
             Route::post('/students/migration', [LegacyMigrationController::class, 'store'])->name('students.migration.store');
-
-            Route::get('/students/{student}/document/{field}', [StudentController::class, 'document'])
-                ->middleware('signed')->name('students.document');
         });
 
-        Route::get('/students', [StudentController::class, 'index'])
-            ->middleware('role:admn,sensei')->name('students.index');
-        Route::get('/students/export', [StudentImportController::class, 'export'])
-            ->middleware('role:admn,sensei')->name('students.export');
-        Route::get('/students/{student}/summary', [StudentController::class, 'summary'])
-            ->middleware('role:admn,sensei')->name('students.summary');
-        Route::get('/students/{student}', [StudentController::class, 'show'])
-            ->middleware('role:admn,sensei')->name('students.show');
+        Route::get('/students/{student}/document/{field}', [StudentController::class, 'document'])
+            ->middleware(['role:superadmin,admin_akademik,admin_marketing', 'signed'])
+            ->name('students.document');
 
-        Route::middleware('role:admn')->group(function () {
+        Route::get('/students', [StudentController::class, 'index'])
+            ->middleware('role:superadmin,admin_akademik,sensei')->name('students.index');
+        Route::get('/students/export', [StudentImportController::class, 'export'])
+            ->middleware('role:superadmin,admin_akademik,sensei')->name('students.export');
+        Route::get('/students/{student}/summary', [StudentController::class, 'summary'])
+            ->middleware('role:superadmin,admin_akademik,sensei')->name('students.summary');
+        Route::get('/students/{student}', [StudentController::class, 'show'])
+            ->middleware('role:superadmin,admin_akademik,sensei')->name('students.show');
+
+        Route::middleware('role:superadmin,admin_akademik')->group(function () {
             Route::get('/students/{student}/edit', [StudentController::class, 'edit'])->name('students.edit');
             Route::put('/students/{student}', [StudentController::class, 'update'])->name('students.update');
             Route::delete('/students/{student}', [StudentController::class, 'destroy'])->name('students.destroy');
@@ -241,9 +267,9 @@ Route::middleware('auth')->group(function () {
         // Rapor
         Route::get('/reports/me', [ReportController::class, 'self'])->name('reports.self');
         Route::get('/reports/class/export', [ReportController::class, 'exportClass'])
-            ->middleware('role:admn,sensei')->name('reports.class.export');
+            ->middleware('role:superadmin,admin_akademik,sensei')->name('reports.class.export');
         Route::get('/reports/class', [ReportController::class, 'classRecap'])
-            ->middleware('role:admn,sensei')->name('reports.class');
+            ->middleware('role:superadmin,admin_akademik,sensei')->name('reports.class');
         Route::get('/reports/student/{student}', [ReportController::class, 'student'])->name('reports.student');
     });
 });

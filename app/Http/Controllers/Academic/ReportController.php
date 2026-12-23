@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Academic;
 use App\Http\Controllers\Controller;
 use App\Models\SchoolClass;
 use App\Models\Student;
+use App\Models\User;
 use App\Services\Academic\ReportService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -106,7 +107,7 @@ class ReportController extends Controller
 
         abort_if(! $user, 403);
 
-        $isStaff = in_array($user->role, ['admn', 'sensei'], true) && $user->status === 'accepted';
+        $isStaff = (in_array($user->role, User::ADMIN_ROLES, true) || in_array($user->role, ['sensei'], true)) && $user->status === 'accepted';
         $isSelf = $user->role === 'stdn' && $student->user_id === $user->id;
 
         abort_unless($isStaff || $isSelf, 403);

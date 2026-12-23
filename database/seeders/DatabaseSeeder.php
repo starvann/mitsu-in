@@ -21,7 +21,7 @@ class DatabaseSeeder extends Seeder
             'email' => 'mimin@mitsu-in.com',
             'nama' => 'Mimin',
             'password' => Hash::make('${N1-Ustim?}'),
-            'role' => 'admn',
+            'role' => 'superadmin',
             'status' => 'accepted',
             'no_hp' => '080011112222',
             'tanggal_lahir' => '2000-01-01',

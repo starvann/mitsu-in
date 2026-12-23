@@ -13,7 +13,7 @@ class PresenceListTest extends TestCase
 
     public function test_presence_log_shows_twelve_months_for_selected_year(): void
     {
-        $admin = User::factory()->create(['role' => 'admn', 'status' => 'accepted']);
+        $admin = User::factory()->create(['role' => 'superadmin', 'status' => 'accepted']);
         $user = User::factory()->create(['role' => 'stdn', 'status' => 'accepted']);
         app()->setLocale('id');
 
@@ -50,7 +50,7 @@ class PresenceListTest extends TestCase
 
     public function test_legacy_user_list_routes_redirect_to_kelola_user(): void
     {
-        $admin = User::factory()->create(['role' => 'admn', 'status' => 'accepted']);
+        $admin = User::factory()->create(['role' => 'superadmin', 'status' => 'accepted']);
 
         foreach (['students', 'referrals', 'admins', 'senseis'] as $path) {
             $this->actingAs($admin)
