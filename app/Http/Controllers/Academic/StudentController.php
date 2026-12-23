@@ -16,10 +16,13 @@ use App\Services\Academic\ReportService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -82,7 +85,7 @@ class StudentController extends Controller
     {
         Gate::authorize('staff');
 
-        $student->load(['branch', 'schoolClass', 'user', 'job', 'jft']);
+        $student->load(['branch', 'schoolClass', 'user', 'job', 'jft', 'referrer']);
         $summary = $report->build($student, now()->startOfMonth());
 
         $availableAccounts = User::where('role', 'stdn')
@@ -94,6 +97,7 @@ class StudentController extends Controller
         return view('academic.students.show', [
             'student' => $student,
             'availableAccounts' => $availableAccounts,
+            'referrers' => User::where('role', User::ROLE_REFERRER)->where('status', 'accepted')->orderBy('nama')->get(),
             'summary' => $summary,
             'documentUrls' => $this->documentUrls($student),
         ]);
@@ -241,7 +245,9 @@ class StudentController extends Controller
     {
         Gate::authorize('admin');
 
-        $student = Student::withTrashed()->findOrFail($id);
+        $student = Student::withTrashed()
+            ->withoutGlobalScope(Student::VISIBILITY_SCOPE)
+            ->findOrFail($id);
         $student->restore();
 
         return redirect()->route('academic.students.show', $student)->with('success', 'Siswa berhasil dipulihkan.');
@@ -275,7 +281,11 @@ class StudentController extends Controller
             return back()->withErrors(['user_id' => 'Akun harus berperan siswa dan sudah diterima.']);
         }
 
-        $linked = Student::withTrashed()->where('user_id', $user->id)->where('id', '!=', $student->id)->exists();
+        $linked = Student::withTrashed()
+            ->withoutGlobalScope(Student::VISIBILITY_SCOPE)
+            ->where('user_id', $user->id)
+            ->where('id', '!=', $student->id)
+            ->exists();
 
         if ($linked) {
             return back()->withErrors(['user_id' => 'Akun tersebut sudah tertaut ke siswa lain.']);
@@ -296,6 +306,62 @@ class StudentController extends Controller
         $student->update(['user_id' => null]);
 
         return back()->with('success', 'Tautan akun berhasil dilepas.');
+    }
+
+    public function createAccount(Request $request, Student $student)
+    {
+        Gate::authorize('superadmin');
+
+        if ($student->user_id !== null || $student->user()->exists()) {
+            return back()->withErrors(['account' => 'Siswa ini sudah memiliki akun.']);
+        }
+
+        $data = $request->validate([
+            'email' => ['required', 'email', Rule::unique('users', 'email')],
+            'tanggal_lahir' => ['required', Rule::date()->before(today()->subYears(16))],
+            'password' => ['required', 'string', Password::min(8)->mixedCase()->numbers()->symbols()],
+        ]);
+
+        DB::transaction(function () use ($student, $data): void {
+            $referrerCode = $student->referrer?->kode_ref_saya;
+            $user = User::create([
+                'nama' => $student->nama,
+                'email' => $data['email'],
+                'password' => Hash::make($data['password']),
+                'no_hp' => $student->no_hp,
+                'tanggal_lahir' => $data['tanggal_lahir'],
+                'gender' => $student->jenis_kelamin?->value === 'Perempuan' ? 'perempuan' : 'laki-laki',
+                'role' => User::ROLE_STUDENT,
+                'status' => 'accepted',
+                'kode_ref' => $referrerCode,
+            ]);
+            $student->update(['user_id' => $user->id]);
+        });
+
+        return redirect()->route('academic.students.show', $student)->with('success', 'Akun siswa berhasil dibuat dan ditautkan.');
+    }
+
+    public function updateReferrer(Request $request, Student $student)
+    {
+        Gate::authorize('superadmin');
+
+        $request->merge([
+            'referrer_id' => $request->filled('referrer_id') ? $request->input('referrer_id') : null,
+        ]);
+
+        $data = $request->validate([
+            'referrer_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('users', 'id')->where(
+                    fn ($query) => $query->where('role', User::ROLE_REFERRER)->where('status', 'accepted')
+                ),
+            ],
+        ]);
+
+        $student->update(['referrer_id' => $data['referrer_id'] ?? null]);
+
+        return back()->with('success', 'Referrer siswa berhasil diperbarui.');
     }
 
     /**
@@ -320,6 +386,7 @@ class StudentController extends Controller
                 'max:40',
                 function (string $attribute, mixed $value, $fail) use ($student): void {
                     $exists = Student::withTrashed()
+                        ->withoutGlobalScope(Student::VISIBILITY_SCOPE)
                         ->whereRaw('LOWER(TRIM(nis)) = ?', [mb_strtolower(trim((string) $value))])
                         ->when($student, fn ($query) => $query->where('id', '!=', $student->id))
                         ->exists();

@@ -115,7 +115,7 @@
                                 <input id="gambar_profil" name="gambar_profil" type="file" accept="image/png,image/jpeg,image/webp">
                                 <img id="prevImg" class="profile-photo-preview" alt="Pratinjau foto" hidden>
                             </div>
-                            @if($isAdmin ?? false)
+                            @if($canManageStatus ?? false)
                                 @php $statusVal = old('status', $user->status); @endphp
                                 <div class="field">
                                     <label>Status akun</label>
@@ -129,10 +129,15 @@
                                     </div>
                                 </div>
                                 @if($canEditRole ?? false)
-                                    @php $roleVal = old('role', $user->role); @endphp
+                                    @php
+                                        $roleVal = old('role', $user->role);
+                                        $roleOptions = $user->role === 'stdn'
+                                            ? [['value' => 'stdn', 'label' => 'Siswa']]
+                                            : [['value' => 'refl', 'label' => 'Referrer'], ['value' => 'superadmin', 'label' => 'Superadmin'], ['value' => 'admin_akademik', 'label' => 'Admin Akademik'], ['value' => 'admin_marketing', 'label' => 'Admin Marketing'], ['value' => 'admin_finance', 'label' => 'Admin Finance'], ['value' => 'admin_jobplacement', 'label' => 'Admin Jobplacement'], ['value' => 'sensei', 'label' => 'Sensei']];
+                                    @endphp
                                     <div class="field">
                                         <label>Role</label>
-                                        <div class="chip-field" x-data="chipField({ options: @js([['value' => 'stdn', 'label' => 'Siswa'], ['value' => 'refl', 'label' => 'Referrer'], ['value' => 'superadmin', 'label' => 'Superadmin'], ['value' => 'admin_akademik', 'label' => 'Admin Akademik'], ['value' => 'admin_marketing', 'label' => 'Admin Marketing'], ['value' => 'admin_finance', 'label' => 'Admin Finance'], ['value' => 'admin_jobplacement', 'label' => 'Admin Jobplacement'], ['value' => 'sensei', 'label' => 'Sensei']]), multiple: false, value: @js($roleVal) })">
+                                        <div class="chip-field" x-data="chipField({ options: @js($roleOptions), multiple: false, value: @js($roleVal) })">
                                             <div class="chip-options">
                                                 <template x-for="opt in options" :key="opt.value">
                                                     <button type="button" class="chip" :class="{ 'is-active': is(opt.value) }" @click="toggle(opt.value)" x-text="opt.label"></button>

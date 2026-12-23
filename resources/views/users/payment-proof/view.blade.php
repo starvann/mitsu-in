@@ -1,15 +1,15 @@
 <x-base title="Bukti Pembayaran" body-class="academic-app" no-main>
     <x-slot:head>
-        @vite(['resources/css/dashboard-ui.css'])
+        @vite(['resources/css/academic-ui.css'])
     </x-slot:head>
 
     @include('users.dashboard.partials.panel-nav')
 
-    <div class="academic-wrap">
+    <div class="academic-wrap payment-page">
         <div class="page-head">
             <div>
                 <span class="eyebrow">Bukti Pembayaran Pendaftaran Awal</span>
-                <h1>{{ $user->nama }}</h1>
+                <h1>{{ $student?->nama ?? $user->nama }}</h1>
                 <p>{{ $user->email }}</p>
             </div>
             <div class="actions">

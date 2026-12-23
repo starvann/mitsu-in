@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Events\UserRegistered;
 use App\Models\Branch;
+use App\Models\Student;
 use App\Models\User;
 use App\Models\UserDetail;
 use Exception;
@@ -211,8 +212,9 @@ class AuthController extends Controller
         // set role and stable referrer relation
         $baseUserData['role'] = $baseUserData['kode'];
         unset($baseUserData['kode']);
+        $referrerId = null;
         if (! empty($baseUserData['kode_ref'])) {
-            $baseUserData['referrer_id'] = User::where('kode_ref_saya', $baseUserData['kode_ref'])
+            $referrerId = User::where('kode_ref_saya', $baseUserData['kode_ref'])
                 ->where('role', 'refl')
                 ->value('id');
         }
@@ -253,13 +255,25 @@ class AuthController extends Controller
             $user = User::create($baseUserData);
             $userDetailData['user_id'] = $user->id;
             UserDetail::create($userDetailData);
+            Student::create([
+                'user_id' => $user->id,
+                'nis' => Student::generateTemporaryNis($user->id),
+                'nama' => $user->nama,
+                'jenis_kelamin' => $user->gender === 'perempuan' ? 'Perempuan' : 'Laki-laki',
+                'no_hp' => $user->no_hp,
+                'alamat' => $userDetailData['alamat'],
+                'branch_id' => $userDetailData['branch_id'],
+                'tanggal_masuk' => now()->toDateString(),
+                'status' => 'Aktif',
+                'referrer_id' => $referrerId,
+            ]);
             DB::commit();
             event(new UserRegistered($user));
 
             return redirect('/login')->with('success', 'Pendaftaran Berhasil!');
         } catch (Exception $e) {
             DB::rollBack();
-            Log::error('Create User failed.', $e->getMessage());
+            Log::error('Create User failed.', ['error' => $e->getMessage()]);
 
             return redirect('/login')->withErrors(['Registrasi gagal']);
         }

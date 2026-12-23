@@ -79,6 +79,26 @@
                     @endcan
                 @else
                     <p class="muted">Belum tertaut ke akun siswa.</p>
+                    @can('superadmin')
+                        <form method="POST" action="{{ route('academic.students.account.store', $student) }}" style="margin-bottom:16px">
+                            @csrf
+                            <div class="field">
+                                <label for="account_email">Email akun</label>
+                                <input id="account_email" type="email" name="email" value="{{ old('email') }}" required>
+                            </div>
+                            <div class="field">
+                                <label for="account_tanggal_lahir">Tanggal lahir</label>
+                                <input id="account_tanggal_lahir" type="date" name="tanggal_lahir" value="{{ old('tanggal_lahir') }}" required>
+                            </div>
+                            <div class="field">
+                                <label for="account_password">Password</label>
+                                <input id="account_password" type="password" name="password" required>
+                            </div>
+                            <div class="form-actions">
+                                <button class="btn btn-small" type="submit">Buat Akun</button>
+                            </div>
+                        </form>
+                    @endcan
                     @can('admin')
                         <form method="POST" action="{{ route('academic.students.link', $student) }}">
                             @csrf
@@ -98,6 +118,46 @@
                         <p class="helper-text">Hanya akun berperan siswa yang sudah diterima dan belum tertaut.</p>
                     @endcan
                 @endif
+                @if($errors->any())
+                    <div class="flash error">
+                        <ul>
+                            @foreach($errors->all() as $error)
+                                <li>{{ $error }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
+            </section>
+
+            <section class="panel">
+                <div class="panel-head">
+                    <h2>Referrer</h2>
+                </div>
+                @if($student->referrer)
+                    <p class="muted">Referrer saat ini: <strong>{{ $student->referrer->nama }}</strong> ({{ $student->referrer->kode_ref_saya }})</p>
+                @else
+                    <p class="muted">Siswa ini belum memiliki referrer.</p>
+                @endif
+                @can('superadmin')
+                    <form method="POST" action="{{ route('academic.students.referrer.update', $student) }}">
+                        @csrf
+                        @method('PUT')
+                        <div class="field">
+                            <label for="referrer_id">Pilih referrer</label>
+                            <select id="referrer_id" name="referrer_id" data-searchable>
+                                <option value="">— Tanpa referrer —</option>
+                                @foreach($referrers as $referrer)
+                                    <option value="{{ $referrer->id }}" @selected((string) old('referrer_id', $student->referrer_id) === (string) $referrer->id)>
+                                        {{ $referrer->nama }} — {{ $referrer->kode_ref_saya }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="form-actions">
+                            <button class="btn btn-small" type="submit">Simpan Referrer</button>
+                        </div>
+                    </form>
+                @endcan
             </section>
 
             <section class="panel">

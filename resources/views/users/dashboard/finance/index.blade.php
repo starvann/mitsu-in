@@ -34,6 +34,14 @@
                 <label for="q">Cari siswa</label>
                 <input id="q" type="search" name="q" value="{{ $keyword }}" placeholder="Nama atau email">
             </div>
+            <div class="field">
+                <label for="referrer">Referrer</label>
+                <select id="referrer" name="referrer">
+                    <option value="">Semua siswa</option>
+                    <option value="with" @selected($referrerFilter === 'with')>Dengan referrer</option>
+                    <option value="without" @selected($referrerFilter === 'without')>Tanpa referrer</option>
+                </select>
+            </div>
             <div class="actions">
                 <button class="btn" type="submit">Terapkan</button>
                 <a class="btn btn-secondary" href="{{ route('dashboard.finance.index', $archived ? ['arsip' => 1] : []) }}">Reset</a>

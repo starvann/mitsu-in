@@ -240,6 +240,8 @@ Route::middleware('auth')->group(function () {
             Route::get('/students/template.xlsx', fn (StudentExporter $exporter) => $exporter->excelTemplate())->name('students.template.xlsx');
             Route::get('/students/migration', [LegacyMigrationController::class, 'form'])->name('students.migration.form');
             Route::post('/students/migration', [LegacyMigrationController::class, 'store'])->name('students.migration.store');
+            Route::post('/students/{student}/account', [StudentController::class, 'createAccount'])->name('students.account.store');
+            Route::put('/students/{student}/referrer', [StudentController::class, 'updateReferrer'])->name('students.referrer.update');
         });
 
         Route::get('/students/{student}/document/{field}', [StudentController::class, 'document'])

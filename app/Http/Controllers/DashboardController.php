@@ -6,6 +6,7 @@ use App\Events\PaymentProofUpdated;
 use App\Models\Branch;
 use App\Models\PaymentProof;
 use App\Models\Presence;
+use App\Models\Student;
 use App\Models\User;
 use App\Services\PublicFileService;
 use App\Services\StudentFinanceService;
@@ -132,10 +133,20 @@ class DashboardController extends Controller
         $branchId = (string) $req->input('branch_id', '');
         $archived = $req->boolean('archived') || $req->boolean('arsip');
 
+        $isMarketing = Auth::user()->role === User::ROLE_MARKETING;
         $users = User::query()
             ->with('userDetail.branch')
             ->where('role', $tab)
-            ->when($archived, fn ($query) => $query->whereNotNull('archived_at'), fn ($query) => $query->whereNull('archived_at'))
+            ->when($tab === User::ROLE_STUDENT, function ($query) use ($archived, $isMarketing) {
+                if (! $isMarketing) {
+                    $query->where('status', 'accepted');
+                }
+                if ($archived) {
+                    $query->whereHas('studentProfile', fn ($student) => $student->whereNotNull('archived_at'));
+                } else {
+                    $query->whereDoesntHave('studentProfile', fn ($student) => $student->whereNotNull('archived_at'));
+                }
+            })
             ->when($keyword !== '', function ($query) use ($keyword) {
                 $query->where(function ($inner) use ($keyword) {
                     $inner->where('nama', 'like', "%{$keyword}%")
@@ -208,10 +219,11 @@ class DashboardController extends Controller
         abort_unless($this->canManageUser(Auth::user(), $user), 403);
         $actor = Auth::user();
         $user->load('userDetail.branch');
-        $canManageStatus = in_array($actor->role, [User::ROLE_SUPERADMIN, User::ROLE_MARKETING], true);
+        $canManageStatus = $actor->role === User::ROLE_SUPERADMIN;
         $data = [
             'user' => $user,
-            'isAdmin' => $canManageStatus,
+            'isAdmin' => true,
+            'canManageStatus' => $canManageStatus,
             'canEditRole' => $actor->role === User::ROLE_SUPERADMIN,
             'canEditReferrerType' => $actor->role === User::ROLE_SUPERADMIN,
             'back_url' => $this->backUrlFor($user),
@@ -229,17 +241,17 @@ class DashboardController extends Controller
             'user' => $user,
             'back_url' => $this->backUrlFor($user),
             'canManageUser' => $this->canManageUser(Auth::user(), $user),
-            'canManageStatus' => in_array(Auth::user()->role, [User::ROLE_SUPERADMIN, User::ROLE_MARKETING], true)
+            'canManageStatus' => Auth::user()->role === User::ROLE_SUPERADMIN
                 && $this->canManageUser(Auth::user(), $user),
         ];
-        if ($user->kode_ref != null) {
-            $data['referrer_id'] = User::where('kode_ref_saya', $user->kode_ref)->first()?->id;
-        } elseif ($user->role === 'refl') {
-            $data['ref_users_count'] = User::where('role', User::ROLE_STUDENT)
-                ->where(function ($query) use ($user) {
-                    $query->where('referrer_id', $user->id)
-                        ->orWhere('kode_ref', $user->kode_ref_saya);
-                })
+        if ($user->role === User::ROLE_STUDENT) {
+            $student = $user->studentProfile()->with(['referrer', 'branch'])->first();
+            $data['studentProfile'] = $student;
+            $data['referrerUser'] = $student?->referrer;
+            $data['referrer_id'] = $student?->referrer_id;
+        } elseif ($user->role === User::ROLE_REFERRER) {
+            $data['ref_users_count'] = Student::query()
+                ->where('referrer_id', $user->id)
                 ->whereNull('archived_at')
                 ->count();
         }
@@ -257,6 +269,9 @@ class DashboardController extends Controller
         }
         if ($actor->role === User::ROLE_MARKETING) {
             return $target->role === User::ROLE_STUDENT;
+        }
+        if ($target->role === User::ROLE_STUDENT && $target->status !== 'accepted') {
+            return false;
         }
 
         return true;
@@ -281,11 +296,66 @@ class DashboardController extends Controller
         return redirect('/dashboard/users')->with('success', 'User telah dihapus.');
     }
 
+    public function create_user_account()
+    {
+        Gate::authorize('superadmin');
+
+        return view('users.dashboard.users.create', [
+            'roles' => array_diff_key(User::ROLE_LABELS, [User::ROLE_STUDENT => true]),
+        ]);
+    }
+
+    public function store_user_account(Request $req)
+    {
+        Gate::authorize('superadmin');
+
+        $allowedRoles = array_values(array_diff(array_keys(User::ROLE_LABELS), [User::ROLE_STUDENT]));
+        $data = $req->validate([
+            'nama' => ['required', 'string', 'min:3'],
+            'email' => ['required', 'email', Rule::unique('users', 'email')],
+            'password' => ['required', 'string', Password::min(8)->mixedCase()->numbers()->symbols()],
+            'no_hp' => ['required', 'string', 'digits_between:9,16'],
+            'tanggal_lahir' => ['required', Rule::date()->before(today()->subYears(16))],
+            'role' => ['required', Rule::in($allowedRoles)],
+            'referrer_type' => ['nullable', 'required_if:role,'.User::ROLE_REFERRER, Rule::in(['perorangan', 'sekolah'])],
+        ]);
+
+        if ($data['role'] === User::ROLE_REFERRER) {
+            if ($data['referrer_type'] === 'sekolah') {
+                $schoolExists = User::query()
+                    ->where('role', User::ROLE_REFERRER)
+                    ->where('referrer_type', 'sekolah')
+                    ->whereRaw('LOWER(TRIM(nama)) = ?', [mb_strtolower(trim($data['nama']))])
+                    ->exists();
+                if ($schoolExists) {
+                    throw ValidationException::withMessages([
+                        'nama' => 'Sekolah ini sudah memiliki akun referrer.',
+                    ]);
+                }
+            }
+            $code = Str::random(8);
+            while (User::where('kode_ref_saya', $code)->exists()) {
+                $code = Str::random(8);
+            }
+            $data['kode_ref_saya'] = $code;
+        } else {
+            unset($data['referrer_type']);
+        }
+
+        $data['password'] = Hash::make($data['password']);
+        $data['status'] = 'accepted';
+        User::create($data);
+
+        return redirect()
+            ->route('dashboard.users', ['tab' => $data['role']])
+            ->with('success', 'Akun berhasil dibuat.');
+    }
+
     public function update_user(Request $req, User $user)
     {
         abort_unless($this->canManageUser(Auth::user(), $user), 403);
         $actor = Auth::user();
-        $canManageStatus = in_array($actor->role, [User::ROLE_SUPERADMIN, User::ROLE_MARKETING], true);
+        $canManageStatus = $actor->role === User::ROLE_SUPERADMIN;
         $canManageRole = $actor->role === User::ROLE_SUPERADMIN;
 
         if ($req->has('stat_only')) {
@@ -337,11 +407,32 @@ class DashboardController extends Controller
             unset($baseUserData['gambar_profil']);
         }
         $targetRole = $baseUserData['role'] ?? $user->role;
+        if ($targetRole === User::ROLE_STUDENT && $user->role !== User::ROLE_STUDENT) {
+            throw ValidationException::withMessages([
+                'role' => 'Akun siswa harus dibuat dari data siswa.',
+            ]);
+        }
+        $referrerType = $user->referrer_type;
         if ($targetRole === User::ROLE_REFERRER) {
             if ($canManageRole) {
-                $baseUserData['referrer_type'] = $baseUserData['referrer_type'] ?? $user->referrer_type ?? 'perorangan';
+                $referrerType = $baseUserData['referrer_type'] ?? $user->referrer_type ?? 'perorangan';
+                $baseUserData['referrer_type'] = $referrerType;
             } else {
                 unset($baseUserData['referrer_type']);
+            }
+            if ($referrerType === 'sekolah') {
+                $name = $baseUserData['nama'] ?? $user->nama;
+                $schoolExists = User::query()
+                    ->where('role', User::ROLE_REFERRER)
+                    ->where('referrer_type', 'sekolah')
+                    ->where('id', '!=', $user->id)
+                    ->whereRaw('LOWER(TRIM(nama)) = ?', [mb_strtolower(trim($name))])
+                    ->exists();
+                if ($schoolExists) {
+                    throw ValidationException::withMessages([
+                        'nama' => 'Sekolah ini sudah memiliki akun referrer.',
+                    ]);
+                }
             }
             if (empty($user->kode_ref_saya)) {
                 $code = Str::random(8);
@@ -365,7 +456,7 @@ class DashboardController extends Controller
         try {
             DB::beginTransaction();
             $user->update($baseUserData);
-            $user->userDetail()->update($userDetailData);
+            $user->userDetail()->updateOrCreate([], $userDetailData);
             DB::commit();
             if (Gate::allows('admin_area')) {
                 return redirect('/dashboard/view-user/'.$user->id)->with('success', 'Berhasil update!');

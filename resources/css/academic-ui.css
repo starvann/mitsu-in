@@ -79,3 +79,113 @@
         grid-template-columns: 1fr;
     }
 }
+
+/* Detail pembayaran siswa dan verifikasi pembayaran awal. */
+.payment-page {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+.payment-page > .page-head {
+    margin-bottom: 0;
+}
+.payment-page > .panel {
+    margin-bottom: 0;
+}
+.payment-detail-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+    align-items: stretch;
+}
+.payment-detail-grid > .panel {
+    height: 100%;
+    margin-bottom: 0;
+}
+.payment-facts {
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+}
+.payment-inline-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 12px;
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid var(--cream-line);
+}
+.payment-inline-form .field {
+    flex: 1 1 220px;
+    min-width: 0;
+}
+.payment-inline-form .btn,
+.payment-action .btn {
+    flex: 0 0 auto;
+}
+.payment-action {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid var(--cream-line);
+}
+.payment-action .helper-text {
+    margin: 0;
+}
+.payment-proof-frame {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 240px;
+    padding: 16px;
+    border: 1px solid var(--cream-line);
+    border-radius: 16px;
+    background: var(--cream-soft);
+}
+.payment-proof-frame .payment-proof-img {
+    display: block;
+    width: auto;
+    max-width: 100%;
+    max-height: 520px;
+    border: 1px solid var(--cream-line);
+    border-radius: 10px;
+    object-fit: contain;
+}
+.payment-empty {
+    margin: 0;
+    padding: 28px 16px;
+    border: 1px dashed var(--cream-line);
+    border-radius: 14px;
+    background: var(--cream-soft);
+    color: var(--muted);
+    text-align: center;
+}
+.payment-fee-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 14px;
+    margin-top: 14px;
+}
+.payment-fee-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px 16px;
+    border: 1px solid var(--cream-line);
+    border-radius: 14px;
+    background: var(--cream-soft);
+}
+.payment-fee-card form {
+    margin: 0;
+}
+.payment-page .field-actions {
+    align-items: flex-start;
+}
+@media (max-width: 860px) {
+    .payment-detail-grid {
+        grid-template-columns: 1fr;
+    }
+}

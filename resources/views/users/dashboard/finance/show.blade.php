@@ -5,12 +5,12 @@
 
     @include('users.dashboard.partials.panel-nav')
 
-    <div class="academic-wrap">
+    <div class="academic-wrap payment-page">
         <div class="page-head">
             <div>
                 <span class="eyebrow">Panel Finance</span>
                 <h1>{{ $student->nama }}</h1>
-                <p>{{ $student->email }} · {{ $student->userDetail?->branch?->nama ?? 'Tanpa cabang' }}</p>
+                <p>{{ $student->email }} · {{ $student->branch?->nama ?? 'Tanpa cabang' }}</p>
             </div>
             <div class="actions">
                 <a class="btn btn-secondary" href="{{ route('dashboard.finance.show', $student) }}">Muat Ulang</a>
@@ -76,23 +76,32 @@
                     <label for="note">Catatan</label>
                     <input id="note" type="text" name="note" maxlength="255" value="{{ old('note') }}" placeholder="Opsional">
                 </div>
-                <div class="field" style="align-self:end">
+                <div class="field field-wide field-actions">
                     <button class="btn" type="submit">Simpan Pembayaran</button>
                 </div>
             </form>
         </section>
 
-        <section class="panel" style="margin-top:22px">
-            <div class="panel-head"><h2>Indikator Fee Referrer</h2></div>
+        <section class="panel">
+            <div class="panel-head">
+                <h2>Indikator Fee Referrer</h2>
+                @if($student->referrer_id)
+                    <span class="badge {{ $summary['pencairan'] === 'Selesai' ? 'badge-ok' : ($summary['pencairan'] === 'Bisa dicairkan' ? 'badge-warn' : 'badge-muted') }}">
+                        {{ $summary['pencairan'] }}
+                    </span>
+                @endif
+            </div>
             @if($student->referrer_id)
                 <p class="muted">Referrer: <strong>{{ $student->referrer?->nama ?? '—' }}</strong></p>
-                <div class="profile-facts">
-                    <div class="profile-fact">
-                        <span>Tahap 1</span>
-                        <strong>
-                            {{ $summary['fee_stage_1_paid'] ? 'Sudah dibayar' : 'Belum dibayar' }}
-                            · {{ $summary['fee_stage_1_eligible'] ? 'Layak' : 'Belum layak' }}
-                        </strong>
+                <div class="payment-fee-grid">
+                    <div class="payment-fee-card">
+                        <div class="profile-fact">
+                            <span>Tahap 1</span>
+                            <strong>
+                                {{ $summary['fee_stage_1_paid'] ? 'Sudah dibayar' : 'Belum dibayar' }}
+                                · {{ $summary['fee_stage_1_eligible'] ? 'Layak' : 'Belum layak' }}
+                            </strong>
+                        </div>
                         <form method="POST" action="{{ route('dashboard.finance.fee.toggle', [$student, 1]) }}">
                             @csrf
                             <input type="hidden" name="paid" value="{{ $summary['fee_stage_1_paid'] ? 0 : 1 }}">
@@ -119,15 +128,17 @@
                             </button>
                         </form>
                     </div>
-                    <div class="profile-fact"><span>Indikator pencairan</span><strong>{{ $summary['pencairan'] }}</strong></div>
                 </div>
             @else
-                <p class="empty">Siswa ini tidak memiliki referrer, sehingga tidak ada fee referrer.</p>
+                <p class="payment-empty">Siswa ini tidak memiliki referrer, sehingga tidak ada fee referrer.</p>
             @endif
         </section>
 
-        <section class="panel" style="margin-top:22px">
-            <div class="panel-head"><h2>Riwayat Pembayaran</h2></div>
+        <section class="panel">
+            <div class="panel-head">
+                <h2>Riwayat Pembayaran</h2>
+                <span class="badge badge-muted">{{ $student->payments->count() }} transaksi</span>
+            </div>
             <div class="table-scroll">
                 <table class="data-table">
                     <thead>

@@ -20,17 +20,24 @@ class FinanceController extends Controller
 
         $archived = $request->boolean('arsip') || $request->boolean('archived');
         $keyword = trim((string) $request->query('q', ''));
+        $referrerFilter = (string) $request->query('referrer', '');
+        if (! in_array($referrerFilter, ['with', 'without'], true)) {
+            $referrerFilter = '';
+        }
 
-        $students = User::query()
-            ->where('role', User::ROLE_STUDENT)
+        $students = Student::query()
+            ->visibleForDisplay()
             ->when($archived, fn ($query) => $query->whereNotNull('archived_at'), fn ($query) => $query->whereNull('archived_at'))
+            ->when($referrerFilter === 'with', fn ($query) => $query->whereNotNull('referrer_id'))
+            ->when($referrerFilter === 'without', fn ($query) => $query->whereNull('referrer_id'))
             ->when($keyword !== '', function ($query) use ($keyword) {
                 $query->where(function ($inner) use ($keyword) {
                     $inner->where('nama', 'like', "%{$keyword}%")
-                        ->orWhere('email', 'like', "%{$keyword}%");
+                        ->orWhere('nis', 'like', "%{$keyword}%")
+                        ->orWhereHas('user', fn ($user) => $user->where('email', 'like', "%{$keyword}%"));
                 });
             })
-            ->with(['payments', 'studentProfile.job'])
+            ->with(['payments', 'job', 'user', 'branch'])
             ->orderBy('nama')
             ->paginate(15)
             ->withQueryString();
@@ -84,42 +91,42 @@ class FinanceController extends Controller
             Auth::id(),
         );
 
-        return redirect()->route('dashboard.finance.show', $user)->with('success', 'Pembayaran berhasil dicatat.');
+        return redirect()->route('dashboard.finance.show', $student)->with('success', 'Pembayaran berhasil dicatat.');
     }
 
-    public function setPelunasan(Request $request, User $user, StudentFinanceService $finance): RedirectResponse
+    public function setPelunasan(Request $request, Student $student, StudentFinanceService $finance): RedirectResponse
     {
         Gate::authorize('finance');
-        abort_unless($user->role === User::ROLE_STUDENT, 404);
+        abort_if($student->hasPendingAccount(), 404);
 
         $data = $request->validate([
             'pelunasan_amount' => ['required', 'integer', 'min:0', 'max:999999999'],
         ]);
 
-        $finance->setPelunasanTarget($user, (int) $data['pelunasan_amount']);
+        $finance->setPelunasanTarget($student, (int) $data['pelunasan_amount']);
 
-        return redirect()->route('dashboard.finance.show', $user)->with('success', 'Nominal pelunasan tahap 2 disimpan.');
+        return redirect()->route('dashboard.finance.show', $student)->with('success', 'Nominal pelunasan tahap 2 disimpan.');
     }
 
-    public function toggleFee(Request $request, User $user, int $stage, StudentFinanceService $finance): RedirectResponse
+    public function toggleFee(Request $request, Student $student, int $stage, StudentFinanceService $finance): RedirectResponse
     {
         Gate::authorize('finance');
-        abort_unless($user->role === User::ROLE_STUDENT, 404);
+        abort_if($student->hasPendingAccount(), 404);
         abort_unless(in_array($stage, [1, 2], true), 404);
 
         $data = $request->validate([
             'paid' => ['required', 'boolean'],
         ]);
 
-        $ok = $finance->setFeeStagePaid($user, $stage, (bool) $data['paid']);
+        $ok = $finance->setFeeStagePaid($student, $stage, (bool) $data['paid']);
         if (! $ok) {
             return back()->withErrors([
-                'fee' => $user->referrer_id
+                'fee' => $student->referrer_id
                     ? 'Syarat kelayakan fee referrer tahap '.$stage.' belum terpenuhi.'
                     : 'Siswa ini tidak memiliki referrer.',
             ]);
         }
 
-        return redirect()->route('dashboard.finance.show', $user)->with('success', 'Indikator fee referrer diperbarui.');
+        return redirect()->route('dashboard.finance.show', $student)->with('success', 'Indikator fee referrer diperbarui.');
     }
 }

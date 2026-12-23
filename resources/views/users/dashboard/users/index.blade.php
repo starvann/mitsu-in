@@ -13,6 +13,9 @@
                 <p>Kelola akun siswa, referral, admin, dan sensei dari satu tempat.</p>
             </div>
             <div class="actions">
+                @can('superadmin')
+                    <a class="btn" href="{{ route('dashboard.users.create') }}">Tambah Akun</a>
+                @endcan
                 <a class="btn btn-secondary" href="{{ url('dashboard') }}">Kembali</a>
             </div>
         </div>
@@ -108,8 +111,8 @@
                                 <td class="actions-col nowrap">
                                     <a class="btn btn-secondary btn-small" href="{{ url('dashboard/view-user/'.$user->id) }}">Detail</a>
                                     <a class="btn btn-secondary btn-small" href="{{ url('dashboard/edit-user/'.$user->id) }}">Edit</a>
-                                    @if($user->role === 'stdn' && in_array(auth()->user()->role, ['superadmin', 'admin_marketing'], true))
-                                        <a class="btn btn-secondary btn-small" href="{{ route('dashboard.marketing.documents', $user) }}">Dokumen</a>
+                                    @if($user->role === 'stdn' && $user->studentProfile && in_array(auth()->user()->role, ['superadmin', 'admin_marketing'], true))
+                                        <a class="btn btn-secondary btn-small" href="{{ route('dashboard.marketing.documents', $user->studentProfile) }}">Dokumen</a>
                                     @endif
                                 </td>
                             </tr>

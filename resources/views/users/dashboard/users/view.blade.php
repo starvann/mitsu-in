@@ -22,10 +22,12 @@
                         <a class="profile-side-link" href="{{ url('dashboard/edit-user/'.$user->id) }}">Edit Profil</a>
                     @endif
                     @if($isStudent)
-                        <a class="profile-side-link" href="{{ url('dashboard/presences/'.$user->id) }}">Presensi</a>
+                        @can('admin')
+                            <a class="profile-side-link" href="{{ url('dashboard/presences/'.$user->id) }}">Presensi</a>
+                        @endcan
                         <a class="profile-side-link" href="{{ url('view-payment/'.$user->id) }}">Bukti Pembayaran</a>
-                        @if(in_array(auth()->user()->role, ['superadmin', 'admin_marketing'], true))
-                            <a class="profile-side-link" href="{{ route('dashboard.marketing.documents', $user) }}">Dokumen Siswa</a>
+                        @if($studentProfile && in_array(auth()->user()->role, ['superadmin', 'admin_marketing'], true))
+                            <a class="profile-side-link" href="{{ route('dashboard.marketing.documents', $studentProfile) }}">Dokumen Siswa</a>
                         @endif
                     @endif
                 </nav>
@@ -75,29 +77,43 @@
                         <span>Role</span>
                         <strong>{{ $roleLabel }}</strong>
                     </div>
-                    @if(! $user->isAdminRole())
+                    @if($isStudent)
+                        @if($studentProfile)
+                            <div class="profile-fact"><span>NIS</span><strong>{{ $studentProfile->nis }}</strong></div>
+                            <div class="profile-fact">
+                                <span>Referrer</span>
+                                <strong>
+                                    @if($referrerUser)
+                                        <a href="{{ url('dashboard/view-user/'.$referrerUser->id) }}">{{ $referrerUser->nama }}</a>
+                                    @else
+                                        —
+                                    @endif
+                                </strong>
+                            </div>
+                        @endif
+                    @elseif($user->role === 'refl')
                         <div class="profile-fact">
                             <span>Kode referral</span>
-                            <strong>
-                                @if($user->kode_ref)
-                                    <a href="{{ url('dashboard/view-user/'.$referrer_id) }}">{{ $user->kode_ref }}</a>
-                                @else
-                                    {{ $user->kode_ref_saya ?? '-' }}
-                                @endif
-                            </strong>
+                            <strong>{{ $user->kode_ref_saya ?? '-' }}</strong>
+                        </div>
+                        <div class="profile-fact">
+                            <span>Kategori</span>
+                            <strong>{{ ucfirst($user->referrer_type ?? '-') }}</strong>
                         </div>
                     @endif
                 </div>
             </section>
 
-            @if($isStudent and $user->status === 'accepted')
-                <section class="panel">
-                    <div class="panel-head">
-                        <h2>Presensi</h2>
-                    </div>
-                    <div class="presence-box" id="presenceBox"></div>
-                </section>
-            @endif
+            @can('admin')
+                @if($isStudent and $user->status === 'accepted')
+                    <section class="panel">
+                        <div class="panel-head">
+                            <h2>Presensi</h2>
+                        </div>
+                        <div class="presence-box" id="presenceBox"></div>
+                    </section>
+                @endif
+            @endcan
 
             @if($isStudent && $userDetail)
                 <section class="profile-section">
