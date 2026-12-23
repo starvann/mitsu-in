@@ -41,25 +41,29 @@ Aplikasi ini dibangun dengan **Laravel 13 (PHP 8.3+)** dan tampilan dirender lan
 
 Konsekuensinya: setiap kali pengguna berpindah halaman, server merender ulang tampilan. Hal ini membuat aplikasi sederhana dan mudah dijalankan, namun sebagian besar interaksi (misalnya menyimpan jawaban) berjalan sebagai permintaan kecil ke server.
 
-### Empat peran pengguna
+### Peran pengguna
 
 Setiap akun punya satu peran, dan peran inilah yang menentukan menu serta halaman mana yang boleh dibuka.
 
 | Peran | Kode | Apa yang bisa dilakukan |
 |---|---|---|
-| **Admin** | `admn` | Mengelola seluruh data pengguna, memverifikasi pembayaran, melihat rekap presensi peserta, dan mengelola seluruh modul akademik |
+| **Superadmin** | `superadmin` | Mengelola akun (termasuk membuat akun dari detail siswa dan Tambah Akun non-siswa), menetapkan referrer siswa, pengaturan akademik, branding, branch, dan restore backup; dapat mengakses seluruh fitur |
+| **Admin Akademik** | `admin_akademik` | Mengelola modul akademik kecuali status/tanggal lolos job; dapat mengekspor backup tanpa restore |
+| **Admin Marketing** | `admin_marketing` | Mengelola profil/data akun siswa, dokumen siswa, verifikasi pembayaran awal Rp500.000, dan melihat siswa pending |
+| **Admin Finance** | `admin_finance` | Menginput semua jenis pembayaran siswa, mengatur nominal pelunasan tahap 2, dan indikator fee referrer tahap 1/2 |
+| **Admin Jobplacement** | `admin_jobplacement` | Mengubah status dan tanggal lolos job siswa |
 | **Sensei** | `sensei` | Staf pengajar: mengelola kelas, siswa, nilai, kehadiran, kedisiplinan, lari, JFT/job, dan rapor; tidak boleh membuka akun/pembayaran/referral |
-| **Siswa** | `stdn` | Mengisi biodata, presensi harian, mengajukan izin/sakit, melihat nilai sendiri, mengedit profilnya, dan membuka rapor sendiri |
-| **Referrer** | `refl` | Mendapatkan kode referral, membagikannya, dan memantau siapa saja yang mendaftar memakai kode tersebut |
+| **Siswa** | `stdn` | Mengisi biodata, presensi harian, mengajukan izin/sakit, melihat nilai sendiri, login lewat akun yang tertaut ke data siswa, dan membuka rapor sendiri |
+| **Referrer** | `refl` | Mendapatkan kode referral, membagikannya, dan memantau siswa aktif yang mendaftar memakai kode tersebut |
 
 ### Dua status akun
 
 Di samping peran, setiap akun punya status: **`pending`** atau **`accepted`**. Status ini berfungsi sebagai tiket masuk.
 
-- **`pending`** — artinya "Proses Daftar Ulang". Akun sudah terdaftar, tetapi belum bisa memakai aplikasi. Pengguna diarahkan ke halaman pembayaran untuk mengunggah bukti transfer.
-- **`accepted`** — artinya "Terdaftar". Akun sudah diverifikasi admin dan seluruh fitur bisa dipakai.
+- **`pending`** — artinya "Proses Daftar Ulang". Akun siswa sudah terdaftar, tetapi belum bisa memakai aplikasi. Pengguna diarahkan ke halaman pembayaran, dan data siswanya disembunyikan dari daftar/tampilan siswa sampai diverifikasi.
+- **`accepted`** — artinya "Terdaftar". Akun sudah diverifikasi dan seluruh fitur bisa dipakai.
 
-Pengecualian: akun **Referrer** langsung berstatus `accepted` begitu dibuat (tidak perlu menunggu verifikasi), sedangkan akun **Admin** yang dibuat lewat formulir pendaftaran umum tetap harus diverifikasi admin lain terlebih dahulu — admin yang masih `pending` akan langsung dikeluarkan dari aplikasi saat mencoba membuka dashboard.
+Pengecualian: akun **Referrer** dan akun yang dibuat **Superadmin** langsung berstatus `accepted`. Admin **Marketing** tetap dapat mengakses siswa berstatus `pending` untuk verifikasi pembayaran Rp500.000 dan pengelolaan dokumen.
 
 ### Peta halaman utama
 
@@ -71,13 +75,18 @@ Pengecualian: akun **Referrer** langsung berstatus `accepted` begitu dibuat (tid
 | `/register`, `/register2` | Pendaftaran tahap 1 dan tahap 2 | Belum login |
 | `/dashboard` | Dashboard (isinya berbeda tiap peran) | Sudah login, sudah `accepted` |
 | `/pending` | Halaman unggah bukti pembayaran | Sudah login, status `pending` |
-| `/dashboard/users` | Kelola pengguna: tab admin/siswa/referrer/sensei, cari + filter status, paginasi | Admin |
-| `/dashboard/view-user/{id}` | Detail satu pengguna | Admin |
-| `/dashboard/edit-user/{id}` | Edit data pengguna | Admin atau pemilik akun |
+| `/dashboard/users` | Kelola pengguna: tab per peran, cari + filter status, paginasi | Role admin sesuai izin |
+| `/dashboard/users/create` | Tambah akun baru selain `stdn` | Superadmin |
+| `/dashboard/view-user/{id}` | Detail satu pengguna | Role admin sesuai izin |
+| `/dashboard/edit-user/{id}` | Edit data pengguna | Role admin sesuai izin atau pemilik akun |
 | `/dashboard/change-pass/{id}` | Ganti password | Hanya pemilik akun |
+| `/dashboard/finance` | Daftar pembayaran siswa aktif/arsip: cari, filter dengan/tanpa referrer | Superadmin, Admin Finance |
+| `/dashboard/finance/{student}` | Detail pembayaran siswa: paket, pelunasan tahap 2, riwayat, fee referrer | Superadmin, Admin Finance |
+| `/dashboard/jobplacement` | Daftar status/tanggal lolos job siswa | Superadmin, Admin Jobplacement |
+| `/dashboard/marketing/documents/{student}` | Dokumen dan verifikasi pembayaran awal siswa | Superadmin, Admin Marketing |
 | `/presence` | Menerima presensi (QR lewat `?token=` atau form izin/sakit) | Sudah login / pemegang token |
 | `/presence-qr/{id}` | Gambar QR presensi | Terbuka (lihat [catatan](#7-batasan-dan-catan-penting)) |
-| `/dashboard/presences/{id}` | Rekap presensi per pengguna: kalender 12 bulan + dialog detail per tanggal | Admin |
+| `/dashboard/presences/{id}` | Rekap presensi per pengguna: kalender 12 bulan + dialog detail per tanggal | Superadmin, Admin Akademik |
 | `/academic` | Dashboard akademik (KPI dan grafik) | Admin, Sensei |
 | `/academic/assessments` | Grid nilai Ujikom, Shiken, Kanji, Kotoba | Admin, Sensei |
 | `/academic/periods` | Periode penilaian (kunci/buka) | Admin, Sensei |
@@ -101,13 +110,15 @@ Pengecualian: akun **Referrer** langsung berstatus `accepted` begitu dibuat (tid
 
 Empat istilah berikut muncul berulang di seluruh fitur. Memahaminya lebih dulu akan membuat penjelasan berikutnya jauh lebih ringkas.
 
-1. **Kode peran saat mendaftar.** Formulir pendaftaran tahap 1 meminta sebuah kolom "Kode" berisi `admn`, `stdn`, atau `refl`. Kode inilah yang menentukan jenis akun yang terbentuk. Kolomnya sengaja tidak dibuka lebar — hanya tiga nilai tersebut yang diterima, dan umumnya kode diberikan oleh petugas.
+1. **Kode peran saat mendaftar.** Formulir pendaftaran tahap 1 meminta kolom "Kode" berisi `stdn` atau `refl`. Kode inilah yang menentukan jenis akun yang terbentuk. Akun admin dan superadmin tidak dibuat lewat pendaftaran publik, melainkan oleh superadmin lewat menu **Tambah Akun**.
 
-2. **Status verifikasi (`pending`/`accepted`).** Gerbang antara "sudah terdaftar" dan "boleh memakai aplikasi". Selama masih `pending`, pengguna hanya bisa membuka halaman pembayaran.
+2. **Status verifikasi (`pending`/`accepted`).** Gerbang antara "sudah terdaftar" dan "boleh memakai aplikasi". Selama masih `pending`, pengguna hanya bisa membuka halaman pembayaran, dan data siswanya tidak tampil di daftar siswa mana pun kecuali untuk Admin Marketing.
 
 3. **Token presensi.** Kode acak sepanjang 32 karakter yang menjadi kunci QR presensi. Token ini **hanya berlaku 15 menit** dan kemudian hangus, lalu diganti token baru. Tujuannya mencegah seseorang menyalin link presensi milik orang lain dan memakainya berulang kali.
 
-4. **Kode referral.** Kode 8 karakter unik yang dimiliki setiap Referrer. Calon peserta memasukkan kode ini saat mendaftar, sehingga aplikasi tahu siapa yang mengundang siapa.
+4. **Kode referral.** Kode 8 karakter unik yang dimiliki setiap Referrer. Calon peserta memasukkan kode ini saat mendaftar, sehingga aplikasi tahu siapa yang mengundang siapa. Relasi referrer disimpan pada data siswa (`students.referrer_id`).
+
+5. **Kepemilikan data siswa.** Data pembayaran, nominal pelunasan, indikator fee referrer, arsip, dan referrer melekat pada `students`. Akun `users` menyimpan autentikasi/profil dan kode referral.
 
 ---
 
@@ -140,18 +151,17 @@ Selain itu, tersedia tautan **"Daftar di sini"** bagi yang belum punya akun.
 
 1. Pengguna mengisi **nama lengkap**, **email**, **password**, **ulangi password**, **foto profil** (opsional), dan **kode peran**.
 2. Password harus memenuhi syarat: minimal 8 karakter, memuat huruf besar, huruf kecil, angka, dan simbol.
-3. Ada aturan tambahan pada foto profil: kolomnya hanya muncul bila kode yang diisi `admn` atau `refl`. Untuk `stdn`, kolom disembunyikan karena foto akan diambil dari halaman berikutnya.
+3. Ada aturan tambahan pada foto profil: kolomnya hanya muncul bila kode yang diisi `refl`. Untuk `stdn`, kolom disembunyikan karena foto akan diambil dari halaman berikutnya.
 4. Setelah tombol **Register** ditekan, sistem memeriksa kode yang dimasukkan:
    - **`stdn`** — data disimpan sementara, pengguna diarahkan ke **Tahap 2**.
    - **`refl`** — akun langsung dibuat. Sistem membuatkan **kode referral unik 8 karakter** secara otomatis, status akun langsung `accepted`, lalu pengguna diarahkan ke halaman login.
-   - **`admn`** — akun dibuat dengan status `pending`, menunggu verifikasi.
-   - Kode lain — ditolak dengan pesan "Kode tidak valid."
+   - Kode lain — ditolak dengan pesan "Kode tidak valid." Akun admin/superadmin dibuat oleh superadmin lewat **Tambah Akun**.
 
 #### Tahap 2 — Biodata lengkap (`/register2`)
 
 Tahap ini berisi data yang sangat rinci karena menjadi bahan pertimbangan program:
 
-- **Foto profil** — di tahap ini kolomnya tersedia untuk semua peran dan wajib diisi (pada tahap 1, kolom ini hanya muncul untuk kode `admn`/`refl`).
+- **Foto profil** — di tahap ini kolomnya tersedia untuk semua peran dan wajib diisi (pada tahap 1, kolom ini hanya muncul untuk kode `refl`).
 - **Data diri**: nomor HP, jenis kelamin, usia, tinggi/berat badan, status pernikahan, golongan darah, agama, alamat, tangan dominan.
 - **Riwayat ke Jepang & dokumen**: pernah ke Jepang atau tidak, punya paspor, punya SIM A, sertifikat JLPT, sertifikat lain.
 - **Pendidikan** — bisa diisi lebih dari satu baris (tahun, nama sekolah, jurusan).
@@ -163,29 +173,34 @@ Tahap ini berisi data yang sangat rinci karena menjadi bahan pertimbangan progra
 
 **Hal kecil yang perlu diperhatikan:** password disimpan sementara di sesi selama berpindah dari tahap 1 ke tahap 2, dan baru di-*hash* (diolah menjadi kode aman) ketika akun benar-benar dibuat. Sesi tersebut langsung dibersihkan setelah pendaftaran selesai.
 
-Begitu selesai, pengguna diarahkan ke halaman login dengan pesan **"Pendaftaran Berhasil!"**, dan akunnya berstatus `pending`.
+Begitu selesai, sistem membuat akun `users`, biodata `user_details`, dan data `students` sekaligus. Data siswa memakai NIS sementara unik `REG-{user_id}`, menyalin nama/jenis kelamin/no HP/alamat/cabang, kelas kosong, dan `referrer_id` hasil pencocokan `kode_ref`. Pengguna diarahkan ke halaman login dengan pesan **"Pendaftaran Berhasil!"**, akunnya berstatus `pending`, dan data siswanya belum tampil di daftar siswa sampai Admin Marketing memverifikasi pembayaran awal.
 
 ---
 
 ### 3.3 Verifikasi Pembayaran
 
-**Apa isinya:** Gerbang pembuka fitur aplikasi. Tanpa verifikasi ini, peserta hanya bisa mengakses halaman pembayaran.
+**Apa isinya:** Gerbang pembuka fitur aplikasi. Siswa berstatus `pending` hanya bisa mengakses halaman pembayaran sampai pembayaran awal diverifikasi.
 
-**Siapa yang terlibat:** Siswa (mengunggah bukti) dan Admin (memverifikasi).
+**Siapa yang terlibat:** Siswa (mengunggah bukti) dan Admin Marketing (memverifikasi).
 
 #### Alur sisi siswa
 
 1. Setelah login, siswa berstatus `pending` otomatis diarahkan ke halaman `/pending`.
-2. Halaman menampilkan rincian pembayaran: **Rp 250.000**, rekening **BCA 123456789 a/n PT MITSU INDOJAYA**, dan **QRIS LPK MITS GAKUEN** lengkap dengan gambarnya.
+2. Halaman pembayaran awal menampilkan ketentuan paket dan pembayaran awal sesuai pengaturan global (default **Rp4.000.000** dengan pembayaran awal **Rp500.000** yang termasuk di dalam paket), rekening **BCA 123456789 a/n PT MITSU INDOJAYA**, dan **QRIS LPK MITS GAKUEN** lengkap dengan gambarnya.
 3. Siswa mengunggah gambar bukti pembayaran (PNG/JPG/WEBP, maksimal 2 MB). Bisa juga mengganti berkasnya kembali jika salah unggah — berkas lama otomatis dihapus.
 4. Setelah dikirim, status berubah menjadi **"Menunggu Konfirmasi Admin"**. Siswa hanya bisa menekan tombol **Refresh** dan menunggu.
 
-#### Alur sisi admin
+#### Alur sisi Admin Marketing
 
-1. Admin membuka daftar siswa, lalu memilih salah satu untuk melihat detailnya.
-2. Di halaman tersebut tampil gambar bukti pembayaran milik siswa tersebut.
-3. Admin mengubah status dari **"Proses Daftar Ulang"** menjadi **"Terdaftar"** (atau sebaliknya).
-4. Begitu status berubah, siswa tersebut otomatis mendapat akses penuh ke dashboard saat login berikutnya.
+1. Admin Marketing membuka daftar siswa. Siswa pending tetap terlihat oleh Admin Marketing, sedangkan role lain tidak melihatnya.
+2. Admin Marketing membuka dokumen/berkas siswa atau halaman verifikasi pembayaran.
+3. Admin Marketing memverifikasi pembayaran awal sesuai pengaturan global (default **Rp500.000**) tanpa memerlukan bukti tambahan. Sistem mencatat pembayaran awal pada data siswa dan, jika akun tertaut, mengubah status akun menjadi **`accepted`**.
+4. Setelah status berubah, data siswa tampil di daftar siswa untuk role lain dan siswa mendapat akses penuh ke dashboard saat login berikutnya.
+5. Admin Finance juga dapat mencatat semua jenis pembayaran secara manual, termasuk pembayaran awal, untuk siswa mana pun.
+6. Di halaman **Pembayaran**, Admin Finance dan Superadmin dapat mengubah pengaturan global **Total paket pendaftaran** dan **Pembayaran awal**, serta memfilter daftar siswa berdasarkan referrer: **Semua siswa**, **Dengan referrer** (punya kode referral), atau **Tanpa referrer**. Filter dapat digabung dengan pencarian nama/email/NIS dan tab Arsip.
+   - Perubahan nominal berlaku untuk siswa baru dan siswa yang belum lunas.
+   - Siswa yang sudah lunas tetap lunas dan tidak ditagih selisih bila nominal naik.
+7. Admin Marketing tidak mengubah status akun siswa secara manual; status `accepted` diperoleh melalui verifikasi pembayaran awal atau pembuatan akun oleh Superadmin. Presensi siswa juga tidak ditampilkan untuk Admin Marketing.
 
 ---
 
@@ -248,7 +263,7 @@ Persentase ditampilkan sebagai lingkaran (donat) berwarna di dashboard siswa dan
 
 #### Rekap untuk admin
 
-1. Admin membuka daftar pengguna, memilih satu siswa, lalu masuk ke halaman rekap presensi.
+1. Superadmin atau Admin Akademik membuka detail pengguna, memilih satu siswa, lalu masuk ke halaman rekap presensi.
 2. Halaman menampilkan **12 bulan dalam satu tahun** sebagai kalender ringkas. Dropdown **Tahun** berisi rentang dari `tanggal_masuk` sampai `tanggal_lulus_job` siswa (bila datanya kosong, dipakai tahun presensi paling awal sampai tahun berjalan).
 3. Tiap tanggal yang punya presensi diwarnai: **hijau** untuk hadir, **merah** untuk alpha, **kuning** untuk sakit/izin/darurat. Tanggal tanpa presensi tampil **abu-abu samar** dan tidak bisa diklik.
 4. Mengklik satu tanggal membuka **dialog** berisi detail: status, waktu presensi lengkap, alasan, dan gambar dokumen pendukung (jika ada) — tanpa berpindah halaman.
@@ -266,13 +281,17 @@ Persentase ditampilkan sebagai lingkaran (donat) berwarna di dashboard siswa dan
 1. Saat seseorang mendaftar sebagai **Referrer**, sistem otomatis membuatkan **kode referral unik 8 karakter**, misalnya `aB3xK9zQ`. Kode ini dijamin tidak sama dengan milik Referrer lain.
 2. Referrer membagikan kode tersebut kepada calon peserta.
 3. Calon peserta memasukkan kode itu pada kolom **Kode Referral** di tahap 2 pendaftaran. Kode divalidasi — jika tidak terdaftar, pendaftaran ditolak.
-4. Setelah terhubung, **dashboard Referrer** menampilkan:
-   - kartu berisi kodenya (untuk disalin/dibagikan),
-   - daftar orang yang memakai kode tersebut, beserta statusnya: *"Proses daftar ulang"* (belum diverifikasi) atau *"Terdaftar"* (sudah diverifikasi).
+4. Setelah terhubung, **dashboard Referrer** memakai dua card dalam satu baris (stack di mobile):
+   - card tabel berisi nama siswa, tanggal masuk, status fee referrer tahap 1/2, indikator pencairan (`Bisa dicairkan`, `Selesai`, `Belum bisa`), dengan tab **Aktif** dan **Arsip**;
+   - card ringkasan berisi jumlah referral aktif, jumlah sudah membayar (paket lunas + pelunasan tahap 2 lunas), dan jumlah belum membayar.
    - Jika belum ada yang memakai, tampil keterangan *"Belum ada yang memakai kode referralmu"*.
 5. Sisi admin punya pandangan dua arah:
-   - membuka detail seorang **siswa** → tampil siapa Referrer-nya,
-   - membuka detail seorang **referrer** → tampil berapa banyak orang yang diundangnya.
+   - membuka detail seorang **siswa** → tampil siapa Referrer-nya; Superadmin dapat menetapkan atau mengubah referrer langsung dari detail siswa,
+   - membuka detail seorang **referrer** → tampil berapa banyak siswa yang diundangnya.
+6. Fee referrer memiliki dua tahap indikator yang ditandai Finance setelah syarat terpenuhi:
+   - tahap 1 layak setelah paket lunas;
+   - tahap 2 layak setelah siswa lolos job dan pelunasan tahap 2 siswa lunas.
+7. Akun Referrer yang dibuat lewat pendaftaran umum maupun menu Superadmin selalu memiliki kategori `perorangan` atau `sekolah`; kategori sekolah hanya boleh memiliki satu akun untuk nama sekolah yang sama (tanpa membedakan huruf besar/kecil).
 
 ---
 
@@ -283,7 +302,9 @@ Persentase ditampilkan sebagai lingkaran (donat) berwarna di dashboard siswa dan
 #### Edit profil
 
 - **Siswa dan Referrer** hanya bisa mengedit data miliknya sendiri, dan setelah disimpan akan kembali ke dashboard.
-- **Admin** bisa mengedit data siapa pun, termasuk dua hal yang tidak bisa diubah sendiri oleh pengguna biasa: **status akun** (`pending`/`accepted`) dan **peran** (`stdn`/`refl`/`admn`).
+- **Role admin sesuai izin** bisa mengedit data pengguna yang dikelolanya. Superadmin dapat mengubah **status akun** (`pending`/`accepted`) dan **peran**; Admin Marketing hanya untuk akun siswa.
+- **Superadmin** dapat membuat akun baru lewat **Tambah Akun** di dashboard Users untuk semua role selain `stdn`, dengan validasi kategori referrer dan nama sekolah unik.
+- Untuk siswa yang belum memiliki akun, Superadmin dapat menekan **Buat Akun** di detail siswa; cukup isi email, tanggal lahir, dan password. Akun `stdn` otomatis tertaut dan berstatus `accepted`. Akun `stdn` tidak dibuat dari form Tambah Akun umum.
 - Form yang digunakan sama dengan biodata pendaftaran tahap 2, sehingga seluruh data bisa diperbarui: data diri, pendidikan, pengalaman, struktur keluarga, relasi di Jepang, dan pertanyaan terbuka.
 - Jika mengunggah foto profil baru, foto lama otomatis dihapus (kecuali foto bawaan).
 
@@ -307,12 +328,14 @@ Ketika admin menghapus seorang pengguna, aplikasi ikut membersihkan berkas-berka
 
 **Apa isinya:** Modul native Laravel untuk data akademik peserta: kelas, siswa, penilaian, kehadiran, kedisiplinan, tes lari, JFT, job, rapor, dan dashboard. Modul ini memakai database MySQL/MariaDB yang sama dengan aplikasi utama; tidak memakai React, Supabase, atau `localStorage`.
 
-**Siapa yang boleh masuk:** `admn` dan `sensei` (staf). `stdn` hanya boleh membuka rapor miliknya sendiri.
+**Siapa yang boleh masuk:** `superadmin`, `admin_akademik`, dan `sensei` (staf). `stdn` hanya boleh membuka rapor miliknya sendiri.
 
 #### Kelas dan siswa
 
 - Admin dapat membuat, mengubah, dan menghapus kelas. Kelas yang masih berisi siswa tidak dapat dihapus.
-- Siswa disimpan terpisah dari akun `users`. Satu siswa dapat ditautkan ke satu akun `stdn` dan dilepas kembali.
+- Siswa disimpan terpisah dari akun `users`. Satu siswa dapat ditautkan ke satu akun `stdn` dan dilepas kembali. Data pembayaran, nominal pelunasan, indikator fee referrer, arsip, dan referrer melekat pada data siswa.
+- Akun `stdn` lama yang belum memiliki data siswa otomatis dibuatkan data siswa saat migrasi dengan NIS sementara unik `REG-{user_id}`.
+- Siswa dengan akun tertaut yang masih `pending` disembunyikan dari daftar/tampilan siswa mana pun, kecuali Admin Marketing yang membutuhkannya untuk verifikasi pembayaran dan dokumen.
 - NIS adalah kunci unik. Impor XLSX/CSV memakai NIS sebagai pencocokan, sehingga mengimpor file yang sama dua kali tidak membuat data ganda.
 - Migrasi backup Sispensi dapat dijalankan berkali-kali selama sakelar **Izinkan impor ulang Sispensi** di **Pengaturan** aktif (default aktif). Setiap proses tercatat di riwayat migrasi; jika sakelar dinonaktifkan, migrasi dikunci setelah impor pertama berhasil.
 - Siswa dihapus secara *soft delete* agar riwayat akademiknya tidak hilang.
@@ -381,19 +404,22 @@ Tiga cerita berikut memperlihatkan bagaimana beberapa fitur saling terhubung.
 
 1. Membuka `/` → splash 2 detik → onboarding → halaman login → klik **Daftar di sini**.
 2. Mengisi tahap 1 dengan kode `stdn`, lalu melanjutkan ke tahap 2 dengan biodata lengkap.
-3. Masuk ke aplikasi → diarahkan ke halaman pembayaran.
-4. Transfer Rp250.000, mengunggah bukti, lalu menunggu.
-5. Admin memverifikasi → status berubah jadi *Terdaftar*.
-6. Siswa masuk ke dashboard → memindai QR (atau mengajukan izin bila berhalangan).
-7. Melihat lingkaran persentase kehadirannya.
-8. Untuk mengubah data, siswa memakai **Edit Profil**; untuk keamanan, memakai **Ganti Password**.
+3. Sistem membuat akun, biodata, dan data siswa (NIS sementara) sekaligus; siswa diarahkan login dan berstatus `pending`.
+4. Masuk ke aplikasi → diarahkan ke halaman pembayaran.
+5. Transfer pembayaran awal sesuai pengaturan global (default Rp500.000, bagian dari total paket default Rp4.000.000), mengunggah bukti, lalu menunggu.
+6. Admin Marketing memverifikasi pembayaran awal → status akun berubah menjadi *Terdaftar* dan data siswa mulai tampil di daftar siswa.
+7. Siswa masuk ke dashboard → memindai QR (atau mengajukan izin bila berhalangan).
+8. Melihat lingkaran persentase kehadirannya.
+9. Untuk mengubah data, siswa memakai **Edit Profil**; untuk keamanan, memakai **Ganti Password**.
 
 ### 4.2 Admin dalam sehari kerja
 
-1. Masuk ke dashboard admin (harus sudah berstatus *Terdaftar*).
-2. Membuka **Data Siswa** → memeriksa siapa saja yang masih *Proses Daftar Ulang* → membuka detail → melihat bukti bayar → mengubah statusnya.
-3. Memantau **rekap presensi** tiap siswa, termasuk dokumen pendukung izin.
-4. Mengelola **Data Referral** dan **Data Admin** lewat halaman **Kelola User**.
+1. Masuk ke dashboard sesuai role (harus sudah berstatus *Terdaftar*).
+2. **Admin Marketing** membuka daftar siswa → melihat siswa pending → memverifikasi pembayaran awal sesuai pengaturan global dan mengelola dokumen.
+3. **Admin Finance** mengatur nominal paket/pembayaran awal bila perlu, memfilter siswa dengan/tanpa referrer, mencatat pembayaran siswa (awal, lanjutan, pelunasan tahap 2), mengisi nominal pelunasan, dan memperbarui indikator fee referrer.
+4. **Admin Jobplacement** memperbarui status dan tanggal lolos job siswa.
+5. **Admin Akademik** memantau rekap presensi, nilai, dan modul akademik lainnya.
+6. **Superadmin** mengelola akun lewat **Tambah Akun** / **Buat Akun** di detail siswa, menetapkan referrer siswa, dan mengelola pengaturan.
 
 ### 4.3 Referrer mengundang peserta
 
@@ -401,7 +427,8 @@ Tiga cerita berikut memperlihatkan bagaimana beberapa fitur saling terhubung.
 2. Masuk ke dashboard → kode tampil di kartu referral.
 3. Membagikan kode kepada calon peserta.
 4. Calon peserta memasukkan kode saat tahap 2 pendaftaran.
-5. Referrer memantau daftarnya — status *"Proses daftar ulang"* berarti orang tersebut belum membayar/diverifikasi; *"Terdaftar"* berarti sudah aktif.
+5. Sistem menyimpan relasi referrer pada data siswa melalui `students.referrer_id`; Superadmin juga dapat menetapkan/mengubahnya dari detail siswa.
+6. Referrer memantau dua card: daftar siswa aktif/arsip dengan status tahap 1/2 dan indikator pencairan, serta ringkasan jumlah referral, sudah membayar, dan belum membayar.
 
 ---
 
@@ -411,11 +438,13 @@ Aplikasi menyimpan data operasional dan akademik dalam tabel-tabel berikut. Beri
 
 | Tabel | Isinya |
 |---|---|
-| `users` | Seluruh pengguna: identitas, biodata lengkap (pendidikan, keluarga, tujuan ke Jepang), peran, status akun, kode referral, dan password |
+| `users` | Akun pengguna: identitas, biodata lengkap (pendidikan, keluarga, tujuan ke Jepang), peran, status akun, `referrer_type`, `kode_ref_saya`, `kode_ref`, dan password |
+| `user_details` | Biodata detail akun (alamat, cabang, pendidikan, keluarga, dan data pendukung lainnya) |
+| `student_payments` | Riwayat pembayaran per `student_id`: jenis `pendaftaran`/`lanjutan`/`pelunasan`, nominal, tanggal, catatan, dan pencatat |
 | `presences` | Catatan presensi harian lama: siapa, tanggal, status (`hadir`/`sakit`/`izin`/`darurat`/`alpha`), alasan, dan berkas bukti |
 | `payment_proofs` | Bukti pembayaran satu pengguna (satu orang punya satu berkas) |
 | `classes` | Kelas akademik: nama, tingkat, dan tanggal mulai |
-| `students` | Data siswa akademik: NIS unik, identitas, kelas, status, dokumen, dan tautan opsional ke akun `users` |
+| `students` | Data siswa: NIS unik, identitas, kelas, status, dokumen, tautan opsional ke akun `users`, serta data bisnis (`referrer_id`, `pelunasan_amount`, `fee_stage_1_paid_at`, `fee_stage_2_paid_at`, `archived_at`) |
 | `assessment_periods` | Periode penilaian dan status kunci (`berjalan`/`selesai`) |
 | `exam_types` | Jenis ujian Ujikom/Shiken, rentang bab, dan kelas pemilik Shiken |
 | `exam_scores` | Nilai per siswa, jenis ujian, periode, dan percobaan |
@@ -474,21 +503,22 @@ Untuk pengujian otomatis, siapkan database terpisah (misalnya `mitsuin_test`) se
 1. **`APP_LOCALE=id`** — agar tanggal, nama bulan, dan format lokal tampil dalam Bahasa Indonesia.
 2. **`FILESYSTEM_DISK=public`** — agar berkas yang diunggah (foto profil, bukti pembayaran, dokumen presensi, logo branding) tersimpan di `public/storage` dan dilayani dari `/storage`. Disk `public` berakar langsung di `public/storage`, jadi **tidak perlu** `php artisan storage:link`.
 
-### Akun admin bawaan
+### Akun bawaan hasil seeding
 
-Seeding membuatkan satu akun admin yang sudah berstatus *Terdaftar*:
+Seeding membuatkan satu akun berstatus *Terdaftar* untuk setiap role menggunakan `updateOrCreate`:
 
-| Akun | Nilai |
-|---|---|
-| Email | `mimin@mitsu-in.com` |
-| Password | `${N1-Ustim?}` |
+| Role | Email | Password |
+|---|---|---|
+| Superadmin | `mimin@mitsu-in.com` | `${N1-Ustim?}` |
+| Admin Akademik | `akademik@mitsu-in.local` | `Akademik123!` |
+| Admin Marketing | `marketing@mitsu-in.local` | `Marketing123!` |
+| Admin Finance | `finance@mitsu-in.local` | `Finance123!` |
+| Admin Jobplacement | `jobplacement@mitsu-in.local` | `Jobplacement123!` |
+| Siswa | `siswa@mitsu-in.local` | `Siswa123!` |
+| Referrer | `referrer@mitsu-in.local` | `Referrer123!` |
+| Sensei | `sensei@mitsu-in.local` | `Sensei123!` |
 
-Seeding juga membuat akun **sensei** contoh untuk pengujian modul akademik:
-
-| Akun | Nilai |
-|---|---|
-| Email | `sensei@mitsu-in.local` |
-| Password | `Sensei123!` |
+Akun **Siswa** ditautkan ke data siswa contoh `CONTOH-001`; akun **Referrer** memiliki `referrer_type=perorangan` dan `kode_ref_saya=REFL0001`. Akun **Sensei** dapat dikonfigurasi lewat env `SENSEI_EMAIL`, `SENSEI_PASSWORD`, `SENSEI_NAME`, dan `SENSEI_PHONE` dengan nilai default di atas.
 
 > ⚠️ Password tersebut tertulis apa adanya di berkas seeder. **Segera ganti setelah pertama kali masuk**, dan jangan gunakan akun bawaan ini di lingkungan produksi.
 
@@ -503,7 +533,7 @@ Hal-hal berikut bukan kesalahan, melainkan **kondisi aplikasi saat ini** yang pe
 - **Belum ada reset password otomatis.** Tidak ada alur "lupa password" lewat email. Pengguna yang lupa password perlu dibantu admin.
 - **Notifikasi admin berupa drawer.** Pendaftaran baru dan pembaruan bukti bayar masuk ke lonceng notifikasi dashboard admin; tidak ada email atau push.
 - **Presensi hanya sekali sehari dan tidak bisa diurungkan.** Tidak ada tombol batal presensi maupun ubah status; koreksi dilakukan lewat admin.
-- **Kode peran bersifat rahasia.** Form pendaftaran menerima `admn`, `stdn`, `refl`. Siapa pun yang mengetahui kode `admn` bisa mengajukan diri sebagai admin — meski tetap butuh verifikasi admin lain sebelum bisa masuk.
+- **Akun admin dibuat oleh Superadmin.** Form pendaftaran publik hanya menerima kode `stdn` dan `refl`; akun admin/superadmin tidak dapat dibuat lewat pendaftaran umum.
 - **Token QR presensi berlaku 15 menit.** QR yang sudah lama ditampilkan tidak bisa dipakai; harus dibuka ulang dashboard untuk mendapatkan QR baru.
 - **Riwayat akademik dimulai dari nol.** Backup produksi Sispensi hanya memuat data master siswa; nilai, kehadiran, pelanggaran, lari, JFT, dan job diisi setelah go-live.
 - **Auto-alpha membutuhkan scheduler.** Toggle dan jadwalnya diatur di **Pengaturan** dan default-nya nonaktif. Bila scheduler server tidak berjalan, jalankan `php artisan app:auto-alpha --force` secara manual atau atur cron.
