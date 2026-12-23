@@ -14,49 +14,41 @@ use Illuminate\View\View;
 
 class MarketingController extends Controller
 {
-    public function documents(User $user): View
+    public function documents(Student $student, StudentFinanceService $finance): View
     {
         Gate::authorize('marketing');
-        abort_unless($user->role === User::ROLE_STUDENT, 404);
 
-        $student = $user->studentProfile;
+        $student->load('user');
         $documentUrls = [];
-        if ($student) {
-            foreach (array_keys(Student::DOCUMENT_FIELDS) as $field) {
-                $value = (string) ($student->{$field} ?? '');
-                if ($value === '') {
-                    $documentUrls[$field] = null;
-                } elseif ($student->hasLegacyDocumentUrl($field)) {
-                    $documentUrls[$field] = $value;
-                } elseif ($student->hasStoredDocument($field) && Storage::disk('local')->exists($value)) {
-                    $documentUrls[$field] = URL::temporarySignedRoute(
-                        'academic.students.document',
-                        now()->addMinutes(10),
-                        ['student' => $student->id, 'field' => $field],
-                    );
-                } else {
-                    $documentUrls[$field] = null;
-                }
+        foreach (array_keys(Student::DOCUMENT_FIELDS) as $field) {
+            $value = (string) ($student->{$field} ?? '');
+            if ($value === '') {
+                $documentUrls[$field] = null;
+            } elseif ($student->hasLegacyDocumentUrl($field)) {
+                $documentUrls[$field] = $value;
+            } elseif ($student->hasStoredDocument($field) && Storage::disk('local')->exists($value)) {
+                $documentUrls[$field] = URL::temporarySignedRoute(
+                    'academic.students.document',
+                    now()->addMinutes(10),
+                    ['student' => $student->id, 'field' => $field],
+                );
+            } else {
+                $documentUrls[$field] = null;
             }
         }
 
         return view('users.dashboard.marketing.documents', [
-            'user' => $user,
             'student' => $student,
             'documentLabels' => Student::DOCUMENT_FIELDS,
             'documentUrls' => $documentUrls,
+            'registrationFee' => $finance->registrationFee(),
+            'packageTotal' => $finance->packageTotal(),
         ]);
     }
 
-    public function updateDocuments(Request $request, User $user): RedirectResponse
+    public function updateDocuments(Request $request, Student $student): RedirectResponse
     {
         Gate::authorize('marketing');
-        abort_unless($user->role === User::ROLE_STUDENT, 404);
-
-        $student = $user->studentProfile;
-        if (! $student) {
-            return back()->withErrors(['document' => 'Akun siswa ini belum tertaut ke data siswa akademik.']);
-        }
 
         $rules = [];
         foreach (array_keys(Student::DOCUMENT_FIELDS) as $field) {
@@ -84,16 +76,15 @@ class MarketingController extends Controller
             $student->forceFill([$field => $path])->save();
         }
 
-        return redirect()->route('dashboard.marketing.documents', $user)->with('success', 'Dokumen siswa berhasil diperbarui.');
+        return redirect()->route('dashboard.marketing.documents', $student)->with('success', 'Dokumen siswa berhasil diperbarui.');
     }
 
-    public function verifyPayment(User $user, StudentFinanceService $finance): RedirectResponse
+    public function verifyPayment(Student $student, StudentFinanceService $finance): RedirectResponse
     {
         Gate::authorize('marketing');
-        abort_unless($user->role === User::ROLE_STUDENT, 404);
 
-        $finance->verifyInitialPayment($user, Auth::id());
+        $finance->verifyInitialPayment($student, Auth::id());
 
-        return back()->with('success', 'Pembayaran awal Rp500.000 terverifikasi. Status siswa menjadi terdaftar.');
+        return back()->with('success', 'Pembayaran awal Rp'.number_format($finance->registrationFee(), 0, ',', '.').' terverifikasi. Status siswa menjadi terdaftar.');
     }
 }

@@ -65,23 +65,26 @@ Route::middleware('auth')->group(function () {
     Route::redirect('/dashboard/admins', '/dashboard/users');
     Route::redirect('/dashboard/senseis', '/dashboard/users');
     Route::get('/dashboard/users', [DashboardController::class, 'users_index'])->name('dashboard.users');
+    Route::get('/dashboard/users/create', [DashboardController::class, 'create_user_account'])->name('dashboard.users.create');
+    Route::post('/dashboard/users', [DashboardController::class, 'store_user_account'])->name('dashboard.users.store');
     Route::get('/dashboard/view-user/{user}', [DashboardController::class, 'view_user'])->name('view_user');
     Route::delete('/dashboard/del-user/{user}', [DashboardController::class, 'delete_user']);
     Route::get('/dashboard/edit-user/{user}', [DashboardController::class, 'edit_user']);
     Route::put('/dashboard/edit-user/{user}', [DashboardController::class, 'update_user']);
     // Marketing
     Route::middleware('role:superadmin,admin_marketing')->group(function () {
-        Route::get('/dashboard/marketing/documents/{user}', [MarketingController::class, 'documents'])->name('dashboard.marketing.documents');
-        Route::post('/dashboard/marketing/documents/{user}', [MarketingController::class, 'updateDocuments'])->name('dashboard.marketing.documents.update');
-        Route::post('/dashboard/marketing/verify-payment/{user}', [MarketingController::class, 'verifyPayment'])->name('dashboard.marketing.verify-payment');
+        Route::get('/dashboard/marketing/documents/{student}', [MarketingController::class, 'documents'])->name('dashboard.marketing.documents');
+        Route::post('/dashboard/marketing/documents/{student}', [MarketingController::class, 'updateDocuments'])->name('dashboard.marketing.documents.update');
+        Route::post('/dashboard/marketing/verify-payment/{student}', [MarketingController::class, 'verifyPayment'])->name('dashboard.marketing.verify-payment');
     });
     // Finance
     Route::middleware('role:superadmin,admin_finance')->group(function () {
         Route::get('/dashboard/finance', [FinanceController::class, 'index'])->name('dashboard.finance.index');
-        Route::get('/dashboard/finance/{user}', [FinanceController::class, 'show'])->name('dashboard.finance.show');
-        Route::post('/dashboard/finance/{user}/payments', [FinanceController::class, 'recordPayment'])->name('dashboard.finance.payments.store');
-        Route::post('/dashboard/finance/{user}/pelunasan', [FinanceController::class, 'setPelunasan'])->name('dashboard.finance.pelunasan.update');
-        Route::post('/dashboard/finance/{user}/fee/{stage}', [FinanceController::class, 'toggleFee'])->name('dashboard.finance.fee.toggle');
+        Route::post('/dashboard/finance/settings', [FinanceController::class, 'updateSettings'])->name('dashboard.finance.settings.update');
+        Route::get('/dashboard/finance/{student}', [FinanceController::class, 'show'])->name('dashboard.finance.show');
+        Route::post('/dashboard/finance/{student}/payments', [FinanceController::class, 'recordPayment'])->name('dashboard.finance.payments.store');
+        Route::post('/dashboard/finance/{student}/pelunasan', [FinanceController::class, 'setPelunasan'])->name('dashboard.finance.pelunasan.update');
+        Route::post('/dashboard/finance/{student}/fee/{stage}', [FinanceController::class, 'toggleFee'])->name('dashboard.finance.fee.toggle');
     });
     // Jobplacement
     Route::middleware('role:superadmin,admin_jobplacement')->group(function () {

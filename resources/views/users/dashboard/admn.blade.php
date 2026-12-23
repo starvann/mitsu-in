@@ -46,7 +46,7 @@
             @if(in_array($role, ['superadmin', 'admin_finance'], true))
                 <a class="home-tile" href="{{ route('dashboard.finance.index') }}">
                     <span class="home-tile-icon" aria-hidden="true">金</span>
-                    <span><strong>Pembayaran Siswa</strong><small>Paket Rp4.000.000, pelunasan tahap 2, fee referrer</small></span>
+                    <span><strong>Pembayaran Siswa</strong><small>Paket Rp{{ number_format($packageTotal, 0, ',', '.') }}, pelunasan tahap 2, fee referrer</small></span>
                 </a>
             @endif
             @if(in_array($role, ['superadmin', 'admin_jobplacement'], true))

@@ -127,7 +127,7 @@
                         <strong>{{ $summary['unpaid'] }}</strong>
                     </div>
                 </div>
-                <p class="helper-text">Sudah membayar berarti paket Rp4.000.000 dan pelunasan tahap 2 sudah lunas. Siswa terarsip tidak dihitung.</p>
+                <p class="helper-text">Sudah membayar berarti paket Rp{{ number_format($packageTotal, 0, ',', '.') }} dan pelunasan tahap 2 sudah lunas. Siswa terarsip tidak dihitung.</p>
             </section>
         </div>
     </div>

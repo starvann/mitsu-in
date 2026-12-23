@@ -4,16 +4,108 @@ namespace App\Services;
 
 use App\Enums\JobStatus;
 use App\Enums\StudentStatus;
+use App\Models\AppSetting;
+use App\Models\Student;
 use App\Models\StudentPayment;
-use App\Models\User;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 
 class StudentFinanceService
 {
+    public const SETTING_KEY = 'student_finance';
+
+    public const CACHE_KEY = 'app.student_finance_settings';
+
     public const PACKAGE_TOTAL = 4_000_000;
 
     public const REGISTRATION_FEE = 500_000;
+
+    /**
+     * @return array{package_total: int, registration_fee: int}
+     */
+    public function settings(): array
+    {
+        return Cache::rememberForever(self::CACHE_KEY, function (): array {
+            if (! Schema::hasTable('app_settings')) {
+                return [
+                    'package_total' => self::PACKAGE_TOTAL,
+                    'registration_fee' => self::REGISTRATION_FEE,
+                ];
+            }
+
+            $stored = AppSetting::query()->where('key', self::SETTING_KEY)->first()?->value;
+
+            return [
+                'package_total' => max(1, (int) ($stored['package_total'] ?? self::PACKAGE_TOTAL)),
+                'registration_fee' => max(1, (int) ($stored['registration_fee'] ?? self::REGISTRATION_FEE)),
+            ];
+        });
+    }
+
+    public function packageTotal(): int
+    {
+        return $this->settings()['package_total'];
+    }
+
+    public function registrationFee(): int
+    {
+        return $this->settings()['registration_fee'];
+    }
+
+    public function updateSettings(int $packageTotal, int $registrationFee): void
+    {
+        $oldTotal = $this->packageTotal();
+
+        Student::query()
+            ->withoutGlobalScope(Student::VISIBILITY_SCOPE)
+            ->whereNull('package_settled_total')
+            ->orderBy('id')
+            ->chunkById(200, function ($students) use ($oldTotal): void {
+                foreach ($students as $student) {
+                    if ($this->packagePaid($student) >= $oldTotal) {
+                        Student::query()
+                            ->withoutGlobalScope(Student::VISIBILITY_SCOPE)
+                            ->whereKey($student->id)
+                            ->update(['package_settled_total' => $oldTotal]);
+                    }
+                }
+            });
+
+        AppSetting::query()->updateOrCreate(
+            ['key' => self::SETTING_KEY],
+            ['value' => [
+                'package_total' => $packageTotal,
+                'registration_fee' => $registrationFee,
+            ]],
+        );
+
+        Cache::forget(self::CACHE_KEY);
+
+        Student::query()
+            ->withoutGlobalScope(Student::VISIBILITY_SCOPE)
+            ->orderBy('id')
+            ->chunkById(200, function ($students): void {
+                foreach ($students as $student) {
+                    $fresh = Student::query()
+                        ->withoutGlobalScope(Student::VISIBILITY_SCOPE)
+                        ->find($student->id);
+                    if ($fresh) {
+                        $this->syncArchive($fresh);
+                    }
+                }
+            });
+    }
+
+    private function packagePaid(Student $student): int
+    {
+        $payments = $student->relationLoaded('payments') ? $student->payments : $student->payments()->get();
+
+        return (int) $payments
+            ->whereIn('type', [StudentPayment::TYPE_PENDAFTARAN, StudentPayment::TYPE_LANJUTAN])
+            ->sum('amount');
+    }
 
     /**
      * @return array{
@@ -25,22 +117,23 @@ class StudentFinanceService
      *     pencairan: string, has_referrer: bool
      * }
      */
-    public function summary(User $user): array
+    public function summary(Student $student): array
     {
-        $payments = $user->relationLoaded('payments') ? $user->payments : $user->payments()->get();
+        $payments = $student->relationLoaded('payments') ? $student->payments : $student->payments()->get();
         $packagePaid = (int) $payments
             ->whereIn('type', [StudentPayment::TYPE_PENDAFTARAN, StudentPayment::TYPE_LANJUTAN])
             ->sum('amount');
-        $pelunasanTarget = (int) ($user->pelunasan_amount ?? 0);
+        $packageTarget = (int) ($student->package_settled_total ?? $this->packageTotal());
+        $pelunasanTarget = (int) ($student->pelunasan_amount ?? 0);
         $pelunasanPaid = (int) $payments->where('type', StudentPayment::TYPE_PELUNASAN)->sum('amount');
-        $packageComplete = $packagePaid >= self::PACKAGE_TOTAL;
+        $packageComplete = $packageTarget > 0 && $packagePaid >= $packageTarget;
         $pelunasanComplete = $pelunasanTarget > 0 && $pelunasanPaid >= $pelunasanTarget;
-        $jobPassed = $this->jobPassed($user);
-        $stage1Paid = $user->fee_stage_1_paid_at !== null;
-        $stage2Paid = $user->fee_stage_2_paid_at !== null;
+        $jobPassed = $this->jobPassed($student);
+        $stage1Paid = $student->fee_stage_1_paid_at !== null;
+        $stage2Paid = $student->fee_stage_2_paid_at !== null;
         $stage1Eligible = $packageComplete;
         $stage2Eligible = $jobPassed && $pelunasanComplete;
-        $hasReferrer = $user->referrer_id !== null;
+        $hasReferrer = $student->referrer_id !== null;
 
         if ($stage1Paid && $stage2Paid) {
             $pencairan = 'Selesai';
@@ -52,8 +145,8 @@ class StudentFinanceService
 
         return [
             'package_paid' => $packagePaid,
-            'package_total' => self::PACKAGE_TOTAL,
-            'package_remaining' => max(0, self::PACKAGE_TOTAL - $packagePaid),
+            'package_total' => $packageTarget,
+            'package_remaining' => max(0, $packageTarget - $packagePaid),
             'package_complete' => $packageComplete,
             'pelunasan_target' => $pelunasanTarget,
             'pelunasan_paid' => $pelunasanPaid,
@@ -103,68 +196,70 @@ class StudentFinanceService
             'recorded_by' => $recordedBy,
         ]);
 
-        $user->unsetRelation('payments');
-        $this->syncArchive($user);
+        $this->syncArchive($student);
 
         return $payment;
     }
 
-    public function syncArchive(User $user): void
+    public function syncArchive(Student $student): void
     {
-        $user->unsetRelation('payments');
-        $user->unsetRelation('studentProfile');
-        $summary = $this->summary($user);
+        if ($student->package_settled_total === null) {
+            $currentTotal = $this->packageTotal();
+            if ($this->packagePaid($student) >= $currentTotal) {
+                $student->forceFill(['package_settled_total' => $currentTotal])->saveQuietly();
+            }
+        }
+
+        $student->unsetRelation('payments');
+        $student->unsetRelation('job');
+        $summary = $this->summary($student);
         $shouldArchive = $summary['total_complete']
             && $summary['job_passed']
             && (! $summary['has_referrer'] || ($summary['fee_stage_1_paid'] && $summary['fee_stage_2_paid']));
 
-        if ($shouldArchive && $user->archived_at === null) {
-            $user->forceFill(['archived_at' => now()])->saveQuietly();
-        } elseif (! $shouldArchive && $user->archived_at !== null) {
-            $user->forceFill(['archived_at' => null])->saveQuietly();
+        if ($shouldArchive && $student->archived_at === null) {
+            $student->forceFill(['archived_at' => now()])->saveQuietly();
+        } elseif (! $shouldArchive && $student->archived_at !== null) {
+            $student->forceFill(['archived_at' => null])->saveQuietly();
         }
     }
 
-    public function verifyInitialPayment(User $user, ?int $recordedBy = null): StudentPayment
+    public function verifyInitialPayment(Student $student, ?int $recordedBy = null): StudentPayment
     {
-        $existing = $user->payments()->where('type', StudentPayment::TYPE_PENDAFTARAN)->first();
+        $existing = $student->payments()->where('type', StudentPayment::TYPE_PENDAFTARAN)->first();
         if ($existing) {
-            if ($user->status !== 'accepted') {
-                $user->update(['status' => 'accepted']);
-            }
-            $this->syncArchive($user->fresh());
+            $this->acceptLinkedAccount($student);
+            $this->syncArchive($student->fresh());
 
             return $existing;
         }
 
         $payment = $this->recordPayment(
-            $user,
+            $student,
             StudentPayment::TYPE_PENDAFTARAN,
-            self::REGISTRATION_FEE,
+            $this->registrationFee(),
             now()->toDateString(),
             'Verifikasi pembayaran pendaftaran awal',
             $recordedBy ?? Auth::id(),
         );
-        if ($user->status !== 'accepted') {
-            $user->update(['status' => 'accepted']);
-        }
-        $this->syncArchive($user->fresh());
+        $this->acceptLinkedAccount($student);
+        $this->syncArchive($student->fresh());
 
         return $payment;
     }
 
-    public function setPelunasanTarget(User $user, ?int $amount): void
+    public function setPelunasanTarget(Student $student, ?int $amount): void
     {
-        $user->update(['pelunasan_amount' => max(0, (int) $amount)]);
-        $this->syncArchive($user->fresh());
+        $student->update(['pelunasan_amount' => max(0, (int) $amount)]);
+        $this->syncArchive($student->fresh());
     }
 
-    public function setFeeStagePaid(User $user, int $stage, bool $paid): bool
+    public function setFeeStagePaid(Student $student, int $stage, bool $paid): bool
     {
-        if (! $user->referrer_id || ! in_array($stage, [1, 2], true)) {
+        if (! $student->referrer_id || ! in_array($stage, [1, 2], true)) {
             return false;
         }
-        $summary = $this->summary($user);
+        $summary = $this->summary($student);
         if ($paid) {
             if ($stage === 1 && ! $summary['fee_stage_1_eligible']) {
                 return false;

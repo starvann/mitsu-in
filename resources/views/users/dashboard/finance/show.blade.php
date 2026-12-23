@@ -22,51 +22,93 @@
             <div class="flash success">Siswa sudah terarsip otomatis.</div>
         @endif
 
-        <div class="section-split">
+        @if($errors->any())
+            <div class="flash error">
+                <ul>
+                    @foreach($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
+        <div class="payment-detail-grid">
             <section class="panel">
-                <div class="panel-head"><h2>Ringkasan Paket</h2></div>
-                <div class="profile-facts">
-                    <div class="profile-fact"><span>Paket terbayar</span><strong>Rp{{ number_format($summary['package_paid'], 0, ',', '.') }}</strong></div>
-                    <div class="profile-fact"><span>Sisa paket</span><strong>Rp{{ number_format($summary['package_remaining'], 0, ',', '.') }}</strong></div>
-                    <div class="profile-fact"><span>Status paket</span><strong>{{ $summary['package_complete'] ? 'Lunas' : 'Belum lunas' }}</strong></div>
-                    <div class="profile-fact"><span>Job</span><strong>{{ $summary['job_passed'] ? 'Lolos job' : 'Belum lolos job' }}</strong></div>
+                <div class="panel-head">
+                    <h2>Paket Rp{{ number_format($summary['package_total'], 0, ',', '.') }}</h2>
+                    <span class="badge {{ $summary['package_complete'] ? 'badge-ok' : 'badge-warn' }}">
+                        {{ $summary['package_complete'] ? 'Lunas' : 'Belum lunas' }}
+                    </span>
+                </div>
+                <div class="profile-facts payment-facts">
+                    <div class="profile-fact">
+                        <span>Paket terbayar</span>
+                        <strong>Rp{{ number_format($summary['package_paid'], 0, ',', '.') }}</strong>
+                    </div>
+                    <div class="profile-fact">
+                        <span>Sisa paket</span>
+                        <strong>Rp{{ number_format($summary['package_remaining'], 0, ',', '.') }}</strong>
+                    </div>
+                    <div class="profile-fact">
+                        <span>Status paket</span>
+                        <strong>{{ $summary['package_complete'] ? 'Lunas' : 'Belum lunas' }}</strong>
+                    </div>
+                    <div class="profile-fact">
+                        <span>Job</span>
+                        <strong>{{ $summary['job_passed'] ? 'Lolos job' : 'Belum lolos job' }}</strong>
+                    </div>
                 </div>
             </section>
 
             <section class="panel">
-                <div class="panel-head"><h2>Pelunasan Tahap 2</h2></div>
-                <div class="profile-facts">
-                    <div class="profile-fact"><span>Nominal target</span><strong>Rp{{ number_format($summary['pelunasan_target'], 0, ',', '.') }}</strong></div>
-                    <div class="profile-fact"><span>Terbayar</span><strong>Rp{{ number_format($summary['pelunasan_paid'], 0, ',', '.') }}</strong></div>
-                    <div class="profile-fact"><span>Status</span><strong>{{ $summary['pelunasan_complete'] ? 'Lunas' : 'Belum lunas' }}</strong></div>
+                <div class="panel-head">
+                    <h2>Pelunasan Tahap 2</h2>
+                    <span class="badge {{ $summary['pelunasan_complete'] ? 'badge-ok' : 'badge-warn' }}">
+                        {{ $summary['pelunasan_complete'] ? 'Lunas' : 'Belum lunas' }}
+                    </span>
                 </div>
-                <form method="POST" action="{{ route('dashboard.finance.pelunasan.update', $student) }}" class="form-grid compact-grid" style="margin-top:16px">
+                <div class="profile-facts payment-facts">
+                    <div class="profile-fact">
+                        <span>Nominal target</span>
+                        <strong>Rp{{ number_format($summary['pelunasan_target'], 0, ',', '.') }}</strong>
+                    </div>
+                    <div class="profile-fact">
+                        <span>Terbayar</span>
+                        <strong>Rp{{ number_format($summary['pelunasan_paid'], 0, ',', '.') }}</strong>
+                    </div>
+                    <div class="profile-fact">
+                        <span>Sisa pelunasan</span>
+                        <strong>Rp{{ number_format($summary['pelunasan_remaining'], 0, ',', '.') }}</strong>
+                    </div>
+                </div>
+                <form method="POST" action="{{ route('dashboard.finance.pelunasan.update', $student) }}" class="payment-inline-form">
                     @csrf
                     <div class="field">
                         <label for="pelunasan_amount">Nominal pelunasan tahap 2 (Rp)</label>
-                        <input id="pelunasan_amount" type="number" name="pelunasan_amount" min="0" step="1000" value="{{ old('pelunasan_amount', $student->pelunasan_amount ?? 0) }}" required>
+                        <input id="pelunasan_amount" type="number" name="pelunasan_amount" min="0" step="1" value="{{ old('pelunasan_amount', $student->pelunasan_amount ?? 0) }}" required>
                     </div>
-                    <div class="field" style="align-self:end">
-                        <button class="btn" type="submit">Simpan Nominal</button>
-                    </div>
+                    <button class="btn" type="submit">Simpan Nominal</button>
                 </form>
             </section>
         </div>
 
-        <section class="panel" style="margin-top:22px">
-            <div class="panel-head"><h2>Catat Pembayaran Manual</h2></div>
+        <section class="panel">
+            <div class="panel-head">
+                <h2>Catat Pembayaran Manual</h2>
+            </div>
             <form method="POST" action="{{ route('dashboard.finance.payments.store', $student) }}" class="form-grid compact-grid">
                 @csrf
                 <div class="field">
                     <label for="type">Jenis pembayaran</label>
                     <select id="type" name="type" required>
+                        <option value="pendaftaran" @selected(old('type') === 'pendaftaran')>Pembayaran awal</option>
                         <option value="lanjutan" @selected(old('type') === 'lanjutan')>Pembayaran lanjutan (paket)</option>
                         <option value="pelunasan" @selected(old('type') === 'pelunasan')>Pelunasan tahap 2</option>
                     </select>
                 </div>
                 <div class="field">
                     <label for="amount">Nominal (Rp)</label>
-                    <input id="amount" type="number" name="amount" min="1" step="1000" value="{{ old('amount') }}" required>
+                    <input id="amount" type="number" name="amount" min="1" step="1" value="{{ old('amount') }}" required>
                 </div>
                 <div class="field">
                     <label for="paid_at">Tanggal bayar</label>

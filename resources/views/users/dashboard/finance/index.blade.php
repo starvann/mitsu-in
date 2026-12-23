@@ -17,6 +17,38 @@
             </div>
         </div>
 
+        @if($errors->any())
+            <div class="flash error">
+                <ul>
+                    @foreach($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
+        <section class="panel">
+            <div class="panel-head">
+                <h2>Pengaturan Nominal Pembayaran</h2>
+                <span class="badge">Global</span>
+            </div>
+            <form method="POST" action="{{ route('dashboard.finance.settings.update') }}" class="form-grid compact-grid">
+                @csrf
+                <div class="field">
+                    <label for="package_total">Total paket pendaftaran (Rp)</label>
+                    <input id="package_total" type="number" name="package_total" min="1" step="1" value="{{ old('package_total', $settings['package_total']) }}" required>
+                </div>
+                <div class="field">
+                    <label for="registration_fee">Pembayaran awal (Rp)</label>
+                    <input id="registration_fee" type="number" name="registration_fee" min="1" step="1" value="{{ old('registration_fee', $settings['registration_fee']) }}" required>
+                </div>
+                <div class="field field-actions">
+                    <button class="btn" type="submit">Simpan Pengaturan</button>
+                </div>
+            </form>
+            <p class="helper-text">Perubahan berlaku untuk siswa baru dan siswa yang belum lunas. Siswa yang sudah lunas tetap lunas dan tidak ditagih selisih.</p>
+        </section>
+
         <div class="tab-bar">
             <a class="tab {{ ! $archived ? 'active' : '' }}" href="{{ route('dashboard.finance.index') }}">
                 Aktif <span class="tab-count">{{ $activeCount }}</span>
@@ -80,7 +112,7 @@
                                 </td>
                                 <td class="nowrap">
                                     <strong>Rp{{ number_format($summary['package_paid'], 0, ',', '.') }}</strong>
-                                    <small class="muted">/ Rp4.000.000</small>
+                                    <small class="muted">/ Rp{{ number_format($summary['package_total'], 0, ',', '.') }}</small>
                                     <br>
                                     <span class="badge {{ $summary['package_complete'] ? 'badge-ok' : 'badge-warn' }}">
                                         {{ $summary['package_complete'] ? 'Lunas' : 'Sisa Rp'.number_format($summary['package_remaining'], 0, ',', '.') }}

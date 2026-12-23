@@ -28,6 +28,11 @@ class Student extends Model
         'status_keberadaan' => StudentPresence::class,
         'tanggal_masuk' => 'date',
         'tanggal_lulus_job' => 'date',
+        'pelunasan_amount' => 'integer',
+        'package_settled_total' => 'integer',
+        'fee_stage_1_paid_at' => 'datetime',
+        'fee_stage_2_paid_at' => 'datetime',
+        'archived_at' => 'datetime',
     ];
 
     public const DOCUMENT_FIELDS = [

@@ -22,7 +22,7 @@
 
         <section class="sec r">
           <div><span class="k">一</span><span class="t">Nominal Pendaftaran Awal</span></div>
-          <div class="amt"><small>Rp</small><span id="amt">500.000</span></div>
+          <div class="amt"><small>Rp</small><span id="amt">{{ number_format($registrationFee, 0, ',', '.') }}</span></div>
         </section>
 
         <section class="sec r">
@@ -69,7 +69,7 @@
                 </label>
                 <button class="btn" id="go" type="submit">Update</button>
               </div>
-              <p class="note">Pembayaran awal Rp500.000 merupakan bagian dari total paket Rp4.000.000. Setelah mengirim bukti pembayaran, statusmu akan otomatis menjadi: <b>Menunggu Konfirmasi Admin</b>.</p>
+              <p class="note">Pembayaran awal Rp{{ number_format($registrationFee, 0, ',', '.') }} merupakan bagian dari total paket Rp{{ number_format($packageTotal, 0, ',', '.') }}. Setelah mengirim bukti pembayaran, statusmu akan otomatis menjadi: <b>Menunggu Konfirmasi Admin</b>.</p>
             </form>
           </div>
         </section>
@@ -113,7 +113,7 @@
         const tick = (now) => {
           const progress = Math.min((now - start) / 1500, 1);
           const eased = 1 - Math.pow(1 - progress, 4);
-          amount.textContent = Math.round(500000 * eased).toLocaleString('id-ID');
+          amount.textContent = Math.round(@js($registrationFee) * eased).toLocaleString('id-ID');
           if (progress < 1) {
             requestAnimationFrame(tick);
           }

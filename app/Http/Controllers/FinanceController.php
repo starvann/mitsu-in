@@ -52,38 +52,64 @@ class FinanceController extends Controller
             'summaries' => $summaries,
             'archived' => $archived,
             'keyword' => $keyword,
-            'activeCount' => User::where('role', User::ROLE_STUDENT)->whereNull('archived_at')->count(),
-            'archivedCount' => User::where('role', User::ROLE_STUDENT)->whereNotNull('archived_at')->count(),
+            'referrerFilter' => $referrerFilter,
+            'activeCount' => Student::query()->visibleForDisplay()->whereNull('archived_at')->count(),
+            'archivedCount' => Student::query()->visibleForDisplay()->whereNotNull('archived_at')->count(),
+            'settings' => $finance->settings(),
         ]);
     }
 
-    public function show(User $user, StudentFinanceService $finance): View
+    public function updateSettings(Request $request, StudentFinanceService $finance): RedirectResponse
     {
         Gate::authorize('finance');
-        abort_unless($user->role === User::ROLE_STUDENT, 404);
-
-        $user->load(['payments.recorder', 'studentProfile.job', 'referrer']);
-
-        return view('users.dashboard.finance.show', [
-            'student' => $user,
-            'summary' => $finance->summary($user),
-        ]);
-    }
-
-    public function recordPayment(Request $request, User $user, StudentFinanceService $finance): RedirectResponse
-    {
-        Gate::authorize('finance');
-        abort_unless($user->role === User::ROLE_STUDENT, 404);
 
         $data = $request->validate([
-            'type' => ['required', Rule::in([StudentPayment::TYPE_LANJUTAN, StudentPayment::TYPE_PELUNASAN])],
+            'package_total' => ['required', 'integer', 'min:1', 'max:999999999'],
+            'registration_fee' => ['required', 'integer', 'min:1', 'max:999999999'],
+        ]);
+
+        if ((int) $data['registration_fee'] > (int) $data['package_total']) {
+            return back()
+                ->withErrors(['registration_fee' => 'Pembayaran awal tidak boleh melebihi total paket.'])
+                ->withInput();
+        }
+
+        $finance->updateSettings((int) $data['package_total'], (int) $data['registration_fee']);
+
+        return redirect()->route('dashboard.finance.index')->with('success', 'Pengaturan nominal pembayaran disimpan.');
+    }
+
+    public function show(Student $student, StudentFinanceService $finance): View
+    {
+        Gate::authorize('finance');
+        abort_if($student->hasPendingAccount(), 404);
+
+        $student->load(['payments.recorder', 'job', 'user', 'branch', 'referrer']);
+
+        return view('users.dashboard.finance.show', [
+            'student' => $student,
+            'summary' => $finance->summary($student),
+        ]);
+    }
+
+    public function recordPayment(Request $request, Student $student, StudentFinanceService $finance): RedirectResponse
+    {
+        Gate::authorize('finance');
+        abort_if($student->hasPendingAccount(), 404);
+
+        $data = $request->validate([
+            'type' => ['required', Rule::in([
+                StudentPayment::TYPE_PENDAFTARAN,
+                StudentPayment::TYPE_LANJUTAN,
+                StudentPayment::TYPE_PELUNASAN,
+            ])],
             'amount' => ['required', 'integer', 'min:1', 'max:999999999'],
             'paid_at' => ['required', 'date'],
             'note' => ['nullable', 'string', 'max:255'],
         ]);
 
         $finance->recordPayment(
-            $user,
+            $student,
             $data['type'],
             (int) $data['amount'],
             $data['paid_at'],

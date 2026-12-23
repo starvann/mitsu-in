@@ -39,25 +39,25 @@ class DashboardController extends Controller
                 return redirect('/login')->withErrors(['Admin tidak terverifikasi!']);
             }
 
-            return view('users.dashboard.admn');
+            $finance = app(StudentFinanceService::class);
+
+            return view('users.dashboard.admn', [
+                'packageTotal' => $finance->packageTotal(),
+                'registrationFee' => $finance->registrationFee(),
+            ]);
         } elseif ($user->role === 'refl') {
             $finance = app(StudentFinanceService::class);
             $archived = $req->boolean('arsip') || $req->boolean('archived');
-            $refUsers = User::query()
-                ->select(['id', 'nama', 'gambar_profil', 'status', 'created_at', 'archived_at', 'pelunasan_amount', 'fee_stage_1_paid_at', 'fee_stage_2_paid_at'])
-                ->where('role', 'stdn')
-                ->where(function ($query) use ($user) {
-                    $query->where('referrer_id', $user->id)
-                        ->orWhere('kode_ref', $user->kode_ref_saya);
-                })
-                ->with(['payments', 'studentProfile.job'])
+            $refUsers = Student::query()
+                ->where('referrer_id', $user->id)
+                ->with(['payments', 'job', 'user'])
                 ->orderByDesc('created_at')
                 ->get()
-                ->map(function (User $ref) use ($finance) {
+                ->map(function (Student $ref) use ($finance) {
                     $summary = $finance->summary($ref);
 
                     return [
-                        'user' => $ref,
+                        'student' => $ref,
                         'joined_at' => $ref->created_at,
                         'stage_1_paid' => $summary['fee_stage_1_paid'],
                         'stage_2_paid' => $summary['fee_stage_2_paid'],
@@ -77,6 +77,7 @@ class DashboardController extends Controller
                 'archived' => $archived,
                 'activeCount' => $activeRefUsers->count(),
                 'archivedCount' => $archivedRefUsers->count(),
+                'packageTotal' => $finance->packageTotal(),
                 'summary' => [
                     'referrals' => $activeRefUsers->count(),
                     'paid' => $paidCount,
@@ -575,20 +576,30 @@ class DashboardController extends Controller
             return redirect('/login')->withErrors(['Admin tidak terverifikasi!']);
         }
 
-        return view('users.payment-proof.pending', ['user' => $user]);
+        $finance = app(StudentFinanceService::class);
+
+        return view('users.payment-proof.pending', [
+            'user' => $user,
+            'registrationFee' => $finance->registrationFee(),
+            'packageTotal' => $finance->packageTotal(),
+        ]);
     }
 
     public function view_payment(User $user)
     {
         $actor = Auth::user();
-        abort_unless(
-            $actor->id === $user->id || ($actor->isAdminRole() && $actor->status === 'accepted'),
-            403,
-        );
+        abort_unless($this->canViewUser($actor, $user), 403);
+
+        $user->load('paymentProof');
+        $student = $user->studentProfile()->with(['payments', 'job', 'referrer'])->first();
+        $finance = app(StudentFinanceService::class);
 
         return view('users.payment-proof.view', [
-            'user' => $user->load(['paymentProof', 'payments']),
-            'summary' => app(StudentFinanceService::class)->summary($user),
+            'user' => $user,
+            'student' => $student,
+            'summary' => $student ? $finance->summary($student) : null,
+            'registrationFee' => $finance->registrationFee(),
+            'packageTotal' => $finance->packageTotal(),
         ]);
     }
 
