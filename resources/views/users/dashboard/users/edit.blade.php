@@ -1,4 +1,5 @@
-<x-base title="Edit Profil" body-class="academic-app profile-edit" no-main>
+@php $isSelf = auth()->id() === $user->id; @endphp
+<x-base :title="$isSelf ? 'Edit Profil' : 'Edit Pengguna'" body-class="academic-app profile-edit" no-main>
     <x-slot:head>
         @vite(['resources/css/dashboard-ui.css'])
         <script defer src="{{ url('assets/js/alpine.min.js') }}"></script>
@@ -25,17 +26,15 @@
                 </div>
                 <div class="profile-side-name">{{ $user->nama }}</div>
                 <nav class="profile-side-nav">
-                    <a class="profile-side-link" href="{{ url('dashboard/edit-user/'.$user->id) }}">Edit Profil</a>
                     @if(auth()->id() === $user->id)
                         <a class="profile-side-link" href="{{ url('dashboard/change-pass/'.$user->id) }}">Ganti Password</a>
                     @endif
                 </nav>
-                <a class="profile-logout" href="{{ url('logout') }}">Logout</a>
             </div>
         </aside>
 
         <div class="profile-main">
-            @if($isAdmin ?? false)
+            @if(! $isSelf)
                 <div class="actions">
                     <a class="btn btn-secondary" href="{{ $back_url ?? url('dashboard/users') }}">Kembali</a>
                 </div>
@@ -495,7 +494,7 @@
                 </section>
 
                 <div class="profile-form-actions">
-                    <a class="btn btn-secondary" href="{{ $isAdmin ?? false ? ($back_url ?? url('dashboard/users')) : url('dashboard') }}">Batal</a>
+                    <a class="btn btn-secondary" href="{{ $isSelf ? url('dashboard') : ($back_url ?? url('dashboard/users')) }}">Batal</a>
                     <button class="btn" type="submit">Simpan Profil</button>
                 </div>
             </form>

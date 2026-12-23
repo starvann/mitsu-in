@@ -267,17 +267,18 @@ body.student-app {
 }
 
 .student-qr-wrap {
-    flex: 0 0 clamp(124px, 12vw, 158px);
+    flex: 0 0 clamp(200px, 15vw, 280px);
     min-width: 0;
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: clamp(10px, 1.2vw, 16px);
+    padding: 16px;
     background: white;
 }
 
 .student-qr {
     display: block;
+    width: 100%;
     /* background: #fff; */
     /* padding: clamp(7px, .8vw, 11px); */
     border-radius: 4px;
@@ -1170,7 +1171,6 @@ body.student-app.chpasswd {
 
     .student-qr-wrap {
         flex-basis: 112px;
-        padding: 10px;
     }
 }
 
@@ -1188,7 +1188,7 @@ body.student-app.chpasswd {
         flex-basis: auto;
         align-self: stretch;
         margin-top: 0;
-        padding: 18px;
+        padding: 10vw;
     }
 
     .student-name {
@@ -1319,7 +1319,6 @@ body.student-app.chpasswd {
     .student-qr-wrap {
         width: 100%;
         margin-top: 0;
-        padding: 14px;
     }
 
     form .izin-submit[type="submit"] {
